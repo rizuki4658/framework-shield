@@ -59,10 +59,14 @@ export const SEVERITY_DEFINITIONS: Readonly<Record<Severity, LevelDefinition>> =
     ],
   },
   high: {
-    summary: 'Serious exposure or risk that must be fixed before deploying.',
+    summary:
+      'A verified high-impact condition that must be fixed before deploying. Requires ' +
+      'verification of the deployment, not only the presence of an artifact in the build output.',
     criteria: [
-      'Full application source is publicly retrievable, e.g. through served source maps.',
-      'Development-only tooling or development builds are active in production.',
+      'Full application source is verified to be publicly retrievable, e.g. through source ' +
+        'maps served by the production deployment.',
+      'Development-only tooling or a development build is verified to be active in a ' +
+        'production deployment.',
     ],
   },
   medium: {
@@ -70,6 +74,8 @@ export const SEVERITY_DEFINITIONS: Readonly<Record<Severity, LevelDefinition>> =
     criteria: [
       'A configured performance budget is exceeded.',
       'Internal information that is not needed at runtime is exposed, e.g. local file paths.',
+      'Source maps or development artifacts are found in the build output, without ' +
+        'verification of the deployment.',
     ],
   },
   low: {

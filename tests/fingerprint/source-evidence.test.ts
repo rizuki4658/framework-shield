@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { EVIDENCE, NOT_OBSERVED } from './evidence/index.js'
 import type { SourceEvidence } from './evidence/index.js'
+import { DEVELOPMENT_ARTIFACT_EVIDENCE } from '../hardening/evidence.js'
 import { SOURCE_MAP_DEFAULTS } from './baseline.js'
 
 // Needs network access to GitHub, so it only runs through `pnpm evidence:verify`.
@@ -12,6 +13,7 @@ const evidence: SourceEvidence[] = [
     entry.classification.category === 'unclassified' ? [] : entry.classification.source,
   ),
   ...SOURCE_MAP_DEFAULTS,
+  ...DEVELOPMENT_ARTIFACT_EVIDENCE,
 ]
 const files = new Map<string, Promise<string[]>>()
 

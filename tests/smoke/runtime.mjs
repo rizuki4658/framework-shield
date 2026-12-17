@@ -292,6 +292,22 @@ await check('core: source map analyzer', async () => {
   }
 })
 
+await check('core: development artifact analyzer', async () => {
+  const { createBuildContext, createDevelopmentArtifactAnalyzer, resolveConfig } =
+    await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const analyzer = createDevelopmentArtifactAnalyzer()
+  const results = []
+  for (const fixture of ['vue-standalone-dev', 'vite-spa-prod-devtools', 'vite-spa']) {
+    const build = await createBuildContext({ rootDir: join(fixtures, fixture, 'output') })
+    const { findings } = await analyzer.analyze({ build, config: resolveConfig() })
+    results.push(findings.map((f) => f.ruleId).join('+') || 'none')
+  }
+  if (results.join(',') !== 'hardening/vue-development-build,hardening/vue-prod-devtools,none') {
+    throw new Error(`unexpected findings: ${results.join(',')}`)
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

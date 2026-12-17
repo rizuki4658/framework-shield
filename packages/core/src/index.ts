@@ -125,3 +125,4 @@ export { summarizeFrameworks } from './fingerprint/catalog/summary.js'
 export type { FrameworkSummary } from './fingerprint/catalog/summary.js'
 
 export { createSourceMapAnalyzer } from './hardening/source-maps.js'
+export { createDevelopmentArtifactAnalyzer } from './hardening/development-artifacts.js'

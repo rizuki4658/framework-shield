@@ -55,6 +55,7 @@ describe('built packages', () => {
       'compareSeverity',
       'createAnalyzerRegistry',
       'createBuildContext',
+      'createDevelopmentArtifactAnalyzer',
       'createDiskWriter',
       'createFingerprintAnalyzer',
       'createFrameworkFingerprintAnalyzer',
@@ -414,6 +415,40 @@ describe('built packages', () => {
       expect(
         new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report))),
       ).toBe(true)
+    },
+  )
+
+  it.each([
+    ['vue-standalone-dev', ['hardening/vue-development-build']],
+    ['vite-spa-prod-devtools', ['hardening/vue-prod-devtools']],
+    ['vite-spa', []],
+  ] as const)(
+    'audits development artifacts of %s with the built analyzer',
+    async (fixture, rules) => {
+      const {
+        createAnalyzerRegistry,
+        createBuildContext,
+        createDevelopmentArtifactAnalyzer,
+        createReport,
+        resolveConfig,
+        runAudit,
+      } = await import('@framework-shield/core')
+      const build = await createBuildContext({
+        rootDir: fileURLToPath(
+          new URL(`../fingerprint/fixtures/${fixture}/output`, import.meta.url),
+        ),
+      })
+      const result = await runAudit({
+        registry: createAnalyzerRegistry([createDevelopmentArtifactAnalyzer()]),
+        build,
+        config: resolveConfig(),
+      })
+
+      expect(result.analyzers).toMatchObject([
+        { analyzerId: 'development-artifacts', required: true },
+      ])
+      expect(result.findings.map((finding) => finding.finding.ruleId)).toEqual(rules)
+      expect(createReport({ build, audit: result }).outcome.failBuild).toBe(false)
     },
   )
 
