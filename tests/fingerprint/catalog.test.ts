@@ -83,6 +83,24 @@ describe('catalog structure', () => {
     },
   )
 
+  // Provisional rule until STEP 5 defines formal criteria: a namespace alone is
+  // never enough, and a plausible other origin rules out high confidence.
+  it.each(SCRIPT_SIGNATURES.map((entry) => [entry.id, entry] as const))(
+    '%s justifies its confidence',
+    (_id, entry) => {
+      const { status, uniqueness, attribution, productionContext, otherOrigins } =
+        entry.confidenceAssessment
+
+      expect(status).toBe('provisional')
+      for (const factor of [uniqueness, attribution, productionContext, otherOrigins]) {
+        expect(factor.length).toBeGreaterThan(10)
+      }
+      if (otherOrigins.startsWith('Plausible')) {
+        expect(entry.confidence).not.toBe('high')
+      }
+    },
+  )
+
   // Source evidence must refer to the version the fixtures were built with.
   it('cites the framework versions of the fixtures', () => {
     const vue = new Set(

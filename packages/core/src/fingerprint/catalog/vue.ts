@@ -35,7 +35,16 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     origin: '@vue/runtime-core (createApp)',
     artifactKinds: ['script'],
     pattern: '__vue_app__',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Vue-specific property name.',
+      attribution: 'Assigned by app.mount() in @vue/runtime-core (apiCreateApp.ts:403).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue. Application code may also read it.',
+    },
     description:
       'Vue stores the application instance on its mount container as the __vue_app__ property.',
     source: [
@@ -71,7 +80,17 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     origin: '@vue/runtime-dom (createApp)',
     artifactKinds: ['script'],
     pattern: 'data-v-app',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness:
+        'Vue-specific attribute name. The scoped style ids in the fixtures (e.g. data-v-30560679) are hexadecimal, so none of them contains data-v-app.',
+      attribution: 'Set by app.mount() in @vue/runtime-dom (index.ts:146).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue. Application code or CSS-in-JS may also select [data-v-app].',
+    },
     description: 'Vue marks the mount container with an empty data-v-app attribute.',
     source: [
       {
@@ -95,7 +114,16 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     origin: '@vue/runtime-core (createRenderer)',
     artifactKinds: ['script'],
     pattern: '__VUE__',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Short global name; namespaced, but the kind of flag detection code checks.',
+      attribution: 'Set by baseCreateRenderer() in @vue/runtime-core (renderer.ts:363).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue.',
+    },
     description: 'Vue sets the global __VUE__ flag to true when it creates a renderer.',
     source: [
       {
@@ -121,6 +149,15 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     artifactKinds: ['script'],
     pattern: '__VUE_INSTANCE_SETTERS__',
     confidence: 'high',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Long, Vue-specific global key.',
+      attribution: 'Registered only by @vue/runtime-core under __SSR__ (component.ts:744, 757).',
+      productionContext:
+        'Not production-specific: guarded by __SSR__, not by a development check. Absent from global builds.',
+      otherOrigins:
+        'No other origin known: it is internal plumbing for sharing state between copies of the Vue runtime, not a detection target.',
+    },
     description:
       'Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component ' +
       'instance between copies of Vue.',
@@ -165,7 +202,16 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     origin: '@vue/reactivity (ReactiveFlags)',
     artifactKinds: ['script'],
     pattern: '__v_isReactive',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Vue-specific flag name.',
+      attribution: 'ReactiveFlags.IS_REACTIVE in @vue/reactivity (constants.ts:19).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Libraries that integrate with Vue reactivity may contain the string; equal counts across fixtures suggest, but do not prove, that all occurrences come from Vue.',
+    },
     description: 'Vue reactivity marks reactive objects with the __v_isReactive flag.',
     source: [
       {
@@ -194,6 +240,15 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     artifactKinds: ['script'],
     pattern: 'https://vuejs.org/error-reference/#runtime-',
     confidence: 'high',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Full URL on vuejs.org, including the #runtime- prefix.',
+      attribution:
+        'Production branch of handleError() in @vue/runtime-core (errorHandling.ts:127-129).',
+      productionContext: 'Production-specific: development builds use error messages instead.',
+      otherOrigins:
+        'Unlikely: application code linking to the same documentation page is possible but was not found in the playgrounds.',
+    },
     description:
       'Vue production builds refer to runtime errors by a vuejs.org error reference URL instead ' +
       'of a message.',
@@ -224,6 +279,15 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
     artifactKinds: ['script'],
     pattern: 'https://vuejs.org/error-reference/#compiler-',
     confidence: 'high',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Full URL on vuejs.org, including the #compiler- prefix.',
+      attribution:
+        'Production browser branch of createCompilerError() in @vue/compiler-core (errors.ts:31-33).',
+      productionContext: 'Production-specific browser builds of the compiler.',
+      otherOrigins:
+        'Unlikely: application code linking to the same documentation page is possible but was not found in the playgrounds.',
+    },
     description:
       'The Vue template compiler is shipped to the browser, which happens with the full ' +
       '(runtime + compiler) build.',

@@ -11,6 +11,10 @@ rules, severities, categories (`runtime-required`, `build-removable`, `developme
 `runtimeRequired` are decided in later Phase 3 steps. This page summarizes it; the catalog source
 is authoritative.
 
+Until STEP 6, the catalog stays in `packages/core` so the remaining steps can use it, and tests
+import it by relative path. STEP 6 decides how runtime patterns, catalog metadata, and evidence are
+separated; the evidence is not assumed to ship in the published `dist/`.
+
 ## Verification
 
 | What                           | How                                                                                                                                        |
@@ -26,20 +30,38 @@ is authoritative.
 Scope: `script` artifacts (`.js`, `.mjs`, `.cjs`) of each fixture's `output/`. Counts are
 non-overlapping literal occurrences.
 
-| Id                             | Pattern                                        | Origin                             | vue-standalone | vite-spa | nuxt-ssr | nuxt-generate |
-| ------------------------------ | ---------------------------------------------- | ---------------------------------- | -------------- | -------- | -------- | ------------- |
-| `vue-app-container-property`   | `__vue_app__`                                  | `@vue/runtime-core` createApp      | 2              | 2        | 2        | 2             |
-| `vue-app-container-attribute`  | `data-v-app`                                   | `@vue/runtime-dom` createApp       | 1              | 1        | 1        | 1             |
-| `vue-global-flag`              | `__VUE__`                                      | `@vue/runtime-core` createRenderer | 1              | 1        | 1        | 1             |
-| `vue-instance-setters-global`  | `__VUE_INSTANCE_SETTERS__`                     | `@vue/runtime-core` component      | –              | 1        | 1        | 1             |
-| `vue-reactive-flag`            | `__v_isReactive`                               | `@vue/reactivity` ReactiveFlags    | 4              | 4        | 4        | 4             |
-| `vue-runtime-error-reference`  | `https://vuejs.org/error-reference/#runtime-`  | `@vue/runtime-core` handleError    | 1              | 1        | 1        | 1             |
-| `vue-compiler-error-reference` | `https://vuejs.org/error-reference/#compiler-` | `@vue/compiler-core`               | 1              | –        | –        | –             |
-| `nuxt-payload-global`          | `__NUXT__`                                     | `nuxt` app runtime                 | –              | –        | 5        | 5             |
-| `nuxt-data-element-id`         | `__NUXT_DATA__`                                | `nuxt` app runtime                 | –              | –        | 2        | 2             |
-| `nuxt-app-context-global`      | `__nuxt_app_ctx__`                             | `nuxt` app runtime context         | –              | –        | 1        | 1             |
+| Id                             | Pattern                                        | Origin                             | vue-standalone | vite-spa | nuxt-ssr | nuxt-generate | Confidence |
+| ------------------------------ | ---------------------------------------------- | ---------------------------------- | -------------- | -------- | -------- | ------------- | ---------- |
+| `vue-app-container-property`   | `__vue_app__`                                  | `@vue/runtime-core` createApp      | 2              | 2        | 2        | 2             | medium     |
+| `vue-app-container-attribute`  | `data-v-app`                                   | `@vue/runtime-dom` createApp       | 1              | 1        | 1        | 1             | medium     |
+| `vue-global-flag`              | `__VUE__`                                      | `@vue/runtime-core` createRenderer | 1              | 1        | 1        | 1             | medium     |
+| `vue-instance-setters-global`  | `__VUE_INSTANCE_SETTERS__`                     | `@vue/runtime-core` component      | –              | 1        | 1        | 1             | high       |
+| `vue-reactive-flag`            | `__v_isReactive`                               | `@vue/reactivity` ReactiveFlags    | 4              | 4        | 4        | 4             | medium     |
+| `vue-runtime-error-reference`  | `https://vuejs.org/error-reference/#runtime-`  | `@vue/runtime-core` handleError    | 1              | 1        | 1        | 1             | high       |
+| `vue-compiler-error-reference` | `https://vuejs.org/error-reference/#compiler-` | `@vue/compiler-core`               | 1              | –        | –        | –             | high       |
+| `nuxt-payload-global`          | `__NUXT__`                                     | `nuxt` app runtime                 | –              | –        | 5        | 5             | medium     |
+| `nuxt-data-element-id`         | `__NUXT_DATA__`                                | `nuxt` app runtime                 | –              | –        | 2        | 2             | medium     |
+| `nuxt-app-context-global`      | `__nuxt_app_ctx__`                             | `nuxt` app runtime context         | –              | –        | 1        | 1             | high       |
 
 Each occurrence is in a single file per fixture: the chunk that contains the framework runtime.
+
+### Confidence (provisional)
+
+A namespaced identifier is one indicator, never proof on its own. Every entry records a
+provisional assessment of four factors: **uniqueness** of the literal, **attribution** to the
+framework through the source evidence, **production context** (whether it is specific to
+production builds), and **other origins** (application code, dependencies, or tools that may
+contain the same literal). Formal criteria follow in STEP 5.
+
+Until then, one rule applies: an entry is `high` only if no other origin is plausible. Identifiers
+that framework detection code typically checks, such as `window.__VUE__`, `__vue_app__`,
+`data-v-app`, `window.__NUXT__`, and `__NUXT_DATA__`, are `medium`: multi-framework monitoring,
+analytics, or testing SDKs may check them and be bundled into sites that do not use the framework.
+This is plausible, not observed. `__v_isReactive` is `medium` because libraries that integrate
+with Vue reactivity may contain it.
+
+No entry is production-specific except the two error reference URLs: the other sources set their
+identifier without a development-only check. There is no development fixture to confirm this.
 
 Notable results, each explained by the source:
 

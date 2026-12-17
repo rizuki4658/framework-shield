@@ -27,7 +27,16 @@ export const NUXT_SIGNATURES: readonly CatalogEntry[] = [
     origin: 'nuxt (app runtime)',
     artifactKinds: ['script'],
     pattern: '__NUXT__',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Nuxt-specific global name.',
+      attribution: 'Read by the Nuxt client runtime (nuxt.ts:329, entry.ts:67, payload.ts:302).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Nuxt. Nuxt modules and application code may also read it.',
+    },
     description:
       'The Nuxt client reads its payload and runtime config from the global window.__NUXT__.',
     source: [
@@ -67,7 +76,16 @@ export const NUXT_SIGNATURES: readonly CatalogEntry[] = [
     origin: 'nuxt (app runtime)',
     artifactKinds: ['script'],
     pattern: '__NUXT_DATA__',
-    confidence: 'high',
+    confidence: 'medium',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Nuxt-specific element id.',
+      attribution: 'Looked up by the Nuxt client runtime (entry.ts:68, payload.ts:287).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Nuxt.',
+    },
     description: 'The Nuxt client looks up its serialized payload in the __NUXT_DATA__ element.',
     source: [
       {
@@ -99,6 +117,15 @@ export const NUXT_SIGNATURES: readonly CatalogEntry[] = [
     artifactKinds: ['script'],
     pattern: '__nuxt_app_ctx__',
     confidence: 'high',
+    confidenceAssessment: {
+      status: 'provisional',
+      uniqueness: 'Long, Nuxt-specific global key.',
+      attribution: 'Created by the Nuxt client runtime context module (internal/context.ts:15).',
+      productionContext:
+        'Not production-specific: the cited source has no development-only check (there is no development fixture to confirm).',
+      otherOrigins:
+        'No other origin known: it is internal state of the Nuxt runtime, not a detection target.',
+    },
     description: 'The Nuxt client keeps its app contexts in the global __nuxt_app_ctx__ object.',
     source: [
       {
