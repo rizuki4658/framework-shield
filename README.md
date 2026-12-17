@@ -160,15 +160,15 @@ framework-shield/
 
 ### Phase 2 — Core Engine
 
-| Step | Scope                                                             | Status    |
-| ---- | ----------------------------------------------------------------- | --------- |
-| 1    | Shared types: severity, confidence, findings, evidence, redaction | ✅ Done   |
-| 2    | Shared configuration: options, defaults, JSON Schema, validation  | ✅ Done   |
-| 3    | Build context: build artifacts, build metadata, file access       | ✅ Done   |
-| 4    | Analyzer interfaces: analyzer contract, rule registry, runner     | 🚧 Review |
-| 5    | Fingerprint analyzer                                              | ⏳        |
-| 6    | Optimization pipeline                                             | ⏳        |
-| 7    | Reporting engine                                                  | ⏳        |
+| Step | Scope                                                                | Status    |
+| ---- | -------------------------------------------------------------------- | --------- |
+| 1    | Shared types: severity, confidence, findings, evidence, redaction    | ✅ Done   |
+| 2    | Shared configuration: options, defaults, JSON Schema, validation     | ✅ Done   |
+| 3    | Build context: build artifacts, build metadata, file access          | ✅ Done   |
+| 4    | Analyzer interfaces: analyzer contract, rule registry, runner        | ✅ Done   |
+| 5    | Fingerprint analyzer: signature engine ([docs](docs/fingerprint.md)) | 🚧 Review |
+| 6    | Optimization pipeline                                                | ⏳        |
+| 7    | Reporting engine                                                     | ⏳        |
 
 ## License
 

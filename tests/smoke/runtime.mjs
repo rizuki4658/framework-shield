@@ -143,6 +143,48 @@ await check('core: runAudit', async () => {
   }
 })
 
+await check('core: createFingerprintAnalyzer', async () => {
+  const { createFingerprintAnalyzer, resolveConfig } = await import('@framework-shield/core')
+  const analyzer = createFingerprintAnalyzer({
+    id: 'smoke-fingerprint',
+    required: true,
+    rules: [
+      {
+        id: 'fingerprint/smoke',
+        pillar: 'fingerprint',
+        title: 'Smoke signature',
+        description: 'Smoke test rule.',
+        defaultSeverity: 'informational',
+      },
+    ],
+    signatures: [
+      {
+        id: 'smoke-global',
+        ruleId: 'fingerprint/smoke',
+        description: 'Smoke signature.',
+        artifactKinds: ['script'],
+        pattern: '__SMOKE__',
+        confidence: 'high',
+        runtimeRequired: false,
+      },
+    ],
+  })
+  const texts = { 'a.js': '__SMOKE__\n__SMOKE__', 'b.js': 'x__SMOKE__' }
+  const artifacts = Object.keys(texts).map((path) => ({ path, kind: 'script', size: 0 }))
+  const { findings } = await analyzer.analyze({
+    build: { artifacts, readText: async (path) => texts[path] },
+    config: resolveConfig(),
+  })
+  const locations = findings[0].evidence
+    .map((item) =>
+      item.kind === 'snippet' ? `${item.location.file}:${item.location.line}` : item.value,
+    )
+    .join(',')
+  if (findings.length !== 1 || locations !== '2,3,a.js:1,b.js:1,a.js:2') {
+    throw new Error(`unexpected evidence: ${locations}`)
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

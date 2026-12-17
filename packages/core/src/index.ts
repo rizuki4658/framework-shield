@@ -77,3 +77,7 @@ export type {
   RunAuditOptions,
   SeverityOverride,
 } from './analysis/audit.js'
+
+export { createFingerprintAnalyzer, MAX_FINGERPRINT_SNIPPETS } from './fingerprint/analyzer.js'
+export type { CreateFingerprintAnalyzerOptions } from './fingerprint/analyzer.js'
+export type { FingerprintRule, FingerprintSignature } from './fingerprint/signature.js'

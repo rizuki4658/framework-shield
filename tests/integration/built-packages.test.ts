@@ -35,6 +35,7 @@ describe('built packages', () => {
       'DEFAULT_REDACTION_MAX_LENGTH',
       'DIAGNOSTIC_LEVELS',
       'FAIL_ON_VALUES',
+      'MAX_FINGERPRINT_SNIPPETS',
       'MEASUREMENT_UNITS',
       'PILLARS',
       'PILLAR_MAX_SEVERITY',
@@ -46,6 +47,7 @@ describe('built packages', () => {
       'compareSeverity',
       'createAnalyzerRegistry',
       'createBuildContext',
+      'createFingerprintAnalyzer',
       'defineConfig',
       'isConfidence',
       'isPillar',
@@ -136,6 +138,78 @@ describe('built packages', () => {
       expect(shouldFailBuild(result)).toBe(true)
       expect(result.findings.map((finding) => finding.finding.location?.file)).toEqual(['app.js'])
       expect(result.unknownRuleIds).toEqual(['quality/cli-only-rule'])
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('detects fingerprint signatures with the built packages', async () => {
+    const {
+      createAnalyzerRegistry,
+      createBuildContext,
+      createFingerprintAnalyzer,
+      resolveConfig,
+      runAudit,
+    } = await import('@framework-shield/core')
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
+    try {
+      await mkdir(join(root, 'assets'))
+      await writeFile(join(root, 'assets', 'a.js'), 'init();\nwindow.__TEST__=1;__TEST__')
+      await writeFile(join(root, 'assets', 'b.js'), '__TEST__')
+      await writeFile(join(root, 'index.html'), '__TEST__')
+
+      const analyzer = createFingerprintAnalyzer({
+        id: 'test-fingerprint',
+        required: false,
+        rules: [
+          {
+            id: 'fingerprint/test-runtime',
+            pillar: 'fingerprint',
+            title: 'Test runtime signature',
+            description: 'The test runtime is identifiable in the bundle.',
+            defaultSeverity: 'informational',
+          },
+        ],
+        signatures: [
+          {
+            id: 'test-global',
+            ruleId: 'fingerprint/test-runtime',
+            description: 'The test runtime global is present.',
+            artifactKinds: ['script'],
+            pattern: '__TEST__',
+            confidence: 'high',
+            runtimeRequired: true,
+          },
+        ],
+      })
+      const result = await runAudit({
+        registry: createAnalyzerRegistry([analyzer]),
+        build: await createBuildContext({ rootDir: root }),
+        config: resolveConfig(),
+      })
+
+      expect(result.status).toBe('passed')
+      expect(result.findings.map((finding) => finding.finding.evidence)).toEqual([
+        [
+          { kind: 'measurement', metric: 'files', value: 2, unit: 'count' },
+          { kind: 'measurement', metric: 'occurrences', value: 3, unit: 'count' },
+          {
+            kind: 'snippet',
+            text: 'init();\nwindow.__TEST__=1;__TEST__',
+            location: { file: 'assets/a.js', line: 2, column: 8 },
+          },
+          {
+            kind: 'snippet',
+            text: '__TEST__',
+            location: { file: 'assets/b.js', line: 1, column: 1 },
+          },
+          {
+            kind: 'snippet',
+            text: 'init();\nwindow.__TEST__=1;__TEST__',
+            location: { file: 'assets/a.js', line: 2, column: 19 },
+          },
+        ],
+      ])
     } finally {
       await rm(root, { recursive: true, force: true })
     }
