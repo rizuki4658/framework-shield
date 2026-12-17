@@ -127,3 +127,21 @@ None yet. This table is filled in once integration tests exist (Phases 5, 6, 7, 
 | Framework Shield | Package | Node.js | Framework / bundler | Status |
 | ---------------- | ------- | ------- | ------------------- | ------ |
 | –                | –       | –       | –                   | –      |
+
+## Fingerprint fixture versions
+
+Fingerprint signatures are verified against committed production builds, not against version
+ranges. A signature verified on these exact versions says nothing about other versions until they
+have their own fixtures. This is separate from the adapter compatibility above: a fixture is a test
+target, not a support claim.
+
+| Fixture          | Build                                 | Verified versions                                  |
+| ---------------- | ------------------------------------- | -------------------------------------------------- |
+| `vue-standalone` | `vue.global.prod.js`, no bundler      | Vue 3.5.47                                         |
+| `vite-spa`       | Vite production build                 | Vue 3.5.47, Vite 8.4.4, `@vitejs/plugin-vue` 6.1.1 |
+| `nuxt-ssr`       | `nuxt build`, plus captured responses | Nuxt 4.7.1, Vue 3.5.47                             |
+| `nuxt-generate`  | `nuxt generate`                       | Nuxt 4.7.1, Vue 3.5.47                             |
+
+Not verified yet: Vue < 3.5.47, Vite 5–7, Nuxt 3, and any other build configuration. Nuxt 3 and
+Vite 5–7 fixtures are planned for Phase 8. The full dependency versions of each fixture are in its
+`manifest.json`; see [fixtures.md](fixtures.md).

@@ -1,0 +1,45 @@
+{
+  "fixture": "vue-standalone",
+  "description": "Vue 3 global production build loaded with a <script> tag, without a bundler.",
+  "build": {
+    "playground": "playground/vue",
+    "package": "@framework-shield/playground-vue",
+    "command": "pnpm --filter @framework-shield/playground-vue run build:fixture",
+    "output": "playground/vue/dist",
+    "config": [
+      "playground/vue/build.mjs",
+      "playground/vue/src/index.html",
+      "playground/vue/src/app.js"
+    ],
+    "notes": [
+      "The output is vue/dist/vue.global.prod.js copied unchanged, plus a page that uses it."
+    ]
+  },
+  "dependencies": {
+    "vue": "3.5.47"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "ff48964f33a02c8efcf2c48c5677ffc9f5c49a9672fdb9b8d29c64b6faaf2397"
+  },
+  "volatile": [],
+  "files": [
+    {
+      "path": "output/app.js",
+      "size": 900,
+      "sha256": "ae8b13c116f7513052dc6799cc1ae3473a10d032405104894184d9f0a543a956"
+    },
+    {
+      "path": "output/index.html",
+      "size": 339,
+      "sha256": "196eb283b11b4a5974100ccc5cb14c0f49c2ad7257171e815fc9ea956f7004a0"
+    },
+    {
+      "path": "output/vue.global.prod.js",
+      "size": 174794,
+      "sha256": "1b419f3d6630a59dedf1151e1f391cdb368fbf54eb1e0d6fac6a7261e948e96f"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "@framework-shield/playground-nuxt",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Nuxt 4 application for SSR and generate fingerprint fixtures.",
+  "type": "module",
+  "scripts": {
+    "build:ssr": "nuxt build",
+    "build:generate": "nuxt generate"
+  },
+  "dependencies": {
+    "nuxt": "4.7.1",
+    "vue": "3.5.47"
+  }
+}

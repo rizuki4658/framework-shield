@@ -1,0 +1,13 @@
+{
+  "name": "@framework-shield/playground-vue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vue 3 standalone (global production build, no bundler) for fingerprint fixtures.",
+  "type": "module",
+  "scripts": {
+    "build:fixture": "node build.mjs"
+  },
+  "dependencies": {
+    "vue": "3.5.47"
+  }
+}

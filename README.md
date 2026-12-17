@@ -2,7 +2,7 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 2 — Core Engine).** See [Roadmap](#roadmap).
+> **Status: early development (Phase 3 — Fingerprint Detection).** See [Roadmap](#roadmap).
 > No features are usable yet. Packages are not published to npm.
 > The adapter and CLI examples below are **design targets**, not available APIs.
 
@@ -108,16 +108,18 @@ pnpm install
 
 ### Scripts
 
-| Command             | Description                                                  |
-| ------------------- | ------------------------------------------------------------ |
-| `pnpm build`        | Remove stale output, then build all packages.                |
-| `pnpm dev`          | Rebuild all packages in watch mode.                          |
-| `pnpm clean`        | Remove all build output.                                     |
-| `pnpm typecheck`    | Typecheck all packages and tests.                            |
-| `pnpm lint`         | Lint all packages and tests.                                 |
-| `pnpm test`         | Build the packages, then run the unit and integration tests. |
-| `pnpm format`       | Format all files with Prettier.                              |
-| `pnpm format:check` | Check formatting without writing changes.                    |
+| Command                | Description                                                          |
+| ---------------------- | -------------------------------------------------------------------- |
+| `pnpm build`           | Remove stale output, then build all packages.                        |
+| `pnpm dev`             | Rebuild all packages in watch mode.                                  |
+| `pnpm clean`           | Remove all build output.                                             |
+| `pnpm typecheck`       | Typecheck all packages and tests.                                    |
+| `pnpm lint`            | Lint all packages and tests.                                         |
+| `pnpm test`            | Build the packages, then run the unit and integration tests.         |
+| `pnpm format`          | Format all files with Prettier.                                      |
+| `pnpm format:check`    | Check formatting without writing changes.                            |
+| `pnpm fixtures:update` | Rebuild the playgrounds and regenerate the fingerprint fixtures.     |
+| `pnpm evidence:verify` | Check the source evidence of the fingerprint catalog against GitHub. |
 
 ### Runtime smoke test
 
@@ -138,7 +140,7 @@ framework-shield/
 │   ├── cli/           # @framework-shield/cli
 │   ├── vite/          # @framework-shield/vite
 │   └── nuxt/          # @framework-shield/nuxt
-├── playground/        # Vue, Vite, and Nuxt example projects (not set up yet)
+├── playground/        # Vue standalone, Vite, and Nuxt projects that produce the fixtures
 ├── tests/             # Unit, integration, fingerprint, and smoke tests
 └── docs/              # Technical documentation
 ```
@@ -148,8 +150,8 @@ framework-shield/
 | Phase | Scope                                                               | Status         |
 | ----- | ------------------------------------------------------------------- | -------------- |
 | 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done        |
-| 2     | Core Engine                                                         | 🚧 In progress |
-| 3     | Fingerprint Detection                                               | ⏳             |
+| 2     | Core Engine                                                         | ✅ Done        |
+| 3     | Fingerprint Detection                                               | 🚧 In progress |
 | 4     | Optimization Engine                                                 | ⏳             |
 | 5     | Vite Adapter                                                        | ⏳             |
 | 6     | Nuxt Adapter                                                        | ⏳             |
@@ -160,15 +162,29 @@ framework-shield/
 
 ### Phase 2 — Core Engine
 
-| Step | Scope                                                                          | Status    |
-| ---- | ------------------------------------------------------------------------------ | --------- |
-| 1    | Shared types: severity, confidence, findings, evidence, redaction              | ✅ Done   |
-| 2    | Shared configuration: options, defaults, JSON Schema, validation               | ✅ Done   |
-| 3    | Build context: build artifacts, build metadata, file access                    | ✅ Done   |
-| 4    | Analyzer interfaces: analyzer contract, rule registry, runner                  | ✅ Done   |
-| 5    | Fingerprint analyzer: signature engine ([docs](docs/fingerprint.md))           | ✅ Done   |
-| 6    | Optimization pipeline: engine, disk writer ([docs](docs/optimization.md))      | ✅ Done   |
-| 7    | Reporting engine: report model, JSON, text summary ([docs](docs/reporting.md)) | 🚧 Review |
+| Step | Scope                                                                          | Status  |
+| ---- | ------------------------------------------------------------------------------ | ------- |
+| 1    | Shared types: severity, confidence, findings, evidence, redaction              | ✅ Done |
+| 2    | Shared configuration: options, defaults, JSON Schema, validation               | ✅ Done |
+| 3    | Build context: build artifacts, build metadata, file access                    | ✅ Done |
+| 4    | Analyzer interfaces: analyzer contract, rule registry, runner                  | ✅ Done |
+| 5    | Fingerprint analyzer: signature engine ([docs](docs/fingerprint.md))           | ✅ Done |
+| 6    | Optimization pipeline: engine, disk writer ([docs](docs/optimization.md))      | ✅ Done |
+| 7    | Reporting engine: report model, JSON, text summary ([docs](docs/reporting.md)) | ✅ Done |
+
+### Phase 3 — Fingerprint Detection
+
+Every signature needs source evidence and build evidence from a committed production fixture; see
+[docs/fixtures.md](docs/fixtures.md).
+
+| Step | Scope                                                                         | Status    |
+| ---- | ----------------------------------------------------------------------------- | --------- |
+| 1    | Playgrounds and production fixtures ([docs](docs/fixtures.md))                | ✅ Done   |
+| 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))          | 🚧 Review |
+| 3    | Static HTML analysis                                                          | ⏳        |
+| 4    | Source map integration (consumes Production Hardening; no duplicate analyzer) | ⏳        |
+| 5    | Classification and risk assessment                                            | ⏳        |
+| 6    | Default catalog and public API                                                | ⏳        |
 
 ## License
 

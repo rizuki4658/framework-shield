@@ -1,0 +1,2 @@
+//# allFunctionsCalledOnLoad
+import{E as e,_ as t,k as n,m as r,n as i,r as a,v as o,y as s}from"#entry";import{t as c}from"./jSAzcsgg.js";var l=s({__name:`about`,setup(s){return c({title:`About`}),(s,c)=>(e(),t(`main`,null,[c[1]||=r(`h1`,null,`About`,-1),a(i,{to:`/`},{default:n(()=>[...c[0]||=[o(`Home`,-1)]]),_:1})]))}});export{l as default};

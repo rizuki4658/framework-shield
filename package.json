@@ -25,7 +25,9 @@
     "lint": "turbo lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "clean": "turbo clean"
+    "clean": "turbo clean",
+    "fixtures:update": "node tests/fingerprint/scripts/update-fixtures.mjs",
+    "evidence:verify": "pnpm --filter @framework-shield/tests run evidence:verify"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

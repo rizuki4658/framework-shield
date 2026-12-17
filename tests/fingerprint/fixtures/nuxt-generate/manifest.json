@@ -1,0 +1,141 @@
+{
+  "fixture": "nuxt-generate",
+  "description": "Nuxt application prerendered with `nuxt generate`.",
+  "build": {
+    "playground": "playground/nuxt",
+    "package": "@framework-shield/playground-nuxt",
+    "command": "pnpm --filter @framework-shield/playground-nuxt run build:generate",
+    "output": "playground/nuxt/.output/public",
+    "config": [
+      "playground/nuxt/nuxt.config.ts"
+    ],
+    "notes": [
+      "Same project and settings as nuxt-ssr.",
+      "Routes are prerendered by crawling links from /."
+    ]
+  },
+  "dependencies": {
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "nuxt > vue-router": "5.7.2",
+    "nuxt > @unhead/vue": "3.5.5",
+    "nuxt > @nuxt/vite-builder": "4.7.1",
+    "nuxt > @nuxt/vite-builder > vite": "8.4.4",
+    "nuxt > @nuxt/nitro-server": "4.7.1"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "ff48964f33a02c8efcf2c48c5677ffc9f5c49a9672fdb9b8d29c64b6faaf2397"
+  },
+  "volatile": [
+    {
+      "files": [
+        "output/_nuxt/builds/latest.json",
+        "output/_nuxt/builds/meta/fixture.json"
+      ],
+      "reason": "Build timestamp (Date.now()) written by Nuxt on every build.",
+      "source": "@nuxt/nitro-server@4.7.1 dist/index.mjs:453 (buildTimestamp), :502-512 (written)"
+    },
+    {
+      "files": [
+        "output/200.html",
+        "output/404.html",
+        "output/_payload.json",
+        "output/about/_payload.json",
+        "output/about/index.html",
+        "output/index.html"
+      ],
+      "reason": "payload.prerenderedAt (Date.now()) set for every prerendered page.",
+      "source": "nuxt@4.7.1 dist/runtime/server/renderer/app.js:42"
+    }
+  ],
+  "files": [
+    {
+      "path": "output/200.html",
+      "size": 718,
+      "sha256": "38dc63f1ff892172e671fc9759fa6f5a3db91ba9adf545d1c1760e3437a8368b"
+    },
+    {
+      "path": "output/404.html",
+      "size": 718,
+      "sha256": "38dc63f1ff892172e671fc9759fa6f5a3db91ba9adf545d1c1760e3437a8368b"
+    },
+    {
+      "path": "output/_nuxt/BZLugN0C.js",
+      "size": 4019,
+      "sha256": "611246e3c3c168c14657d27b4d7dca650338a1d4a6411d65952ff1334cd9411c"
+    },
+    {
+      "path": "output/_nuxt/BaBjRD4R.js",
+      "size": 1637,
+      "sha256": "01e1cac86181ffeab036537ac6c3bf0f7168605fd754d3f1aa459b1feec8bde9"
+    },
+    {
+      "path": "output/_nuxt/CnRdQdOq.js",
+      "size": 345,
+      "sha256": "82028c9773ba8adb280bbca1f7c480ed0b2495a4d72b314639242081aaad7baf"
+    },
+    {
+      "path": "output/_nuxt/DdBE0_wl.js",
+      "size": 2686,
+      "sha256": "f518e0ab82ebf7ed74de3bffba2617a249b140201997a190e7821c6f0bf6c50a"
+    },
+    {
+      "path": "output/_nuxt/builds/latest.json",
+      "size": 42,
+      "sha256": "0dfac30caa5fec139373436e866eeeaece42d0746317089338e4e9c883df65c8"
+    },
+    {
+      "path": "output/_nuxt/builds/meta/fixture.json",
+      "size": 71,
+      "sha256": "e1eabafa2c655ddcf85c48a85e9667d2fef50335ff1f106a3081611afd7534e7"
+    },
+    {
+      "path": "output/_nuxt/error-404.BeMFOAzT.css",
+      "size": 2701,
+      "sha256": "06f0b873a025326921e4ed260726e9c5dbb04b5fce43a1bc638d09dcb35c6f1b"
+    },
+    {
+      "path": "output/_nuxt/error-500.YGq_PsFK.css",
+      "size": 1951,
+      "sha256": "621ec99d32e2a7923492491e1233f1595cfabfd23823655d3fa30852eec140ef"
+    },
+    {
+      "path": "output/_nuxt/jSAzcsgg.js",
+      "size": 19185,
+      "sha256": "189953496e4398a65f47388ae096bd3b0f688b2c530e906b1966cecb6992c093"
+    },
+    {
+      "path": "output/_nuxt/ozj05Xx0.js",
+      "size": 171672,
+      "sha256": "6b298089f34a679d1473dd0a705511a99060590b3aa47cb7b351c6e2f322d0e7"
+    },
+    {
+      "path": "output/_nuxt/pages.W0uTPmiL.css",
+      "size": 98,
+      "sha256": "e8136964bf1f1319a13e4262339953d908b5dc3ed13a17b1a7e3ddbe73f45d23"
+    },
+    {
+      "path": "output/_payload.json",
+      "size": 91,
+      "sha256": "159b8cba47510ad83418ca19c58baa100a67c3bec0f5e97803415ad0b2231bea"
+    },
+    {
+      "path": "output/about/_payload.json",
+      "size": 91,
+      "sha256": "f56677264a7a89057f3279fdd80d684c8632d9faea7240501a1c83310ec09de7"
+    },
+    {
+      "path": "output/about/index.html",
+      "size": 1111,
+      "sha256": "951526fab9c0e1e63e2f9dfe2b10f9ceee20edd28b2a73e8b8a337aa5040c18e"
+    },
+    {
+      "path": "output/index.html",
+      "size": 1702,
+      "sha256": "3f2dee98285230e936ce679cd463a9e9fcb860fa482a34a71bff23faffec51a4"
+    }
+  ]
+}

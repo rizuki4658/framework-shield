@@ -1,0 +1,131 @@
+{
+  "fixture": "nuxt-ssr",
+  "description": "Nuxt application built for server-side rendering. `output/` is the public build output; `rendered/` holds HTML responses captured from the built server.",
+  "build": {
+    "playground": "playground/nuxt",
+    "package": "@framework-shield/playground-nuxt",
+    "command": "pnpm --filter @framework-shield/playground-nuxt run build:ssr",
+    "output": "playground/nuxt/.output/public",
+    "config": [
+      "playground/nuxt/nuxt.config.ts"
+    ],
+    "notes": [
+      "Default Nuxt production settings, except `buildId: \"fixture\"` (Nuxt generates a random UUID otherwise) and disabled devtools and telemetry.",
+      "The server bundle (.output/server) is not included: it is not served to browsers."
+    ]
+  },
+  "dependencies": {
+    "nuxt": "4.7.1",
+    "vue": "3.5.47",
+    "nuxt > vue-router": "5.7.2",
+    "nuxt > @unhead/vue": "3.5.5",
+    "nuxt > @nuxt/vite-builder": "4.7.1",
+    "nuxt > @nuxt/vite-builder > vite": "8.4.4",
+    "nuxt > @nuxt/nitro-server": "4.7.1"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "ff48964f33a02c8efcf2c48c5677ffc9f5c49a9672fdb9b8d29c64b6faaf2397"
+  },
+  "volatile": [
+    {
+      "files": [
+        "output/_nuxt/builds/latest.json",
+        "output/_nuxt/builds/meta/fixture.json"
+      ],
+      "reason": "Build timestamp (Date.now()) written by Nuxt on every build.",
+      "source": "@nuxt/nitro-server@4.7.1 dist/index.mjs:453 (buildTimestamp), :502-512 (written)"
+    }
+  ],
+  "rendered": [
+    {
+      "route": "/",
+      "file": "rendered/index.html",
+      "status": 200,
+      "headers": {
+        "content-length": "1544",
+        "content-type": "text/html;charset=utf-8",
+        "x-powered-by": "Nuxt"
+      }
+    },
+    {
+      "route": "/about",
+      "file": "rendered/about/index.html",
+      "status": 200,
+      "headers": {
+        "content-length": "942",
+        "content-type": "text/html;charset=utf-8",
+        "x-powered-by": "Nuxt"
+      }
+    }
+  ],
+  "files": [
+    {
+      "path": "output/_nuxt/BZLugN0C.js",
+      "size": 4019,
+      "sha256": "611246e3c3c168c14657d27b4d7dca650338a1d4a6411d65952ff1334cd9411c"
+    },
+    {
+      "path": "output/_nuxt/BaBjRD4R.js",
+      "size": 1637,
+      "sha256": "01e1cac86181ffeab036537ac6c3bf0f7168605fd754d3f1aa459b1feec8bde9"
+    },
+    {
+      "path": "output/_nuxt/BoL-GTdy.js",
+      "size": 168829,
+      "sha256": "d3f541910237a4ead6954a92a3fe74388f2087f9688b2de45ff63c23402f4362"
+    },
+    {
+      "path": "output/_nuxt/CnRdQdOq.js",
+      "size": 345,
+      "sha256": "82028c9773ba8adb280bbca1f7c480ed0b2495a4d72b314639242081aaad7baf"
+    },
+    {
+      "path": "output/_nuxt/DdBE0_wl.js",
+      "size": 2686,
+      "sha256": "f518e0ab82ebf7ed74de3bffba2617a249b140201997a190e7821c6f0bf6c50a"
+    },
+    {
+      "path": "output/_nuxt/builds/latest.json",
+      "size": 42,
+      "sha256": "5bb729dc0bc622c5ba71f0eeb0ad2513fba0aed7ac081e2f2b44e2928983db3e"
+    },
+    {
+      "path": "output/_nuxt/builds/meta/fixture.json",
+      "size": 59,
+      "sha256": "73dde395f71ae89e16b6cc3ea69467ece08324a355b4fceb00db005408f31c42"
+    },
+    {
+      "path": "output/_nuxt/error-404.BeMFOAzT.css",
+      "size": 2701,
+      "sha256": "06f0b873a025326921e4ed260726e9c5dbb04b5fce43a1bc638d09dcb35c6f1b"
+    },
+    {
+      "path": "output/_nuxt/error-500.YGq_PsFK.css",
+      "size": 1951,
+      "sha256": "621ec99d32e2a7923492491e1233f1595cfabfd23823655d3fa30852eec140ef"
+    },
+    {
+      "path": "output/_nuxt/jSAzcsgg.js",
+      "size": 19185,
+      "sha256": "189953496e4398a65f47388ae096bd3b0f688b2c530e906b1966cecb6992c093"
+    },
+    {
+      "path": "output/_nuxt/pages.W0uTPmiL.css",
+      "size": 98,
+      "sha256": "e8136964bf1f1319a13e4262339953d908b5dc3ed13a17b1a7e3ddbe73f45d23"
+    },
+    {
+      "path": "rendered/about/index.html",
+      "size": 942,
+      "sha256": "a50ef4d507ef2fe68ebc9e45f6bfa17fe9c14a6baf9fa9c6b071a4378a11a4f7"
+    },
+    {
+      "path": "rendered/index.html",
+      "size": 1544,
+      "sha256": "d672110b6caf4fb63243fff8bfde8bc22d0f0905b81011869c910cd9de8b912b"
+    }
+  ]
+}

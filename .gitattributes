@@ -1,0 +1,4 @@
+# Fingerprint fixtures are production build output, verified by SHA-256 hashes
+# in their manifests. Never convert line endings, so the bytes stay identical
+# on every platform.
+tests/fingerprint/fixtures/** -text linguist-generated

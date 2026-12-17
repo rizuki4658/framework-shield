@@ -7,7 +7,15 @@ import tseslint from 'typescript-eslint'
 
 export default defineConfig(
   {
-    ignores: ['**/dist/**', '**/coverage/**', '**/.nuxt/**', '**/.output/**', '**/.turbo/**'],
+    ignores: [
+      '**/dist/**',
+      '**/coverage/**',
+      '**/.nuxt/**',
+      '**/.output/**',
+      '**/.turbo/**',
+      // Production build output kept byte for byte as test fixtures.
+      'tests/fingerprint/fixtures/**',
+    ],
   },
 
   js.configs.recommended,

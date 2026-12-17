@@ -13,6 +13,8 @@ dist/
 .output/
 .data/
 .nitro/
+# `nuxt generate` links dist -> .output/public; `dist/` does not match a symlink.
+playground/nuxt/dist
 
 # Test coverage
 coverage/
