@@ -21,14 +21,14 @@ the audit checks and reports. Adapters may only apply changes that you opt into 
 
 ## Options
 
-| Option       | Type                                  | Default      | Description                                                                                                   |
-| ------------ | ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                                                                            |
-| `optimize`   | `boolean`                             | `false`      | Write optimizations to the build output; otherwise a dry run. Opt-in. See [optimization.md](optimization.md). |
-| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. Enforced by the source map analyzer; see below.                              |
-| `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                    |
-| `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                      |
-| `budgets`    | Object of size limits in bytes        | `{}`         | Performance budgets, checked by the budget analyzer; see below.                                               |
+| Option       | Type                                  | Default      | Description                                                                                                                                         |
+| ------------ | ------------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                                                                                                                  |
+| `optimize`   | `boolean`                             | `false`      | Write the changes of the optimizers you register; otherwise a dry run. Opt-in. No optimizer ships built in; see [optimization.md](optimization.md). |
+| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. Enforced by the source map analyzer; see below.                                                                    |
+| `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                                                          |
+| `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                                                            |
+| `budgets`    | Object of size limits in bytes        | `{}`         | Performance budgets, checked by the budget analyzer; see below.                                                                                     |
 
 The defaults are also exported as `DEFAULT_CONFIG`.
 

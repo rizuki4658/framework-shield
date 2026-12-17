@@ -86,3 +86,102 @@ export const DEVELOPMENT_ARTIFACT_EVIDENCE: readonly SourceEvidence[] = [
     explanation: 'The option the vite-spa-prod-devtools fixture enables.',
   },
 ]
+
+const NUXT = { repository: 'nuxt/nuxt', ref: 'v4.7.1' } as const
+
+/** Why the metadata analyzer reports or skips the comments and files it does. */
+export const METADATA_EVIDENCE: readonly SourceEvidence[] = [
+  {
+    ...VUE,
+    path: 'rollup.config.js',
+    line: 52,
+    excerpt: '* @license MIT',
+    explanation: 'The license banner of every Vue build, with the package version (line 50).',
+  },
+  {
+    ...VUE,
+    path: 'rollup.config.js',
+    line: 144,
+    excerpt: 'output.banner = banner',
+    explanation: 'The banner is put at the start of the output, which is where comments are read.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/render.ts',
+    line: 234,
+    excerpt: 'push(`<!---->`)',
+    explanation: 'Empty comment rendered in place of content; a functional marker.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/render.ts',
+    line: 260,
+    excerpt: ': `<!---->`,',
+    explanation: 'Empty comment vnode; a functional marker.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/render.ts',
+    line: 271,
+    excerpt: 'push(`<!--[-->`) // open',
+    explanation: 'Fragment start marker that hydration relies on.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/render.ts',
+    line: 278,
+    excerpt: 'push(`<!--]-->`) // close',
+    explanation: 'Fragment end marker that hydration relies on.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/helpers/ssrRenderTeleport.ts',
+    line: 17,
+    excerpt: "parentPush('<!--teleport start-->')",
+    explanation: 'Teleport start marker.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/helpers/ssrRenderTeleport.ts',
+    line: 33,
+    excerpt: '`<!--teleport start anchor--><!--teleport anchor-->`',
+    explanation: 'Teleport anchor markers.',
+  },
+  {
+    ...VUE,
+    path: 'packages/server-renderer/src/helpers/ssrRenderTeleport.ts',
+    line: 49,
+    excerpt: "parentPush('<!--teleport end-->')",
+    explanation: 'Teleport end marker.',
+  },
+  {
+    ...NUXT,
+    path: 'packages/vite/src/plugins/compile-hints.ts',
+    line: 4,
+    excerpt: "const COMPILE_HINT = '//# allFunctionsCalledOnLoad\\n'",
+    explanation:
+      'The V8 explicit compile hint Nuxt emits (see v8.dev/blog/explicit-compile-hints).',
+  },
+  {
+    ...NUXT,
+    path: 'packages/vite/src/plugins/compile-hints.ts',
+    line: 46,
+    excerpt: 'chunk.code = COMPILE_HINT + chunk.code',
+    explanation: 'It is put at the start of chunks, where comments are read; never reported.',
+  },
+  {
+    ...NUXT,
+    path: 'packages/nuxt/src/app/plugins/check-outdated-build.client.ts',
+    line: 28,
+    excerpt: "buildAssetsURL('builds/latest.json')",
+    explanation:
+      'The client fetches the build manifest at runtime; it is functional, not leftover.',
+  },
+  {
+    ...NUXT,
+    path: 'packages/nitro-server/src/app-manifest.ts',
+    line: 99,
+    excerpt: 'meta/${buildId}.json',
+    explanation: 'The build metadata file written with the manifest; never reported.',
+  },
+]

@@ -1,9 +1,11 @@
 # Optimization pipeline
 
 `@framework-shield/core` provides a framework-independent pipeline that plans, measures, verifies,
-and applies changes to build artifacts. The pipeline contains no optimizers. Real optimizers, such
-as minification and CSS optimization, are planned for Phase 4. Vite and Nuxt already minify their
-output, so those optimizers must prove a measurable gain before they are added.
+and applies changes to build artifacts. The pipeline contains no optimizers, and **Framework Shield
+ships none**: in Phase 4, candidate JavaScript and CSS minifiers showed no meaningful gain over the
+output of Vite 8 and Nuxt 4 (see [measurements.md](measurements.md#decision-phase-4-step-5)). With
+`optimize: true`, the pipeline only changes files when you pass your own optimizers to
+`runOptimization`.
 
 ## Order of operations
 

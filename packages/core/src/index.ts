@@ -139,3 +139,4 @@ export type {
   MeasuredArtifact,
 } from './performance/bundle.js'
 export { createBudgetAnalyzer } from './performance/budgets.js'
+export { createMetadataAnalyzer } from './hardening/metadata.js'

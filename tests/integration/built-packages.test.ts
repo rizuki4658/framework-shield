@@ -61,6 +61,7 @@ describe('built packages', () => {
       'createDiskWriter',
       'createFingerprintAnalyzer',
       'createFrameworkFingerprintAnalyzer',
+      'createMetadataAnalyzer',
       'createReport',
       'createSourceMapAnalyzer',
       'defineConfig',
@@ -489,6 +490,36 @@ describe('built packages', () => {
     expect(new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report)))).toBe(
       true,
     )
+  })
+
+  it('audits metadata comments with the built analyzer', async () => {
+    const {
+      createAnalyzerRegistry,
+      createBuildContext,
+      createMetadataAnalyzer,
+      createReport,
+      resolveConfig,
+      runAudit,
+    } = await import('@framework-shield/core')
+    const build = await createBuildContext({
+      rootDir: fileURLToPath(
+        new URL('../fingerprint/fixtures/vue-standalone/output', import.meta.url),
+      ),
+    })
+    const result = await runAudit({
+      registry: createAnalyzerRegistry([createMetadataAnalyzer()]),
+      build,
+      config: resolveConfig(),
+    })
+
+    expect(result.analyzers).toMatchObject([{ analyzerId: 'metadata', required: false }])
+    expect(
+      result.findings.map((f) => `${f.finding.ruleId} ${f.finding.location?.file ?? ''}`),
+    ).toEqual([
+      'hardening/metadata-comment app.js',
+      'hardening/metadata-license-comment vue.global.prod.js',
+    ])
+    expect(createReport({ build, audit: result }).outcome.failBuild).toBe(false)
   })
 
   it('publishes catalog metadata without detection patterns', async () => {

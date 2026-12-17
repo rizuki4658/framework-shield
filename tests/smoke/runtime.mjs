@@ -338,6 +338,23 @@ await check('core: measureBundle and budgets', async () => {
   }
 })
 
+await check('core: metadata analyzer', async () => {
+  const { createBuildContext, createMetadataAnalyzer, resolveConfig } =
+    await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const analyzer = createMetadataAnalyzer()
+  const results = []
+  for (const fixture of ['vue-standalone/output', 'nuxt-generate/output']) {
+    const build = await createBuildContext({ rootDir: join(fixtures, fixture) })
+    const { findings } = await analyzer.analyze({ build, config: resolveConfig() })
+    results.push(findings.map((f) => f.ruleId).join('+') || 'none')
+  }
+  const expected = 'hardening/metadata-comment+hardening/metadata-license-comment,none'
+  if (results.join(',') !== expected) {
+    throw new Error(`unexpected findings: ${results.join(',')}`)
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

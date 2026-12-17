@@ -67,6 +67,36 @@ hand-written scripts, or older build tools) may benefit more. That needs its own
 baseline before any claim. In `vue-standalone`, the hand-written `app.js` is the only unminified
 script.
 
+## Decision (Phase 4 STEP 5)
+
+**No JavaScript or CSS optimizer is built.** No candidate meets the threshold on any default
+fixture, which was the precondition for even investigating an optimizer. Following the Phase 4
+decisions:
+
+- no optimizer is added to the optimization pipeline;
+- no optimizer dependency is added, and the planned optional package (`@framework-shield/optimizers`)
+  is not created;
+- already optimal output is not transformed: Framework Shield never re-minifies the output of Vite
+  or Nuxt.
+
+Further reasons against building one, besides the threshold:
+
+- The best result (terser, 786 B Brotli on `nuxt-generate`) is below 1 KB, while any transformation
+  carries a risk that this project cannot measure: there is no functional (browser) test, only
+  syntax and static reference checks.
+- esbuild with equivalent settings makes every fixture larger.
+- CSS is small in the fixtures (at most 1.42 KB Brotli in total); the best saving is 101 B.
+
+`optimize: true` therefore only has an effect with optimizers you register yourself.
+
+This decision holds for the measured versions (Vue 3.5.47, Vite 8.4.4, Nuxt 4.7.1) and tools. It is
+revisited only with new evidence:
+
+- output that is not minified (for example standalone pages with hand-written scripts, or older
+  build tools), with its own fixtures and baseline;
+- new framework or tool versions: regenerate the fixtures and run `pnpm measure:baseline`; a changed
+  result makes `pnpm measure:check` fail.
+
 ## What the measurement does not show
 
 | Property               | Shown by this measurement                                                                        |

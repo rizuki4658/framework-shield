@@ -10,12 +10,17 @@ A toolkit for optimizing, auditing, and hardening production builds of Vue 3 fro
 
 Framework Shield is built around four pillars:
 
-| Pillar                            | Scope                                                                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Performance Optimization**      | JS minification, CSS optimization, tree shaking, bundle, chunk, dependency, and asset analysis, plus performance budgets.            |
-| **Production Hardening**          | Detecting development-only artifacts, enabled devtools, exposed source maps, and sensitive information in bundles.                   |
-| **Privacy & Fingerprint Control** | Analyzing framework fingerprints (runtime signatures, global identifiers, DOM patterns, metadata) and recommending safe mitigations. |
-| **Build Quality Assurance**       | Build analysis, dependency auditing, regression testing, build comparison, and deployment readiness checks.                          |
+| Pillar                            | Scope                                                                                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Performance Optimization**      | Bundle size analysis (raw, gzip, Brotli), performance budget enforcement, minification potential measurement, and build artifact analysis. |
+| **Production Hardening**          | Detecting development-only artifacts, enabled devtools, exposed source maps, and sensitive information in bundles.                         |
+| **Privacy & Fingerprint Control** | Analyzing framework fingerprints (runtime signatures, global identifiers, DOM patterns, metadata) and recommending safe mitigations.       |
+| **Build Quality Assurance**       | Build analysis, dependency auditing, regression testing, build comparison, and deployment readiness checks.                                |
+
+Framework Shield does not include built-in JavaScript or CSS optimizers. Optimization is only
+performed when callers explicitly register their own optimizers. Built-in optimizers were not
+implemented because measurements did not demonstrate sufficient benefits in the tested production
+fixtures (see [docs/measurements.md](docs/measurements.md#decision-phase-4-step-5)).
 
 What Framework Shield is **not**:
 
@@ -195,14 +200,14 @@ Every signature needs source evidence and build evidence from a committed produc
 Measure first, then optimize: an optimizer is built only when measurements on the fixtures show a
 meaningful gain; see [docs/measurements.md](docs/measurements.md).
 
-| Step | Scope                                                                          | Status    |
-| ---- | ------------------------------------------------------------------------------ | --------- |
-| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))       | ✅ Done   |
-| 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md)) | ✅ Done   |
-| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))          | ✅ Done   |
-| 4    | Bundle analysis and performance budgets ([docs](docs/budgets.md))              | 🚧 Review |
-| 5    | JavaScript and CSS optimizers, only where measurements justify them            | ⏳        |
-| 6    | Safe metadata handling (audit only)                                            | ⏳        |
+| Step | Scope                                                                                                                | Status    |
+| ---- | -------------------------------------------------------------------------------------------------------------------- | --------- |
+| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))                                             | ✅ Done   |
+| 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md))                                       | ✅ Done   |
+| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))                                                | ✅ Done   |
+| 4    | Bundle analysis and performance budgets ([docs](docs/budgets.md))                                                    | ✅ Done   |
+| 5    | JavaScript and CSS optimizers: none built, no measurable gain ([docs](docs/measurements.md#decision-phase-4-step-5)) | ✅ Done   |
+| 6    | Safe metadata handling, audit only ([docs](docs/metadata.md))                                                        | 🚧 Review |
 
 Image and other binary asset optimization is out of scope: it belongs in the project's build
 pipeline, and Framework Shield does not optimize those assets.
