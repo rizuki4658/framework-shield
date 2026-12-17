@@ -10,12 +10,12 @@ A toolkit for optimizing, auditing, and hardening production builds of Vue 3 fro
 
 Framework Shield is built around four pillars:
 
-| Pillar | Scope |
-| --- | --- |
-| **Performance Optimization** | JS minification, CSS optimization, tree shaking, bundle, chunk, dependency, and asset analysis, plus performance budgets. |
-| **Production Hardening** | Detecting development-only artifacts, enabled devtools, exposed source maps, and sensitive information in bundles. |
+| Pillar                            | Scope                                                                                                                                |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Performance Optimization**      | JS minification, CSS optimization, tree shaking, bundle, chunk, dependency, and asset analysis, plus performance budgets.            |
+| **Production Hardening**          | Detecting development-only artifacts, enabled devtools, exposed source maps, and sensitive information in bundles.                   |
 | **Privacy & Fingerprint Control** | Analyzing framework fingerprints (runtime signatures, global identifiers, DOM patterns, metadata) and recommending safe mitigations. |
-| **Build Quality Assurance** | Build analysis, dependency auditing, regression testing, build comparison, and deployment readiness checks. |
+| **Build Quality Assurance**       | Build analysis, dependency auditing, regression testing, build comparison, and deployment readiness checks.                          |
 
 What Framework Shield is **not**:
 
@@ -26,12 +26,12 @@ What Framework Shield is **not**:
 
 ## Packages
 
-| Package | Purpose | Node.js |
-| --- | --- | --- |
-| [`@framework-shield/core`](packages/core) | Analysis, optimization, and reporting engine. Independent of Vue, Vite, and Nuxt. | `>=14.18.0` |
-| [`@framework-shield/cli`](packages/cli) | Audits and optimizes build output directories, including from legacy projects. | `>=14.18.0` |
-| [`@framework-shield/vite`](packages/vite) | Vite plugin. | `^20.19.0 \|\| >=22.12.0` |
-| [`@framework-shield/nuxt`](packages/nuxt) | Nuxt module. | `^20.19.0 \|\| >=22.12.0` |
+| Package                                   | Purpose                                                                           | Node.js                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
+| [`@framework-shield/core`](packages/core) | Analysis, optimization, and reporting engine. Independent of Vue, Vite, and Nuxt. | `>=14.18.0`               |
+| [`@framework-shield/cli`](packages/cli)   | Audits and optimizes build output directories, including from legacy projects.    | `>=14.18.0`               |
+| [`@framework-shield/vite`](packages/vite) | Vite plugin.                                                                      | `^20.19.0 \|\| >=22.12.0` |
+| [`@framework-shield/nuxt`](packages/nuxt) | Nuxt module.                                                                      | `^20.19.0 \|\| >=22.12.0` |
 
 All packages are published as ESM-only.
 
@@ -109,11 +109,11 @@ pnpm install
 
 ### Scripts
 
-| Command | Description |
-| --- | --- |
-| `pnpm build` | Build all packages. |
-| `pnpm typecheck` | Typecheck all packages. |
-| `pnpm test` | Run tests (test infrastructure not set up yet). |
+| Command          | Description                                     |
+| ---------------- | ----------------------------------------------- |
+| `pnpm build`     | Build all packages.                             |
+| `pnpm typecheck` | Typecheck all packages.                         |
+| `pnpm test`      | Run tests (test infrastructure not set up yet). |
 
 ### Repository structure
 
@@ -131,18 +131,18 @@ framework-shield/
 
 ## Roadmap
 
-| Phase | Scope | Status |
-| --- | --- | --- |
-| 1 | Foundation: monorepo, TypeScript, package config, lint, test, build | 🚧 In progress |
-| 2 | Core Engine | ⏳ |
-| 3 | Fingerprint Detection | ⏳ |
-| 4 | Optimization Engine | ⏳ |
-| 5 | Vite Adapter | ⏳ |
-| 6 | Nuxt Adapter | ⏳ |
-| 7 | Standalone CLI | ⏳ |
-| 8 | Quality Assurance | ⏳ |
-| 9 | Reporting | ⏳ |
-| 10 | Release | ⏳ |
+| Phase | Scope                                                               | Status         |
+| ----- | ------------------------------------------------------------------- | -------------- |
+| 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | 🚧 In progress |
+| 2     | Core Engine                                                         | ⏳             |
+| 3     | Fingerprint Detection                                               | ⏳             |
+| 4     | Optimization Engine                                                 | ⏳             |
+| 5     | Vite Adapter                                                        | ⏳             |
+| 6     | Nuxt Adapter                                                        | ⏳             |
+| 7     | Standalone CLI                                                      | ⏳             |
+| 8     | Quality Assurance                                                   | ⏳             |
+| 9     | Reporting                                                           | ⏳             |
+| 10    | Release                                                             | ⏳             |
 
 ## License
 

@@ -1,0 +1,10 @@
+# Generated
+pnpm-lock.yaml
+**/dist/
+**/coverage/
+**/.nuxt/
+**/.output/
+**/.turbo/
+
+# Project brief maintained by hand
+prompt.md
