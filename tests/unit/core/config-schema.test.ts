@@ -44,6 +44,32 @@ describe('CONFIG_SCHEMA', () => {
     ['root array', []],
     ['root null', null],
     ['root string', 'audit'],
+    ['empty budgets', { budgets: {} }],
+    [
+      'every budget',
+      {
+        budgets: {
+          compression: 'brotli',
+          script: { total: 1, each: 2 },
+          style: { total: 3 },
+          html: { each: 4 },
+          asset: {},
+          all: { total: Number.MAX_SAFE_INTEGER },
+        },
+      },
+    ],
+    ['budget compression none', { budgets: { compression: 'none' } }],
+    ['unknown budget compression', { budgets: { compression: 'gzipp' } }],
+    ['unknown budget category', { budgets: { scripts: { total: 1 } } }],
+    ['unknown budget limit', { budgets: { script: { totla: 1 } } }],
+    ['each on all', { budgets: { all: { each: 1 } } }],
+    ['zero bytes', { budgets: { script: { total: 0 } } }],
+    ['negative bytes', { budgets: { script: { total: -1 } } }],
+    ['fractional bytes', { budgets: { script: { total: 1.5 } } }],
+    ['too many bytes', { budgets: { script: { total: Number.MAX_SAFE_INTEGER + 1 } } }],
+    ['bytes as a string', { budgets: { script: { total: '100' } } }],
+    ['budget limit as a number', { budgets: { script: 100 } }],
+    ['budgets as an array', { budgets: [] }],
   ])('agrees with validateConfig: %s', (_case, input) => {
     expect(validateWithSchema(input)).toBe(validateConfig(input).ok)
   })

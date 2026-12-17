@@ -27,6 +27,7 @@ describe('defaults', () => {
       sourceMaps: 'hidden',
       failOn: 'critical',
       rules: {},
+      budgets: {},
     })
   })
 
@@ -168,7 +169,7 @@ describe('unknown options', () => {
     expect(issuesOf({ [key]: true })).toEqual([
       {
         path: '(root)',
-        message: `unknown option "${key}". Did you mean "${suggestion}"? Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules".`,
+        message: `unknown option "${key}". Did you mean "${suggestion}"? Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules", "budgets".`,
       },
     ])
   })
@@ -179,7 +180,7 @@ describe('unknown options', () => {
       expect(issuesOf({ [key]: true })).toEqual([
         {
           path: '(root)',
-          message: `unknown option "${key}". Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules".`,
+          message: `unknown option "${key}". Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules", "budgets".`,
         },
       ])
     },
@@ -251,7 +252,7 @@ describe('resolveConfig errors', () => {
     expect(validationError.message).toBe(
       [
         'Invalid Framework Shield configuration:',
-        '  - (root): unknown option "sourcemap". Did you mean "sourceMaps"? Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules".',
+        '  - (root): unknown option "sourcemap". Did you mean "sourceMaps"? Valid options: "audit", "optimize", "sourceMaps", "failOn", "rules", "budgets".',
         '  - audit: expected true or false, received "yes".',
       ].join('\n'),
     )
@@ -272,7 +273,7 @@ describe('types', () => {
   it('makes every option required after resolution', () => {
     expectTypeOf<ResolvedConfig>().toEqualTypeOf<Required<FrameworkShieldConfig>>()
     expectTypeOf<keyof ResolvedConfig>().toEqualTypeOf<
-      'audit' | 'optimize' | 'sourceMaps' | 'failOn' | 'rules'
+      'audit' | 'optimize' | 'sourceMaps' | 'failOn' | 'rules' | 'budgets'
     >()
   })
 
@@ -298,5 +299,70 @@ describe('types', () => {
     defineConfig({ rules: { 'security/exposed-source-map': 'off' } })
 
     expect(true).toBe(true)
+  })
+})
+
+describe('budgets', () => {
+  it('accepts every category, limit, and compression', () => {
+    const budgets = {
+      compression: 'brotli',
+      script: { total: 200_000, each: 100_000 },
+      style: { total: 50_000 },
+      html: { each: 20_000 },
+      asset: { total: 1_000_000 },
+      all: { total: 2_000_000 },
+    } as const
+
+    const config = resolveConfig({ budgets })
+    expect(config.budgets).toEqual(budgets)
+    expect(Object.isFrozen(config.budgets)).toBe(true)
+    expect(Object.isFrozen(config.budgets.script)).toBe(true)
+  })
+
+  it('defaults to no budgets', () => {
+    expect(resolveConfig().budgets).toEqual({})
+    expect(resolveConfig({ budgets: { script: undefined } }).budgets).toEqual({})
+  })
+
+  it.each([
+    ['zero', 0],
+    ['a negative number', -1],
+    ['a fraction', 1.5],
+    ['NaN', Number.NaN],
+    ['Infinity', Number.POSITIVE_INFINITY],
+    ['an unsafe integer', Number.MAX_SAFE_INTEGER + 1],
+    ['a string', '100'],
+    ['null', null],
+  ])('rejects %s as a limit', (_case, value) => {
+    const result = validateConfig({ budgets: { script: { total: value } } })
+
+    expect(result.ok).toBe(false)
+    expect(!result.ok && result.issues[0]?.path).toBe('budgets.script.total')
+    expect(!result.ok && result.issues[0]?.message).toMatch(
+      /^expected a positive integer number of bytes, received /,
+    )
+  })
+
+  it.each([
+    [{ scripts: { total: 1 } }, 'budgets', 'unknown key "scripts". Did you mean "script"?'],
+    [{ script: { totl: 1 } }, 'budgets.script', 'unknown key "totl". Did you mean "total"?'],
+    [{ all: { each: 1 } }, 'budgets.all', 'unknown key "each". Valid keys: "total".'],
+    [{ compression: 'gzipp' }, 'budgets.compression', 'Did you mean "gzip"?'],
+    [{ script: 100 }, 'budgets.script', 'expected an object with "total", "each", received 100.'],
+  ])('rejects %j', (budgets, path, message) => {
+    const result = validateConfig({ budgets })
+
+    expect(result.ok).toBe(false)
+    expect(!result.ok && result.issues).toContainEqual({
+      path,
+      message: expect.stringContaining(message) as unknown,
+    })
+  })
+
+  it('rejects budgets that are not an object', () => {
+    expect(validateConfig({ budgets: [] })).toMatchObject({
+      ok: false,
+      issues: [{ path: 'budgets', message: 'expected an object, received an array.' }],
+    })
   })
 })

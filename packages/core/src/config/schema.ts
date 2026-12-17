@@ -1,6 +1,11 @@
 import { isSeverityAllowedFor, PILLARS, SEVERITIES } from '../types/classification.js'
 import { RULE_ID_PATTERN } from '../types/rule.js'
-import { DEFAULT_CONFIG, FAIL_ON_VALUES, SOURCE_MAP_POLICIES } from './config.js'
+import {
+  BUDGET_COMPRESSIONS,
+  DEFAULT_CONFIG,
+  FAIL_ON_VALUES,
+  SOURCE_MAP_POLICIES,
+} from './config.js'
 
 // Built from the same constants as the TypeScript types and the validator, so
 // the three cannot drift apart. Tests assert that the schema and validateConfig
@@ -13,6 +18,13 @@ const ruleSettingsByPillar = Object.fromEntries(
     },
   ]),
 )
+
+const BYTES = { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } as const
+const BUDGET_LIMIT = {
+  type: 'object',
+  additionalProperties: false,
+  properties: { total: BYTES, each: BYTES },
+} as const
 
 /** JSON Schema (draft-07) for the Framework Shield configuration, e.g. for editor completion. */
 export const CONFIG_SCHEMA = {
@@ -53,6 +65,26 @@ export const CONFIG_SCHEMA = {
       patternProperties: ruleSettingsByPillar,
       additionalProperties: false,
       default: DEFAULT_CONFIG.rules,
+    },
+    budgets: {
+      description:
+        'Performance budgets in bytes per artifact category, checked by the budget analyzer. ' +
+        'Source maps are never counted. Nothing is checked unless a limit is set.',
+      type: 'object',
+      additionalProperties: false,
+      properties: {
+        compression: {
+          description: 'Size the limits apply to: raw bytes ("none"), gzip, or Brotli.',
+          enum: [...BUDGET_COMPRESSIONS],
+          default: 'gzip',
+        },
+        script: BUDGET_LIMIT,
+        style: BUDGET_LIMIT,
+        html: BUDGET_LIMIT,
+        asset: BUDGET_LIMIT,
+        all: { type: 'object', additionalProperties: false, properties: { total: BYTES } },
+      },
+      default: DEFAULT_CONFIG.budgets,
     },
   },
 } as const

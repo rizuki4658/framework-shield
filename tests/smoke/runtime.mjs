@@ -308,6 +308,36 @@ await check('core: development artifact analyzer', async () => {
   }
 })
 
+await check('core: measureBundle and budgets', async () => {
+  const { createBudgetAnalyzer, createBuildContext, measureBundle, resolveConfig } =
+    await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const build = await createBuildContext({ rootDir: join(fixtures, 'vite-spa-sourcemap/output') })
+  const sizes = []
+  for (const compression of ['none', 'gzip', 'brotli']) {
+    const { all } = await measureBundle(build, { compression })
+    if (all.artifacts !== 3) {
+      throw new Error(`source map counted: ${all.artifacts} artifacts`)
+    }
+    sizes.push(compression === 'none' ? all.raw : all.compressed)
+  }
+  if (!(sizes[0] > sizes[1] && sizes[1] > sizes[2])) {
+    throw new Error(`unexpected sizes: ${sizes.join(',')}`)
+  }
+  const analyzer = createBudgetAnalyzer()
+  const within = await analyzer.analyze({
+    build,
+    config: resolveConfig({ budgets: { compression: 'brotli', all: { total: sizes[2] } } }),
+  })
+  const over = await analyzer.analyze({
+    build,
+    config: resolveConfig({ budgets: { compression: 'brotli', all: { total: sizes[2] - 1 } } }),
+  })
+  if (within.findings.length !== 0 || over.findings.length !== 1) {
+    throw new Error('unexpected budget findings')
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

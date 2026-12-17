@@ -26,6 +26,10 @@ export default defineConfig({
         test: { name: 'hardening', include: ['hardening/**/*.test.ts'] },
       },
       {
+        resolve: { alias: sourceAliases },
+        test: { name: 'performance', include: ['performance/**/*.test.ts'] },
+      },
+      {
         test: { name: 'integration', include: ['integration/**/*.test.ts'] },
       },
     ],

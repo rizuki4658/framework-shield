@@ -30,6 +30,7 @@ describe('built packages', () => {
 
     expect(Object.keys(core).sort()).toEqual([
       'ARTIFACT_KINDS',
+      'BUDGET_COMPRESSIONS',
       'CONFIDENCES',
       'CONFIDENCE_DEFINITIONS',
       'CONFIG_SCHEMA',
@@ -54,6 +55,7 @@ describe('built packages', () => {
       'SOURCE_MAP_POLICIES',
       'compareSeverity',
       'createAnalyzerRegistry',
+      'createBudgetAnalyzer',
       'createBuildContext',
       'createDevelopmentArtifactAnalyzer',
       'createDiskWriter',
@@ -70,6 +72,7 @@ describe('built packages', () => {
       'isSeverity',
       'isSeverityAllowedFor',
       'isSeverityAtLeast',
+      'measureBundle',
       'redact',
       'resolveConfig',
       'runAudit',
@@ -451,6 +454,42 @@ describe('built packages', () => {
       expect(createReport({ build, audit: result }).outcome.failBuild).toBe(false)
     },
   )
+
+  it('checks budgets on a fixture with the built analyzer', async () => {
+    const {
+      createAnalyzerRegistry,
+      createBudgetAnalyzer,
+      createBuildContext,
+      createReport,
+      measureBundle,
+      REPORT_SCHEMA,
+      resolveConfig,
+      runAudit,
+    } = await import('@framework-shield/core')
+    const build = await createBuildContext({
+      rootDir: fileURLToPath(new URL('../fingerprint/fixtures/nuxt-ssr/output', import.meta.url)),
+    })
+    const { categories } = await measureBundle(build, { compression: 'brotli' })
+    const total = categories.script.compressed ?? 0
+    const result = await runAudit({
+      registry: createAnalyzerRegistry([createBudgetAnalyzer()]),
+      build,
+      config: resolveConfig({
+        failOn: 'medium',
+        budgets: { compression: 'brotli', script: { total: total - 1 } },
+      }),
+    })
+    const report = createReport({ build, audit: result })
+
+    expect(result.analyzers).toMatchObject([{ analyzerId: 'budgets', required: true }])
+    expect(result.findings.map((finding) => finding.finding.ruleId)).toEqual([
+      'performance/budget-exceeded',
+    ])
+    expect(report.outcome.failBuild).toBe(true)
+    expect(new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report)))).toBe(
+      true,
+    )
+  })
 
   it('publishes catalog metadata without detection patterns', async () => {
     const { FINGERPRINT_CATALOG } = await import('@framework-shield/core')

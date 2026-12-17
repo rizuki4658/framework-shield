@@ -199,8 +199,8 @@ meaningful gain; see [docs/measurements.md](docs/measurements.md).
 | ---- | ------------------------------------------------------------------------------ | --------- |
 | 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))       | ✅ Done   |
 | 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md)) | ✅ Done   |
-| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))          | 🚧 Review |
-| 4    | Bundle analysis and performance budgets                                        | ⏳        |
+| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))          | ✅ Done   |
+| 4    | Bundle analysis and performance budgets ([docs](docs/budgets.md))              | 🚧 Review |
 | 5    | JavaScript and CSS optimizers, only where measurements justify them            | ⏳        |
 | 6    | Safe metadata handling (audit only)                                            | ⏳        |
 

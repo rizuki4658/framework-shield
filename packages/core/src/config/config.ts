@@ -20,6 +20,34 @@ export type SourceMapPolicy = (typeof SOURCE_MAP_POLICIES)[number]
 export const FAIL_ON_VALUES = [...SEVERITIES, 'never'] as const
 export type FailOn = Severity | 'never'
 
+/** Size that budget limits apply to: raw bytes, or the gzip or Brotli compressed size. */
+export const BUDGET_COMPRESSIONS = ['none', 'gzip', 'brotli'] as const
+export type BudgetCompression = (typeof BUDGET_COMPRESSIONS)[number]
+
+/** Size limits in bytes (positive integers) for one artifact category. */
+export interface BudgetLimit {
+  /** The sum of every artifact in the category. */
+  readonly total?: number
+  /** Every single artifact in the category. */
+  readonly each?: number
+}
+
+/**
+ * Performance budgets per artifact category. Categories are mutually
+ * exclusive, and source maps are never counted. Nothing is checked unless a
+ * limit is set.
+ */
+export interface Budgets {
+  /** Default: `'gzip'`. */
+  readonly compression?: BudgetCompression
+  readonly script?: BudgetLimit
+  readonly style?: BudgetLimit
+  readonly html?: BudgetLimit
+  readonly asset?: BudgetLimit
+  /** Every artifact except source maps, each counted once. */
+  readonly all?: { readonly total?: number }
+}
+
 /** Turns a rule off or overrides its severity. Fingerprint rules cannot be `critical`. */
 export type RuleSetting<P extends Pillar = Pillar> = 'off' | SeverityFor<P>
 
@@ -43,6 +71,8 @@ export interface FrameworkShieldConfig {
   readonly failOn?: FailOn
   /** Per-rule overrides keyed by rule id. Default: `{}`. */
   readonly rules?: RuleOverrides
+  /** Performance budgets, checked by the budget analyzer. Default: `{}` (none). */
+  readonly budgets?: Budgets
 }
 
 /** Configuration with every option filled in. Produced by `resolveConfig`. */
@@ -54,6 +84,7 @@ export const DEFAULT_CONFIG: ResolvedConfig = Object.freeze({
   sourceMaps: 'hidden',
   failOn: 'critical',
   rules: Object.freeze({}),
+  budgets: Object.freeze({}),
 })
 
 /** Identity function that provides type checking and editor completion for config files. */

@@ -6,5 +6,5 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["unit", "integration", "fingerprint", "hardening", "vitest.config.ts"]
+  "include": ["unit", "integration", "fingerprint", "hardening", "performance", "vitest.config.ts"]
 }

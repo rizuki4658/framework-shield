@@ -42,12 +42,16 @@ export type {
 } from './types/finding.js'
 
 export {
+  BUDGET_COMPRESSIONS,
   DEFAULT_CONFIG,
   defineConfig,
   FAIL_ON_VALUES,
   SOURCE_MAP_POLICIES,
 } from './config/config.js'
 export type {
+  BudgetCompression,
+  BudgetLimit,
+  Budgets,
   FailOn,
   FrameworkShieldConfig,
   ResolvedConfig,
@@ -126,3 +130,12 @@ export type { FrameworkSummary } from './fingerprint/catalog/summary.js'
 
 export { createSourceMapAnalyzer } from './hardening/source-maps.js'
 export { createDevelopmentArtifactAnalyzer } from './hardening/development-artifacts.js'
+export { measureBundle } from './performance/bundle.js'
+export type {
+  BundleCategory,
+  BundleMeasurement,
+  CategoryTotal,
+  MeasureBundleOptions,
+  MeasuredArtifact,
+} from './performance/bundle.js'
+export { createBudgetAnalyzer } from './performance/budgets.js'

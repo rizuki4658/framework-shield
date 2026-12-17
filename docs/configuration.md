@@ -28,6 +28,7 @@ the audit checks and reports. Adapters may only apply changes that you opt into 
 | `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. Enforced by the source map analyzer; see below.                              |
 | `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                    |
 | `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                      |
+| `budgets`    | Object of size limits in bytes        | `{}`         | Performance budgets, checked by the budget analyzer; see below.                                               |
 
 The defaults are also exported as `DEFAULT_CONFIG`.
 
@@ -67,6 +68,28 @@ Keys are rule ids in the form `<pillar>/<kebab-case-name>`, where the pillar is 
 
 **Fingerprint rules can never be `critical`.** Detecting a framework is not a critical risk on its
 own, so the highest allowed severity for `fingerprint/*` rules is `high`.
+
+### `budgets`
+
+```ts
+budgets: {
+  compression: 'gzip', // 'none' | 'gzip' | 'brotli'; default 'gzip'
+  script: { total: 200_000, each: 100_000 },
+  style: { total: 50_000 },
+  html: { each: 30_000 },
+  asset: { total: 1_000_000 },
+  all: { total: 1_500_000 },
+}
+```
+
+Limits are positive integers in bytes; zero, negative, fractional, and non-numeric values are
+rejected, and so are unknown keys. `total` limits the sum of a category, `each` every single artifact
+in it; `all` takes `total` only. Every artifact belongs to exactly one category (artifacts that are
+none of the four count only towards `all`), and source maps are never counted. A size equal to its
+limit is within the budget. With no limit set, nothing is measured.
+
+An exceeded budget is a `medium` finding of `performance/budget-exceeded`, governed by `failOn` like
+every other finding. See [budgets.md](budgets.md).
 
 ## Validation
 

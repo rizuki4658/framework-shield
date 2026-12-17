@@ -9,8 +9,20 @@ import type { Pillar } from '../types/classification.js'
 import { redact } from '../types/redaction.js'
 import { isRuleId } from '../types/rule.js'
 import { suggest } from '../utils/suggest.js'
-import { DEFAULT_CONFIG, FAIL_ON_VALUES, SOURCE_MAP_POLICIES } from './config.js'
-import type { FailOn, ResolvedConfig, RuleOverrides, SourceMapPolicy } from './config.js'
+import {
+  BUDGET_COMPRESSIONS,
+  DEFAULT_CONFIG,
+  FAIL_ON_VALUES,
+  SOURCE_MAP_POLICIES,
+} from './config.js'
+import type {
+  BudgetCompression,
+  Budgets,
+  FailOn,
+  ResolvedConfig,
+  RuleOverrides,
+  SourceMapPolicy,
+} from './config.js'
 
 export interface ConfigIssue {
   /** Location of the problem, e.g. `sourceMaps` or `rules["hardening/x"]`. */
@@ -139,6 +151,82 @@ function readRules(value: unknown, issues: ConfigIssue[]): RuleOverrides | undef
   return Object.freeze(rules) as RuleOverrides
 }
 
+const BUDGET_CATEGORIES = ['script', 'style', 'html', 'asset'] as const
+const BUDGET_KEYS: readonly string[] = ['compression', ...BUDGET_CATEGORIES, 'all']
+
+function readBytes(value: unknown, path: string, issues: ConfigIssue[]): number | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+    return value
+  }
+  issues.push({
+    path,
+    message: `expected a positive integer number of bytes, received ${describe(value)}.`,
+  })
+  return undefined
+}
+
+function readLimit(
+  value: unknown,
+  path: string,
+  keys: readonly ('total' | 'each')[],
+  issues: ConfigIssue[],
+): Record<string, number> | undefined {
+  if (!isPlainObject(value)) {
+    issues.push({
+      path,
+      message: `expected an object with ${quoteList(keys)}, received ${describe(value)}.`,
+    })
+    return undefined
+  }
+  const limit: Record<string, number> = {}
+  for (const [key, bytes] of Object.entries(value)) {
+    if (!(keys as readonly string[]).includes(key)) {
+      issues.push({
+        path,
+        message: `unknown key ${describe(key)}.${didYouMean(key, keys)} Valid keys: ${quoteList(keys)}.`,
+      })
+      continue
+    }
+    if (bytes === undefined) {
+      continue
+    }
+    const read = readBytes(bytes, `${path}.${key}`, issues)
+    if (read !== undefined) {
+      limit[key] = read
+    }
+  }
+  return Object.freeze(limit)
+}
+
+function readBudgets(value: unknown, issues: ConfigIssue[]): Budgets | undefined {
+  if (!isPlainObject(value)) {
+    issues.push({ path: 'budgets', message: `expected an object, received ${describe(value)}.` })
+    return undefined
+  }
+  const budgets: Record<string, unknown> = {}
+  for (const [key, setting] of Object.entries(value)) {
+    const path = `budgets.${key}`
+    if (!BUDGET_KEYS.includes(key)) {
+      issues.push({
+        path: 'budgets',
+        message: `unknown key ${describe(key)}.${didYouMean(key, BUDGET_KEYS)} Valid keys: ${quoteList(BUDGET_KEYS)}.`,
+      })
+      continue
+    }
+    if (setting === undefined) {
+      continue
+    }
+    const read =
+      key === 'compression'
+        ? readEnum<BudgetCompression>(setting, path, BUDGET_COMPRESSIONS, issues)
+        : readLimit(setting, path, key === 'all' ? ['total'] : ['total', 'each'], issues)
+    if (read !== undefined) {
+      budgets[key] = read
+    }
+  }
+  return Object.freeze(budgets)
+}
+
 /** Validates user configuration and fills in defaults. Never throws. */
 export function validateConfig(input: unknown): ConfigValidationResult {
   if (input === undefined) {
@@ -162,7 +250,7 @@ export function validateConfig(input: unknown): ConfigValidationResult {
   }
 
   // `undefined` means "not set", so spreading partial objects keeps defaults.
-  const { audit, optimize, sourceMaps, failOn, rules } = input
+  const { audit, optimize, sourceMaps, failOn, rules, budgets } = input
   const config = {
     audit: audit === undefined ? DEFAULT_CONFIG.audit : readBoolean(audit, 'audit', issues),
     optimize:
@@ -176,6 +264,7 @@ export function validateConfig(input: unknown): ConfigValidationResult {
         ? DEFAULT_CONFIG.failOn
         : readEnum<FailOn>(failOn, 'failOn', FAIL_ON_VALUES, issues),
     rules: rules === undefined ? DEFAULT_CONFIG.rules : readRules(rules, issues),
+    budgets: budgets === undefined ? DEFAULT_CONFIG.budgets : readBudgets(budgets, issues),
   }
 
   if (
@@ -184,7 +273,8 @@ export function validateConfig(input: unknown): ConfigValidationResult {
     config.optimize === undefined ||
     config.sourceMaps === undefined ||
     config.failOn === undefined ||
-    config.rules === undefined
+    config.rules === undefined ||
+    config.budgets === undefined
   ) {
     return { ok: false, issues }
   }
@@ -196,6 +286,7 @@ export function validateConfig(input: unknown): ConfigValidationResult {
       sourceMaps: config.sourceMaps,
       failOn: config.failOn,
       rules: config.rules,
+      budgets: config.budgets,
     }),
   }
 }
