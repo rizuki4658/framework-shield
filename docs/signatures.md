@@ -6,24 +6,72 @@ tag) and **build evidence** (where it occurs in the committed fixtures; see
 [fixtures.md](fixtures.md)). Claims are limited to the fixtures: "observed in the Vue 3.5.47
 production fixtures", never "Vue always does this".
 
-The catalog lives in `packages/core/src/fingerprint/catalog/`. It is internal until the public API
-is designed in STEP 6. Each entry carries three independent assessments: confidence, category, and
-severity (see [Assessment](#assessment-phase-3-step-5)). This page summarizes it; the catalog
-source is authoritative.
+Each entry carries three independent assessments: confidence, category, and severity (see
+[Assessment](#assessment-phase-3-step-5)). This page summarizes the catalog; the sources are
+authoritative.
 
-Until STEP 6, the catalog stays in `packages/core` so the remaining steps can use it, and tests
-import it by relative path. STEP 6 decides how runtime patterns, catalog metadata, and evidence are
-separated; the evidence is not assumed to ship in the published `dist/`.
+## Usage (Phase 3 STEP 6)
+
+```ts
+import {
+  createAnalyzerRegistry,
+  createFrameworkFingerprintAnalyzer,
+  FINGERPRINT_CATALOG,
+  runAudit,
+  summarizeFrameworks,
+} from '@framework-shield/core'
+
+const result = await runAudit({
+  registry: createAnalyzerRegistry([createFrameworkFingerprintAnalyzer()]),
+  build,
+  config,
+})
+const frameworks = summarizeFrameworks(result.findings.map((finding) => finding.finding))
+// [{ framework: 'nuxt', confidence: 'high', signatures: [...], version: { status: 'not-identified', ... } }, ...]
+```
+
+| Export                                 | Purpose                                                                                                                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `createFrameworkFingerprintAnalyzer()` | One analyzer (`framework-fingerprint`) with one rule per signature. Optional by default (`required: false`): a failure is a warning diagnostic and does not fail the build. Pass `{ required: true }` to change that.     |
+| `FINGERPRINT_CATALOG`                  | Public metadata of every signature (`FingerprintCatalogEntry`): id, rule id, framework, title, description, artifact kinds, confidence, category and its rationale, severity, `configurable`, and `verifiedWith`. Frozen. |
+| `summarizeFrameworks(findings)`        | The detected frameworks, from findings of catalog rules (`FrameworkSummary`). Not part of the report yet.                                                                                                                 |
+
+The detection literals are not part of the public metadata: they are an implementation detail of
+the analyzer and may change without a breaking change of the catalog.
+
+### Verified versions
+
+`verifiedWith` lists the framework versions of the production fixtures in which the signature was
+observed, for example `{ vue: '3.5.47', nuxt: '4.7.1' }`. It is not a supported version range:
+
+- Versions in `verifiedWith` are verified by fixtures and evidence.
+- Other versions are not verified by the current fixtures. The analyzer still runs on them.
+- A version missing from `verifiedWith` is not evidence that the signature differs there.
+
+Findings carry no "unverified version" marker, because the catalog cannot prove which version a
+build uses.
+
+### Where things live
+
+| Part                                                                                        | Location                                 | Published |
+| ------------------------------------------------------------------------------------------- | ---------------------------------------- | --------- |
+| Detection literals and public metadata                                                      | `packages/core/src/fingerprint/catalog/` | Yes       |
+| Evidence (source and build evidence, not observed records, confidence factors, limitations) | `tests/fingerprint/evidence/`            | No        |
+
+Tests keep both sides consistent: every catalog entry has an evidence record and vice versa, the
+published metadata equals what the evidence states, `verifiedWith` is derived from the observations
+and fixture manifests, and the analyzer searches for exactly the evidence literal (it must match the
+literal, and neither the literal without its first nor without its last character).
 
 ## Verification
 
-| What                           | How                                                                                                                                        |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Build evidence                 | `tests/fingerprint/catalog.test.ts` scans every fixture on every test run: the files and occurrence counts must match the catalog exactly. |
-| The fingerprint engine         | The same test runs every entry through `createFingerprintAnalyzer` and compares the counts.                                                |
-| Not application code           | No pattern may occur in the playground sources, so matches come from the framework, not from our test application.                         |
-| Version of the source evidence | Every source reference must use the tag of the version recorded in the fixture manifests.                                                  |
-| Source evidence                | `pnpm evidence:verify` fetches every cited line from GitHub and checks that it contains the excerpt. It needs network access.              |
+| What                           | How                                                                                                                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Build evidence                 | `tests/fingerprint/catalog.test.ts` scans every fixture on every test run: the files and occurrence counts must match the evidence exactly.                                                            |
+| The published analyzer         | The same test runs `createFrameworkFingerprintAnalyzer()` over every fixture and compares the counts; integration tests do the same with the built package, and the Node.js 14 smoke test runs it too. |
+| Not application code           | No pattern may occur in the playground sources, so matches come from the framework, not from our test application.                                                                                     |
+| Version of the source evidence | Every source reference must use the tag of the version recorded in the fixture manifests.                                                                                                              |
+| Source evidence                | `pnpm evidence:verify` fetches every cited line from GitHub and checks that it contains the excerpt. It needs network access.                                                                          |
 
 ## Script signatures (Phase 3 STEP 2)
 
@@ -170,11 +218,14 @@ carry none, because no entry has evidence that removing it is safe.
 
 ### Framework summary
 
-An internal function summarizes the findings per framework: the matched signatures, the highest
+`summarizeFrameworks()` summarizes the findings per framework: the matched signatures, the highest
 confidence among them (matches do not add up to a higher confidence), and the version. No catalogued
 signature identifies a version, so the version is always `not-identified`; it is never guessed. In
-the fixtures it detects Vue in all four and Nuxt in both Nuxt fixtures. Where the summary appears
-in the public report is decided in STEP 6.
+the fixtures it detects Vue in all four and Nuxt in both Nuxt fixtures.
+
+The summary is not part of the report (`schemaVersion` stays 1). Adapters and the CLI call it
+directly. Its place in the report, and any fingerprint score, are evaluated in Phase 9, with a new
+`schemaVersion` if the report changes.
 
 ## Not observed
 

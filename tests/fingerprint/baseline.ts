@@ -1,6 +1,6 @@
 // Facts about the fixture builds themselves, as opposed to catalog signatures.
 // Their source evidence is verified by `pnpm evidence:verify` like the catalog.
-import type { SourceEvidence } from '../../packages/core/src/fingerprint/catalog/index.js'
+import type { SourceEvidence } from './evidence/index.js'
 
 /**
  * Why no fixture contains source maps: the playgrounds use the default

@@ -117,3 +117,9 @@ export type {
 } from './report/report.js'
 export { REPORT_SCHEMA } from './report/schema.js'
 export { formatJsonReport, formatTextSummary } from './report/format.js'
+
+export { FINGERPRINT_CATALOG } from './fingerprint/catalog/catalog.js'
+export type { FingerprintCatalogEntry } from './fingerprint/catalog/catalog.js'
+export { createFrameworkFingerprintAnalyzer } from './fingerprint/catalog/analyzer.js'
+export { summarizeFrameworks } from './fingerprint/catalog/summary.js'
+export type { FrameworkSummary } from './fingerprint/catalog/summary.js'

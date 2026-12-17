@@ -1,5 +1,5 @@
 import type {
-  CatalogEntry,
+  EvidenceRecord,
   FixtureAbsence,
   FixtureObservation,
   NotObservedEntry,
@@ -59,7 +59,7 @@ const SSR_ONLY_LIMITATION =
   'build output (.output/public) never sees it. Only prerendered pages (nuxt generate) are ' +
   'build files.'
 
-export const HTML_SIGNATURES: readonly CatalogEntry[] = [
+export const HTML_SIGNATURES: readonly EvidenceRecord[] = [
   {
     id: 'nuxt-root-element',
     title: 'Nuxt root element',

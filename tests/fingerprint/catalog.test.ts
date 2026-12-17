@@ -4,27 +4,22 @@ import { fileURLToPath } from 'node:url'
 import {
   CONFIDENCES,
   createBuildContext,
-  createFingerprintAnalyzer,
+  createFrameworkFingerprintAnalyzer,
+  FINGERPRINT_CATALOG,
   resolveConfig,
+  summarizeFrameworks,
 } from '@framework-shield/core'
 import type { BuildContext, Evidence, Finding } from '@framework-shield/core'
 import { beforeAll, describe, expect, it } from 'vitest'
-// The catalog is internal until its public API is designed (Phase 3 STEP 6).
-import {
-  CATALOG,
-  catalogRuleId,
-  NOT_OBSERVED,
-  summarizeFrameworks,
-  toFingerprintSignature,
-  toRuleMetadata,
-} from '../../packages/core/src/fingerprint/catalog/index.js'
+import { memoryBuild } from '../unit/helpers/memory-build.js'
+import { EVIDENCE, NOT_OBSERVED } from './evidence/index.js'
 import type {
   CatalogArtifactKinds,
-  CatalogEntry,
+  EvidenceRecord,
   SourceEvidence,
   FixtureLocation,
   FixtureName,
-} from '../../packages/core/src/fingerprint/catalog/index.js'
+} from './evidence/index.js'
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const fixturesDir = join(repoRoot, 'tests', 'fingerprint', 'fixtures')
@@ -87,28 +82,115 @@ async function scan(
   return result
 }
 
-function classificationSources(entry: CatalogEntry): readonly SourceEvidence[] {
+function classificationSources(entry: EvidenceRecord): readonly SourceEvidence[] {
   return entry.classification.category === 'unclassified' ? [] : entry.classification.source
 }
 
+/** Findings of the public analyzer over every location of a fixture. */
 async function findingsOf(fixture: FixtureName): Promise<Finding[]> {
+  const analyzer = createFrameworkFingerprintAnalyzer()
   const findings: Finding[] = []
   for (const location of LOCATIONS[fixture]) {
-    const output = await createFingerprintAnalyzer({
-      id: 'catalog-test',
-      required: true,
-      rules: CATALOG.map(toRuleMetadata),
-      signatures: CATALOG.map(toFingerprintSignature),
-    }).analyze({ build: buildOf(fixture, location), config: resolveConfig() })
+    const output = await analyzer.analyze({
+      build: buildOf(fixture, location),
+      config: resolveConfig(),
+    })
     findings.push(...output.findings)
   }
   return findings
 }
 
+describe('catalog and evidence', () => {
+  it('have the same entries in the same order', () => {
+    expect(EVIDENCE.map((record) => record.id)).toEqual(FINGERPRINT_CATALOG.map((e) => e.id))
+  })
+
+  // The published metadata must state exactly what the evidence supports.
+  it.each(FINGERPRINT_CATALOG.map((entry) => [entry.id, entry] as const))(
+    '%s matches its evidence',
+    (id, entry) => {
+      const record = EVIDENCE.find((candidate) => candidate.id === id)
+      if (record === undefined) {
+        throw new Error(`no evidence for ${id}`)
+      }
+
+      expect(entry).toEqual({
+        id: record.id,
+        ruleId: `fingerprint/${record.id}`,
+        framework: record.framework,
+        title: record.title,
+        description: record.description,
+        artifactKinds: [...record.artifactKinds],
+        confidence: record.confidence,
+        category: record.classification.category,
+        categoryRationale: record.classification.rationale,
+        severity: record.severity.level,
+        ...(record.configurable === undefined ? {} : { configurable: record.configurable }),
+        verifiedWith: verifiedWith(record),
+      })
+    },
+  )
+
+  // The pattern is not public, so this proves that the analyzer searches for
+  // exactly the evidence pattern e: it must match e once, and neither e without
+  // its first nor without its last character. Any other pattern that matches
+  // e is a proper substring of e, so it would match one of the two.
+  it.each(EVIDENCE.map((record) => [record.id, record] as const))(
+    'the analyzer searches for exactly the evidence pattern of %s',
+    async (_id, record) => {
+      const kind = record.artifactKinds[0]
+      const extension = kind === 'html' ? 'html' : 'js'
+      const build = memoryBuild([
+        { path: `exact.${extension}`, kind, content: record.pattern },
+        { path: `without-first.${extension}`, kind, content: record.pattern.slice(1) },
+        { path: `without-last.${extension}`, kind, content: record.pattern.slice(0, -1) },
+      ])
+      const { findings } = await createFrameworkFingerprintAnalyzer().analyze({
+        build,
+        config: resolveConfig(),
+      })
+      const finding = findings.find((f) => f.ruleId === `fingerprint/${record.id}`)
+
+      expect(finding?.evidence).toEqual([
+        { kind: 'measurement', metric: 'files', value: 1, unit: 'count' },
+        { kind: 'measurement', metric: 'occurrences', value: 1, unit: 'count' },
+        {
+          kind: 'snippet',
+          text: record.pattern,
+          location: { file: `exact.${extension}`, line: 1, column: 1 },
+        },
+      ])
+    },
+  )
+
+  it('publishes metadata only: no pattern, and immutable', () => {
+    for (const entry of FINGERPRINT_CATALOG) {
+      expect(Object.keys(entry)).not.toContain('pattern')
+      expect(Object.isFrozen(entry)).toBe(true)
+      expect(Object.isFrozen(entry.verifiedWith)).toBe(true)
+    }
+    expect(Object.isFrozen(FINGERPRINT_CATALOG)).toBe(true)
+  })
+})
+
+/** Framework versions of the fixtures in which the record observed its signature. */
+function verifiedWith(record: EvidenceRecord): Record<string, string> {
+  const versions: Record<string, string> = {}
+  for (const { fixture } of record.observed) {
+    for (const framework of ['vue', 'nuxt'] as const) {
+      const version = manifest(fixture).dependencies[framework]
+      if (version !== undefined) {
+        versions[framework] = version
+      }
+    }
+  }
+  return versions
+}
+
 describe('catalog structure', () => {
   it('has unique kebab-case ids and unique patterns', () => {
-    const ids = CATALOG.map((entry) => entry.id)
-    const patterns = CATALOG.map((entry) => entry.pattern)
+    const ids = EVIDENCE.map((entry) => entry.id)
+    const patterns = EVIDENCE.map((entry) => entry.pattern)
 
     expect(new Set(ids).size).toBe(ids.length)
     expect(new Set(patterns).size).toBe(patterns.length)
@@ -117,7 +199,7 @@ describe('catalog structure', () => {
     }
   })
 
-  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+  it.each(EVIDENCE.map((entry) => [entry.id, entry] as const))(
     '%s lists every fixture exactly once and has source evidence',
     (_id, entry) => {
       const listed = [
@@ -134,7 +216,7 @@ describe('catalog structure', () => {
 
   // A namespace alone is never enough: a plausible other origin rules out high
   // confidence, and a generic literal is low.
-  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+  it.each(EVIDENCE.map((entry) => [entry.id, entry] as const))(
     '%s justifies its confidence',
     (_id, entry) => {
       const { status, uniqueness, attribution, productionContext, otherOrigins } =
@@ -160,8 +242,8 @@ describe('catalog structure', () => {
         (fixture) => `v${manifest(fixture).dependencies['nuxt'] ?? ''}`,
       ),
     )
-    const refs = [...CATALOG, ...NOT_OBSERVED].flatMap((entry) => entry.source)
-    refs.push(...CATALOG.flatMap(classificationSources))
+    const refs = [...EVIDENCE, ...NOT_OBSERVED].flatMap((entry) => entry.source)
+    refs.push(...EVIDENCE.flatMap(classificationSources))
 
     expect(vue.size).toBe(1)
     expect(nuxt.size).toBe(1)
@@ -172,7 +254,7 @@ describe('catalog structure', () => {
   })
 
   it('records rendered responses only for nuxt-ssr, and configurable defaults in the pattern', () => {
-    for (const entry of CATALOG) {
+    for (const entry of EVIDENCE) {
       for (const observation of entry.observed) {
         expect(LOCATIONS[observation.fixture], entry.id).toContain(observation.location)
       }
@@ -184,17 +266,17 @@ describe('catalog structure', () => {
 
   // `fixture` is our configured Nuxt buildId, not a framework fingerprint.
   it('never uses the configured build id as a signature', () => {
-    for (const entry of [...CATALOG, ...NOT_OBSERVED]) {
+    for (const entry of [...EVIDENCE, ...NOT_OBSERVED]) {
       expect(entry.pattern.toLowerCase()).not.toContain('fixture')
     }
   })
 })
 
 describe('build evidence', () => {
-  it.each(CATALOG.flatMap((entry) => FIXTURES.map((fixture) => [entry.id, fixture] as const)))(
+  it.each(EVIDENCE.flatMap((entry) => FIXTURES.map((fixture) => [entry.id, fixture] as const)))(
     '%s in %s matches the fixture',
     async (id, fixture) => {
-      const entry = CATALOG.find((candidate) => candidate.id === id)
+      const entry = EVIDENCE.find((candidate) => candidate.id === id)
       if (entry === undefined) {
         throw new Error(`unknown entry ${id}`)
       }
@@ -241,7 +323,7 @@ describe('build evidence', () => {
 
     for (const path of sources) {
       const text = readFileSync(path, 'utf8')
-      for (const entry of [...CATALOG, ...NOT_OBSERVED]) {
+      for (const entry of [...EVIDENCE, ...NOT_OBSERVED]) {
         expect(text.includes(entry.pattern), `${entry.pattern} in ${path}`).toBe(false)
       }
     }
@@ -249,13 +331,9 @@ describe('build evidence', () => {
 })
 
 describe('fingerprint engine', () => {
-  // One rule per signature, as the default catalog will register them.
-  const analyzer = createFingerprintAnalyzer({
-    id: 'catalog-test',
-    required: true,
-    rules: CATALOG.map(toRuleMetadata),
-    signatures: CATALOG.map(toFingerprintSignature),
-  })
+  // The published analyzer must find exactly what the evidence records, which
+  // also ties its internal patterns to the evidence.
+  const analyzer = createFrameworkFingerprintAnalyzer()
 
   function measurement(evidence: readonly Evidence[] | undefined, metric: string): number {
     const item = evidence?.find((e) => e.kind === 'measurement' && e.metric === metric)
@@ -282,7 +360,7 @@ describe('fingerprint engine', () => {
         }
       }
       const expected = Object.fromEntries(
-        CATALOG.flatMap((entry) => {
+        EVIDENCE.flatMap((entry) => {
           const observations = entry.observed.filter((o) => o.fixture === fixture)
           return observations.length === 0
             ? []
@@ -302,7 +380,7 @@ describe('fingerprint engine', () => {
 describe('classification', () => {
   it('uses only the categories the evidence supports', () => {
     const categories = Object.fromEntries(
-      CATALOG.map((entry) => [entry.id, entry.classification.category]),
+      EVIDENCE.map((entry) => [entry.id, entry.classification.category]),
     )
 
     // Removal without breaking functionality needs a functional (browser)
@@ -315,7 +393,7 @@ describe('classification', () => {
     expect(categories['vue-compiler-error-reference']).toBe('unclassified')
   })
 
-  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+  it.each(EVIDENCE.map((entry) => [entry.id, entry] as const))(
     '%s explains its category',
     (_id, entry) => {
       expect(entry.classification.rationale.length).toBeGreaterThan(20)
@@ -326,7 +404,7 @@ describe('classification', () => {
   )
 
   it.each(
-    CATALOG.flatMap((entry) =>
+    EVIDENCE.flatMap((entry) =>
       entry.classification.category !== 'unclassified' && entry.classification.build !== undefined
         ? FIXTURES.map((fixture) => [entry.id, fixture, entry.classification] as const)
         : [],
@@ -350,7 +428,7 @@ describe('classification', () => {
 })
 
 describe('severity', () => {
-  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+  it.each(EVIDENCE.map((entry) => [entry.id, entry] as const))(
     '%s is informational with a rationale',
     (_id, entry) => {
       // Detecting a framework is not a vulnerability. A higher severity needs
@@ -362,18 +440,25 @@ describe('severity', () => {
 })
 
 describe('rules', () => {
-  it('registers one rule per signature', () => {
-    const rules = CATALOG.map(toRuleMetadata)
+  it('registers one rule per signature in an optional analyzer', () => {
+    const analyzer = createFrameworkFingerprintAnalyzer()
+    const ids = analyzer.rules.map((rule) => rule.id)
 
-    expect(new Set(rules.map((rule) => rule.id)).size).toBe(CATALOG.length)
-    expect(rules.map((rule) => rule.id)).toEqual(CATALOG.map((entry) => `fingerprint/${entry.id}`))
+    expect(analyzer.id).toBe('framework-fingerprint')
+    expect(analyzer.required).toBe(false)
+    expect(createFrameworkFingerprintAnalyzer({ required: true }).required).toBe(true)
+    expect(new Set(ids).size).toBe(FINGERPRINT_CATALOG.length)
+    expect(ids).toEqual(FINGERPRINT_CATALOG.map((entry) => entry.ruleId))
+    expect(analyzer.rules.map((rule) => [rule.title, rule.defaultSeverity])).toEqual(
+      FINGERPRINT_CATALOG.map((entry) => [entry.title, entry.severity]),
+    )
   })
 
   it.each(FIXTURES.map((fixture) => [fixture] as const))(
     'adds a do-not-remove remediation only to runtime-required findings in %s',
     async (fixture) => {
       for (const finding of await findingsOf(fixture)) {
-        const entry = CATALOG.find((candidate) => catalogRuleId(candidate) === finding.ruleId)
+        const entry = EVIDENCE.find((candidate) => `fingerprint/${candidate.id}` === finding.ruleId)
         expect(entry, finding.ruleId).toBeDefined()
         if (entry?.classification.category === 'runtime-required') {
           expect(finding.remediation?.safety).toBe('unsafe')
@@ -393,7 +478,7 @@ describe('framework summary', () => {
     ['nuxt-ssr', ['nuxt', 'vue']],
     ['nuxt-generate', ['nuxt', 'vue']],
   ])('detects the frameworks of %s without guessing a version', async (fixture, frameworks) => {
-    const summary = summarizeFrameworks(await findingsOf(fixture), CATALOG)
+    const summary = summarizeFrameworks(await findingsOf(fixture))
 
     expect(summary.map((item) => item.framework)).toEqual(frameworks)
     for (const item of summary) {
@@ -413,10 +498,11 @@ describe('framework summary', () => {
   }
 
   it('uses the highest confidence among matched signatures, without adding them up', () => {
-    const summary = summarizeFrameworks(
-      [finding('vue-global-flag'), finding('vue-reactive-flag'), finding('vue-global-flag')],
-      CATALOG,
-    )
+    const summary = summarizeFrameworks([
+      finding('vue-global-flag'),
+      finding('vue-reactive-flag'),
+      finding('vue-global-flag'),
+    ])
 
     expect(summary).toEqual([
       {
@@ -432,7 +518,7 @@ describe('framework summary', () => {
   })
 
   it('ignores findings of other rules and reports nothing without matches', () => {
-    expect(summarizeFrameworks([], CATALOG)).toEqual([])
-    expect(summarizeFrameworks([finding('unknown')], CATALOG)).toEqual([])
+    expect(summarizeFrameworks([])).toEqual([])
+    expect(summarizeFrameworks([finding('unknown')])).toEqual([])
   })
 })

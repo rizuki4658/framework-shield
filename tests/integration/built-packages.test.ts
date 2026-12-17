@@ -3,11 +3,13 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { Ajv } from 'ajv'
 import { describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
+const formatJson = (value: unknown): string => JSON.stringify(value)
 const require = createRequire(import.meta.url)
 
 function resolveCliBin(): string {
@@ -36,6 +38,7 @@ describe('built packages', () => {
       'DEFAULT_REDACTION_MAX_LENGTH',
       'DIAGNOSTIC_LEVELS',
       'FAIL_ON_VALUES',
+      'FINGERPRINT_CATALOG',
       'GENERATED_AT_PATTERN',
       'MAX_FINGERPRINT_SNIPPETS',
       'MEASUREMENT_UNITS',
@@ -54,6 +57,7 @@ describe('built packages', () => {
       'createBuildContext',
       'createDiskWriter',
       'createFingerprintAnalyzer',
+      'createFrameworkFingerprintAnalyzer',
       'createReport',
       'defineConfig',
       'formatJsonReport',
@@ -68,6 +72,7 @@ describe('built packages', () => {
       'resolveConfig',
       'runAudit',
       'runOptimization',
+      'summarizeFrameworks',
       'validateConfig',
     ])
   })
@@ -311,6 +316,62 @@ describe('built packages', () => {
       expect(seen).toEqual(['console.log(1)'])
     } finally {
       await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it.each([
+    ['vue-standalone/output', ['vue']],
+    ['vite-spa/output', ['vue']],
+    ['nuxt-ssr/output', ['nuxt', 'vue']],
+    ['nuxt-ssr/rendered', ['nuxt', 'vue']],
+    ['nuxt-generate/output', ['nuxt', 'vue']],
+  ])(
+    'detects the frameworks of the %s fixture with the built catalog',
+    async (root, frameworks) => {
+      const {
+        createAnalyzerRegistry,
+        createBuildContext,
+        createFrameworkFingerprintAnalyzer,
+        createReport,
+        REPORT_SCHEMA,
+        resolveConfig,
+        runAudit,
+        summarizeFrameworks,
+      } = await import('@framework-shield/core')
+      const build = await createBuildContext({
+        rootDir: fileURLToPath(new URL(`../fingerprint/fixtures/${root}`, import.meta.url)),
+      })
+
+      const result = await runAudit({
+        registry: createAnalyzerRegistry([createFrameworkFingerprintAnalyzer()]),
+        build,
+        config: resolveConfig(),
+      })
+      const summary = summarizeFrameworks(result.findings.map((finding) => finding.finding))
+      const report = createReport({ build, audit: result })
+
+      expect(result.status).toBe('passed')
+      expect(result.analyzers).toMatchObject([
+        { analyzerId: 'framework-fingerprint', required: false },
+      ])
+      expect(summary.map((item) => item.framework)).toEqual(frameworks)
+      for (const item of summary) {
+        expect(item.version).toMatchObject({ status: 'not-identified' })
+      }
+      expect(report.outcome.failBuild).toBe(false)
+      expect(
+        new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report))),
+      ).toBe(true)
+    },
+  )
+
+  it('publishes catalog metadata without detection patterns', async () => {
+    const { FINGERPRINT_CATALOG } = await import('@framework-shield/core')
+
+    expect(FINGERPRINT_CATALOG).toHaveLength(16)
+    for (const entry of FINGERPRINT_CATALOG) {
+      expect(Object.keys(entry)).not.toContain('pattern')
+      expect(entry.ruleId).toBe(`fingerprint/${entry.id}`)
     }
   })
 

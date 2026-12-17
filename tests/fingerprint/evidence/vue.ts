@@ -1,4 +1,4 @@
-import type { CatalogEntry, NotObservedEntry, SourceEvidence } from './evidence.js'
+import type { EvidenceRecord, NotObservedEntry, SourceEvidence } from './evidence.js'
 import { IDENTIFIES_FRAMEWORK_ONLY } from './shared.js'
 
 const VUE = { repository: 'vuejs/core', ref: 'v3.5.47' } as const
@@ -11,7 +11,7 @@ const RUNTIME_FILES = {
   'nuxt-generate': '_nuxt/ozj05Xx0.js',
 } as const
 
-function observedEverywhere(occurrences: number): CatalogEntry['observed'] {
+function observedEverywhere(occurrences: number): EvidenceRecord['observed'] {
   return (Object.keys(RUNTIME_FILES) as (keyof typeof RUNTIME_FILES)[]).map((fixture) => ({
     fixture,
     location: 'output',
@@ -30,7 +30,7 @@ const SSR_FLAG: SourceEvidence = {
     'out code guarded by it.',
 }
 
-export const VUE_SIGNATURES: readonly CatalogEntry[] = [
+export const VUE_SIGNATURES: readonly EvidenceRecord[] = [
   {
     id: 'vue-app-container-property',
     title: 'Vue app container property',

@@ -1,4 +1,4 @@
-import type { Confidence, SeverityFor } from '../../types/classification.js'
+import type { Confidence, SeverityFor } from '@framework-shield/core'
 
 /** Committed production fixtures in `tests/fingerprint/fixtures`; see docs/fixtures.md. */
 export type FixtureName = 'vue-standalone' | 'vite-spa' | 'nuxt-ssr' | 'nuxt-generate'
@@ -130,12 +130,14 @@ export interface ConfigurableValue {
 export type CatalogArtifactKinds = readonly ['script'] | readonly ['html']
 
 /**
- * A literal signature with its evidence. Every fixture is listed either in
- * `observed` or in `notObserved`, and tests verify both against the fixtures.
+ * The evidence for one entry of FINGERPRINT_CATALOG, with the claims it
+ * supports (pattern, category, confidence, severity). Tests check that the
+ * claims match the published catalog and the fixtures. Every fixture is
+ * listed either in `observed` or in `notObserved`.
  *
  * Category, confidence, and severity are independent assessments.
  */
-export interface CatalogEntry {
+export interface EvidenceRecord {
   /** Stable kebab-case id. The rule id is `fingerprint/<id>`, one rule per signature. */
   readonly id: string
   /** Short rule title. */

@@ -1,4 +1,4 @@
-import type { CatalogEntry, FixtureAbsence } from './evidence.js'
+import type { EvidenceRecord, FixtureAbsence } from './evidence.js'
 import { IDENTIFIES_FRAMEWORK_ONLY } from './shared.js'
 
 const NUXT = { repository: 'nuxt/nuxt', ref: 'v4.7.1' } as const
@@ -9,7 +9,7 @@ const ENTRY_FILES = {
   'nuxt-generate': '_nuxt/ozj05Xx0.js',
 } as const
 
-function observedInNuxt(occurrences: number): CatalogEntry['observed'] {
+function observedInNuxt(occurrences: number): EvidenceRecord['observed'] {
   return [
     { fixture: 'nuxt-ssr', location: 'output', file: ENTRY_FILES['nuxt-ssr'], occurrences },
     {
@@ -26,7 +26,7 @@ const NOT_NUXT: readonly FixtureAbsence[] = [
   { fixture: 'vite-spa', reason: 'Not a Nuxt application.' },
 ]
 
-export const NUXT_SIGNATURES: readonly CatalogEntry[] = [
+export const NUXT_SIGNATURES: readonly EvidenceRecord[] = [
   {
     id: 'nuxt-payload-global',
     title: 'Nuxt payload global',

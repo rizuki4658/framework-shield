@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const require = createRequire(import.meta.url)
 let failed = 0
@@ -232,6 +233,40 @@ await check('core: runOptimization with the disk writer', async () => {
     }
   } finally {
     rmSync(root, { recursive: true, force: true })
+  }
+})
+
+await check('core: framework fingerprint catalog', async () => {
+  const {
+    FINGERPRINT_CATALOG,
+    createAnalyzerRegistry,
+    createBuildContext,
+    createFrameworkFingerprintAnalyzer,
+    resolveConfig,
+    runAudit,
+    summarizeFrameworks,
+  } = await import('@framework-shield/core')
+  if (FINGERPRINT_CATALOG.length !== 16 || FINGERPRINT_CATALOG.some((e) => 'pattern' in e)) {
+    throw new Error('unexpected FINGERPRINT_CATALOG')
+  }
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  for (const [root, expected] of [
+    ['vue-standalone/output', 'vue'],
+    ['vite-spa/output', 'vue'],
+    ['nuxt-ssr/rendered', 'nuxt,vue'],
+    ['nuxt-generate/output', 'nuxt,vue'],
+  ]) {
+    const result = await runAudit({
+      registry: createAnalyzerRegistry([createFrameworkFingerprintAnalyzer()]),
+      build: await createBuildContext({ rootDir: join(fixtures, root) }),
+      config: resolveConfig(),
+    })
+    const frameworks = summarizeFrameworks(result.findings.map((f) => f.finding))
+      .map((item) => item.framework)
+      .join(',')
+    if (result.status !== 'passed' || frameworks !== expected) {
+      throw new Error(`${root}: ${result.status} ${frameworks}`)
+    }
   }
 })
 

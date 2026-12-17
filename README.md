@@ -177,14 +177,14 @@ framework-shield/
 Every signature needs source evidence and build evidence from a committed production fixture; see
 [docs/fixtures.md](docs/fixtures.md).
 
-| Step | Scope                                                                       | Status    |
-| ---- | --------------------------------------------------------------------------- | --------- |
-| 1    | Playgrounds and production fixtures ([docs](docs/fixtures.md))              | ✅ Done   |
-| 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))        | ✅ Done   |
-| 3    | Static HTML analysis ([docs](docs/signatures.md))                           | ✅ Done   |
-| 4    | Source map integration: baseline and contract ([docs](docs/source-maps.md)) | ✅ Done   |
-| 5    | Classification and risk assessment ([docs](docs/signatures.md))             | 🚧 Review |
-| 6    | Default catalog and public API                                              | ⏳        |
+| Step | Scope                                                                            | Status    |
+| ---- | -------------------------------------------------------------------------------- | --------- |
+| 1    | Playgrounds and production fixtures ([docs](docs/fixtures.md))                   | ✅ Done   |
+| 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))             | ✅ Done   |
+| 3    | Static HTML analysis ([docs](docs/signatures.md))                                | ✅ Done   |
+| 4    | Source map integration: baseline and contract ([docs](docs/source-maps.md))      | ✅ Done   |
+| 5    | Classification and risk assessment ([docs](docs/signatures.md))                  | ✅ Done   |
+| 6    | Default catalog and public API ([docs](docs/signatures.md#usage-phase-3-step-6)) | 🚧 Review |
 
 ## License
 
