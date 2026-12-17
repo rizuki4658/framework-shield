@@ -58,3 +58,8 @@ export type {
 export { CONFIG_SCHEMA } from './config/schema.js'
 export { ConfigValidationError, resolveConfig, validateConfig } from './config/validate.js'
 export type { ConfigIssue, ConfigValidationResult } from './config/validate.js'
+
+export { ARTIFACT_KINDS } from './build/artifact.js'
+export type { ArtifactKind, BuildArtifact } from './build/artifact.js'
+export { createBuildContext } from './build/context.js'
+export type { BuildContext, BuildMetadata, CreateBuildContextOptions } from './build/context.js'

@@ -1,5 +1,7 @@
 import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 import { describe, expect, it } from 'vitest'
@@ -24,6 +26,7 @@ describe('built packages', () => {
     const core = await import('@framework-shield/core')
 
     expect(Object.keys(core).sort()).toEqual([
+      'ARTIFACT_KINDS',
       'CONFIDENCES',
       'CONFIDENCE_DEFINITIONS',
       'CONFIG_SCHEMA',
@@ -41,6 +44,7 @@ describe('built packages', () => {
       'SEVERITY_DEFINITIONS',
       'SOURCE_MAP_POLICIES',
       'compareSeverity',
+      'createBuildContext',
       'defineConfig',
       'isConfidence',
       'isPillar',
@@ -52,6 +56,28 @@ describe('built packages', () => {
       'resolveConfig',
       'validateConfig',
     ])
+  })
+
+  it('scans a build output directory with the built createBuildContext', async () => {
+    const { createBuildContext } = await import('@framework-shield/core')
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
+    try {
+      await mkdir(join(root, 'assets'))
+      await writeFile(join(root, 'index.html'), '<script src="/assets/app.js"></script>')
+      await writeFile(join(root, 'assets', 'app.js'), 'console.log(1)')
+      await writeFile(join(root, 'assets', 'app.js.map'), '{}')
+
+      const context = await createBuildContext({ rootDir: root })
+
+      expect(context.artifacts).toEqual([
+        { path: 'assets/app.js', kind: 'script', size: 14 },
+        { path: 'assets/app.js.map', kind: 'sourcemap', size: 2 },
+        { path: 'index.html', kind: 'html', size: 38 },
+      ])
+      await expect(context.readText('assets/app.js')).resolves.toBe('console.log(1)')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 
   // Asserts the placeholder behavior until commands land in Phase 7.

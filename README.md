@@ -2,9 +2,9 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 1 — Foundation).**
+> **Status: early development (Phase 2 — Core Engine).** See [Roadmap](#roadmap).
 > No features are usable yet. Packages are not published to npm.
-> The API examples below are **design targets**, not available APIs.
+> The adapter and CLI examples below are **design targets**, not available APIs.
 
 ## Goals
 
@@ -147,8 +147,8 @@ framework-shield/
 
 | Phase | Scope                                                               | Status         |
 | ----- | ------------------------------------------------------------------- | -------------- |
-| 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | 🚧 In progress |
-| 2     | Core Engine                                                         | ⏳             |
+| 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done        |
+| 2     | Core Engine                                                         | 🚧 In progress |
 | 3     | Fingerprint Detection                                               | ⏳             |
 | 4     | Optimization Engine                                                 | ⏳             |
 | 5     | Vite Adapter                                                        | ⏳             |
@@ -157,6 +157,18 @@ framework-shield/
 | 8     | Quality Assurance                                                   | ⏳             |
 | 9     | Reporting                                                           | ⏳             |
 | 10    | Release                                                             | ⏳             |
+
+### Phase 2 — Core Engine
+
+| Step | Scope                                                             | Status    |
+| ---- | ----------------------------------------------------------------- | --------- |
+| 1    | Shared types: severity, confidence, findings, evidence, redaction | ✅ Done   |
+| 2    | Shared configuration: options, defaults, JSON Schema, validation  | ✅ Done   |
+| 3    | Build context: build artifacts, build metadata, file access       | 🚧 Review |
+| 4    | Analyzer interfaces: analyzer contract, rule registry, runner     | ⏳        |
+| 5    | Fingerprint analyzer                                              | ⏳        |
+| 6    | Optimization pipeline                                             | ⏳        |
+| 7    | Reporting engine                                                  | ⏳        |
 
 ## License
 

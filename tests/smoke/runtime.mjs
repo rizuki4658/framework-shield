@@ -5,7 +5,9 @@
 //   pnpm build
 //   nvm exec 14 node tests/smoke/runtime.mjs
 import { spawnSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
 const require = createRequire(import.meta.url)
@@ -59,6 +61,33 @@ await check('core: resolveConfig', async () => {
     if (!(error instanceof ConfigValidationError) || !error.message.includes('"sourceMaps"')) {
       throw error
     }
+  }
+})
+
+await check('core: createBuildContext', async () => {
+  const { createBuildContext } = await import('@framework-shield/core')
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    mkdirSync(join(root, 'assets'))
+    writeFileSync(join(root, 'assets', 'app.js'), 'console.log(1)')
+    writeFileSync(join(root, 'index.html'), '<html></html>')
+    const context = await createBuildContext({ rootDir: root })
+    const paths = context.artifacts.map((artifact) => `${artifact.path}:${artifact.kind}`)
+    if (paths.join(',') !== 'assets/app.js:script,index.html:html') {
+      throw new Error(`unexpected artifacts: ${paths.join(',')}`)
+    }
+    if ((await context.readText('assets/app.js')) !== 'console.log(1)') {
+      throw new Error('readText returned unexpected content')
+    }
+    const rejected = await context.readText('../outside').then(
+      () => false,
+      () => true,
+    )
+    if (!rejected) {
+      throw new Error('a path outside the build output was readable')
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 
