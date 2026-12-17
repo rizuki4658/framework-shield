@@ -81,3 +81,24 @@ export type {
 export { createFingerprintAnalyzer, MAX_FINGERPRINT_SNIPPETS } from './fingerprint/analyzer.js'
 export type { CreateFingerprintAnalyzerOptions } from './fingerprint/analyzer.js'
 export type { FingerprintRule, FingerprintSignature } from './fingerprint/signature.js'
+
+export { OPTIMIZABLE_ARTIFACT_KINDS } from './optimization/optimizer.js'
+export type {
+  OptimizableArtifactKind,
+  Optimizer,
+  OptimizerInput,
+} from './optimization/optimizer.js'
+export { runOptimization } from './optimization/pipeline.js'
+export type {
+  ArtifactChange,
+  OptimizationMode,
+  OptimizationResult,
+  OptimizationStatus,
+  OptimizedFile,
+  OptimizerResult,
+  OptimizerStatus,
+  RunOptimizationOptions,
+  WriteStatus,
+} from './optimization/pipeline.js'
+export { createDiskWriter } from './optimization/writer.js'
+export type { ArtifactWriter } from './optimization/writer.js'

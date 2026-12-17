@@ -29,7 +29,10 @@ export type RuleOverrides = { readonly [P in Pillar as RuleId<P>]?: RuleSetting<
 export interface FrameworkShieldConfig {
   /** Run analyzers and report findings. Default: `true`. */
   readonly audit?: boolean
-  /** Apply `safe` remediations to the build output. Opt-in. Default: `false`. */
+  /**
+   * Write optimizations to the build output. When disabled, optimizations run
+   * as a dry run that only reports them. Opt-in. Default: `false`.
+   */
   readonly optimize?: boolean
   /** Source map policy enforced by the audit. Default: `'hidden'`. */
   readonly sourceMaps?: SourceMapPolicy

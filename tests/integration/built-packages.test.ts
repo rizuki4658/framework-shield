@@ -37,6 +37,7 @@ describe('built packages', () => {
       'FAIL_ON_VALUES',
       'MAX_FINGERPRINT_SNIPPETS',
       'MEASUREMENT_UNITS',
+      'OPTIMIZABLE_ARTIFACT_KINDS',
       'PILLARS',
       'PILLAR_MAX_SEVERITY',
       'REDACTION_MASK',
@@ -47,6 +48,7 @@ describe('built packages', () => {
       'compareSeverity',
       'createAnalyzerRegistry',
       'createBuildContext',
+      'createDiskWriter',
       'createFingerprintAnalyzer',
       'defineConfig',
       'isConfidence',
@@ -58,6 +60,7 @@ describe('built packages', () => {
       'redact',
       'resolveConfig',
       'runAudit',
+      'runOptimization',
       'shouldFailBuild',
       'validateConfig',
     ])
@@ -210,6 +213,81 @@ describe('built packages', () => {
           },
         ],
       ])
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('optimizes and then audits the final output with the built packages', async () => {
+    const {
+      createAnalyzerRegistry,
+      createBuildContext,
+      createDiskWriter,
+      resolveConfig,
+      runAudit,
+      runOptimization,
+    } = await import('@framework-shield/core')
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
+    try {
+      await mkdir(join(root, 'assets'))
+      await writeFile(join(root, 'assets', 'a.js'), 'console.log( 1 )')
+      await writeFile(join(root, 'assets', 'pinned.js'), 'console.log( 2 )')
+      await writeFile(
+        join(root, 'index.html'),
+        '<script src="/assets/pinned.js" integrity="sha384-x"></script>',
+      )
+      const config = resolveConfig({ optimize: true })
+      const build = await createBuildContext({ rootDir: root })
+
+      const optimization = await runOptimization({
+        optimizers: [
+          {
+            id: 'strip-spaces',
+            safety: 'safe',
+            artifactKinds: ['script'],
+            optimize: ({ content }) => Promise.resolve(content.replace(/ /g, '')),
+          },
+        ],
+        build,
+        config,
+        writer: createDiskWriter(build),
+      })
+
+      expect(optimization.status).toBe('completed')
+      expect(optimization.files).toEqual([
+        { path: 'assets/a.js', originalSize: 16, optimizedSize: 14, write: 'written' },
+      ])
+      expect(optimization.diagnostics.map((diagnostic) => diagnostic.file)).toEqual([
+        'assets/pinned.js',
+      ])
+
+      // The audit runs on a fresh context of the output that will be deployed.
+      const finalBuild = await createBuildContext({ rootDir: root })
+      const seen: string[] = []
+      await runAudit({
+        registry: createAnalyzerRegistry([
+          {
+            id: 'reader',
+            required: true,
+            rules: [
+              {
+                id: 'quality/reader',
+                pillar: 'quality',
+                title: 'Reader',
+                description: 'Reads the final output.',
+                defaultSeverity: 'informational',
+              },
+            ],
+            async analyze({ build: context }) {
+              seen.push(await context.readText('assets/a.js'))
+              return { findings: [] }
+            },
+          },
+        ]),
+        build: finalBuild,
+        config,
+      })
+      expect(seen).toEqual(['console.log(1)'])
     } finally {
       await rm(root, { recursive: true, force: true })
     }

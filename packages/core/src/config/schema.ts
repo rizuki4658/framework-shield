@@ -27,7 +27,9 @@ export const CONFIG_SCHEMA = {
       default: DEFAULT_CONFIG.audit,
     },
     optimize: {
-      description: 'Apply safe remediations to the build output. Opt-in.',
+      description:
+        'Write optimizations to the build output. When false, optimizations are only ' +
+        'reported as a dry run. Opt-in.',
       type: 'boolean',
       default: DEFAULT_CONFIG.optimize,
     },

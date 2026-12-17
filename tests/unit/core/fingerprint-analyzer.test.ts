@@ -8,7 +8,6 @@ import {
 } from '@framework-shield/core'
 import type {
   Analyzer,
-  ArtifactKind,
   BuildContext,
   CreateFingerprintAnalyzerOptions,
   Evidence,
@@ -18,36 +17,8 @@ import type {
   Remediation,
 } from '@framework-shield/core'
 import { describe, expect, it, vi } from 'vitest'
-
-interface MemoryFile {
-  readonly path: string
-  readonly kind: ArtifactKind
-  readonly text: string
-}
-
-/** In-memory build context. Artifacts are sorted by path, like `createBuildContext`. */
-function memoryBuild(files: readonly MemoryFile[]): BuildContext {
-  const sorted = [...files].sort((a, b) => (a.path < b.path ? -1 : 1))
-  const byPath = new Map(sorted.map((file) => [file.path, file]))
-  const artifacts = sorted.map(({ path, kind, text }) => ({ path, kind, size: text.length }))
-  return {
-    metadata: { rootDir: '/build', artifactCount: artifacts.length, totalSize: 0 },
-    artifacts,
-    diagnostics: [],
-    getArtifact: (path) => artifacts.find((artifact) => artifact.path === path),
-    readText: (path) => {
-      const file = byPath.get(path)
-      return file === undefined
-        ? Promise.reject(new Error(`Unknown artifact "${path}"`))
-        : Promise.resolve(file.text)
-    },
-    readBytes: () => Promise.reject(new Error('not used')),
-  }
-}
-
-function script(path: string, text: string): MemoryFile {
-  return { path, kind: 'script', text }
-}
+import { memoryBuild, script } from '../helpers/memory-build.js'
+import type { MemoryFile } from '../helpers/memory-build.js'
 
 const RULE: FingerprintRule = {
   id: 'fingerprint/test-runtime',
@@ -130,8 +101,8 @@ describe('createFingerprintAnalyzer', () => {
       })
       const build = memoryBuild([
         script('app.js', '__TEST__ data-test'),
-        { path: 'app.css', kind: 'style', text: '__TEST__' },
-        { path: 'logo.png', kind: 'asset', text: '__TEST__' },
+        { path: 'app.css', kind: 'style', content: '__TEST__' },
+        { path: 'logo.png', kind: 'asset', content: '__TEST__' },
       ])
       const readText = vi.spyOn(build, 'readText')
 

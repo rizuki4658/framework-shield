@@ -21,13 +21,13 @@ the audit checks and reports. Adapters may only apply changes that you opt into 
 
 ## Options
 
-| Option       | Type                                  | Default      | Description                                                |
-| ------------ | ------------------------------------- | ------------ | ---------------------------------------------------------- |
-| `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                         |
-| `optimize`   | `boolean`                             | `false`      | Apply `safe` remediations to the build output. Opt-in.     |
-| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy enforced by the audit.                   |
-| `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code. |
-| `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                   |
+| Option       | Type                                  | Default      | Description                                                                                                   |
+| ------------ | ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
+| `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                                                                            |
+| `optimize`   | `boolean`                             | `false`      | Write optimizations to the build output; otherwise a dry run. Opt-in. See [optimization.md](optimization.md). |
+| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy enforced by the audit.                                                                      |
+| `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                    |
+| `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                      |
 
 The defaults are also exported as `DEFAULT_CONFIG`.
 

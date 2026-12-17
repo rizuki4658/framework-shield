@@ -5,7 +5,7 @@
 //   pnpm build
 //   nvm exec 14 node tests/smoke/runtime.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -182,6 +182,40 @@ await check('core: createFingerprintAnalyzer', async () => {
     .join(',')
   if (findings.length !== 1 || locations !== '2,3,a.js:1,b.js:1,a.js:2') {
     throw new Error(`unexpected evidence: ${locations}`)
+  }
+})
+
+await check('core: runOptimization with the disk writer', async () => {
+  const { createBuildContext, createDiskWriter, resolveConfig, runOptimization } =
+    await import('@framework-shield/core')
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    writeFileSync(join(root, 'a.js'), 'a = 1')
+    writeFileSync(join(root, 'b.js'), Buffer.from([0x61, 0xff]))
+    const build = await createBuildContext({ rootDir: root })
+    const result = await runOptimization({
+      optimizers: [
+        {
+          id: 'strip-spaces',
+          safety: 'safe',
+          artifactKinds: ['script'],
+          optimize: async ({ content }) => content.replace(/ /g, ''),
+        },
+      ],
+      build,
+      config: resolveConfig({ optimize: true }),
+      writer: createDiskWriter(build),
+    })
+    const files = result.files.map((file) => `${file.path}:${file.write}`).join(',')
+    const skipped = result.diagnostics.map((diagnostic) => diagnostic.file).join(',')
+    if (result.status !== 'completed' || files !== 'a.js:written' || skipped !== 'b.js') {
+      throw new Error(`unexpected result: ${result.status} ${files} ${skipped}`)
+    }
+    if (readFileSync(join(root, 'a.js'), 'utf8') !== 'a=1' || readdirSync(root).length !== 2) {
+      throw new Error('the optimized output on disk is wrong')
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 
