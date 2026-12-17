@@ -1,0 +1,16 @@
+{
+  "name": "@framework-shield/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "framework-shield": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@framework-shield/core": "workspace:*"
+  }
+}

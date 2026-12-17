@@ -1,0 +1,24 @@
+{
+  "name": "framework-shield",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Production build optimization and fingerprint auditing toolkit.",
+  "license": "MIT",
+  "packageManager": "pnpm@10.30.0",
+  "engines": {
+    "node": "^22.22.3 || >=24.15.0",
+    "pnpm": ">=10.30.0"
+  },
+  "scripts": {
+    "build": "turbo build",
+    "dev": "turbo dev",
+    "test": "turbo test",
+    "typecheck": "turbo typecheck",
+    "clean": "turbo clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0",
+    "typescript": "^5.0.0",
+    "vitest": "^3.0.0"
+  }
+}
