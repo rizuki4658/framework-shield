@@ -4,17 +4,67 @@ Source maps belong to **Production Hardening**: detecting them, deciding whether
 and enforcing the `sourceMaps` policy. Fingerprint detection may later **consume** the results,
 but it does not analyze source maps itself and does not re-implement the policy.
 
-## Current state
+## Source map analyzer (Phase 4 STEP 2)
 
-| Part                                              | State                                                                                 |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `sourceMaps` option (`hidden`, `forbid`, `allow`) | Validated and resolved by the configuration. **Not enforced:** no analyzer checks it. |
-| `.map` files                                      | Classified as `sourcemap` artifacts by the build context.                             |
-| Optimization                                      | Skips files that have a sibling `.map` (see [optimization.md](optimization.md)).      |
-| Source map analyzer (Production Hardening)        | Not implemented.                                                                      |
-| Fingerprint use of source maps                    | Not implemented; it depends on the analyzer above.                                    |
+```ts
+import { createAnalyzerRegistry, createSourceMapAnalyzer } from '@framework-shield/core'
 
-Until the analyzer exists, an audit reports nothing about source maps, whatever the policy.
+const registry = createAnalyzerRegistry([createSourceMapAnalyzer()])
+```
+
+The analyzer (`source-maps`) enforces the `sourceMaps` policy and reports facts about the source
+maps in the build output. It is **required** by default (`{ required: false }` changes that): a
+failure makes the audit `incomplete`, so a policy check never passes silently.
+
+It finds source maps as `.map` artifacts and as inline `data:` URIs, and references as
+`sourceMappingURL` comments at the start of a line in scripts (`//#`) and styles (`/*# … */`).
+References are resolved relative to the artifact (or to the output root for `/…`); `http:`,
+`https:`, and `//` references are external.
+
+| Rule                                   | Default severity | Reported when                                                                                                                                                                                   |
+| -------------------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hardening/source-map-policy`          | medium           | The output violates the policy: under `forbid`, every map file and inline map; under `hidden`, every `sourceMappingURL` reference (to an existing or missing file, an external URL, or inline). |
+| `hardening/source-map-present`         | informational    | A map the policy allows: every map under `allow`; unreferenced map files under `hidden`.                                                                                                        |
+| `hardening/source-map-embedded-source` | informational    | A map embeds original source in `sourcesContent` (counted), whatever the policy.                                                                                                                |
+| `hardening/source-map-local-path`      | medium           | A map contains absolute file system paths of the build machine (counted), whatever the policy.                                                                                                  |
+
+All findings have `high` confidence: they come from parsing the artifacts directly. Maps that cannot
+be parsed produce an `invalid-source-map` warning diagnostic; the policy still applies to them.
+
+**Severity.** The analyzer sees the build output, not the deployment. It cannot establish that an
+artifact is publicly accessible or that the full application source is exposed, so a policy
+violation or embedded source is never rated `high` automatically. A policy violation is `medium`:
+with the default `failOn: 'critical'` it is reported but does not fail the build; `failOn: 'medium'`
+fails on it. There is no policy-specific build failure: `failOn` and `report.outcome.failBuild` work
+as for every other finding.
+
+**Local paths.** POSIX paths count only under well-known root directories (`/Users`, `/home`,
+`/root`, `/private`, `/tmp`, `/var`, `/opt`, `/srv`, `/mnt`, `/Volumes`, `/usr`, `/etc`,
+`/workspace`, `/builds`), plus Windows drive paths and `file:///` URLs. URL paths (`/assets/…`,
+`https://host/home/…`), relative package paths, virtual modules, and aliases do not count. The paths
+themselves are never reported, only their number.
+
+### Fixture evidence
+
+| Fixture                     | `hidden`                        | `forbid`                | `allow` |
+| --------------------------- | ------------------------------- | ----------------------- | ------- |
+| `vite-spa-sourcemap`        | policy (the referencing script) | policy (the map file)   | present |
+| `vite-spa-sourcemap-hidden` | present                         | policy (the map file)   | present |
+| `vite-spa-sourcemap-inline` | policy (the inline map)         | policy (the inline map) | present |
+| The six other fixtures      | nothing                         | nothing                 | nothing |
+
+Every Vite map also gets an `embedded-source` finding (7 of 7 sources embedded). No committed fixture
+contains absolute local paths, so `local-path` and references to missing maps are covered by
+synthetic tests only. The Nuxt observation below is documented, not committed.
+
+### Limitations
+
+- The analyzer cannot tell what is deployed or publicly accessible; it reports what is in the build
+  output.
+- `sourceMappingURL` in HTML (inline `<script>` blocks) and `SourceMap` HTTP headers are not checked.
+- Local path detection is pattern-based and limited to the listed roots; other absolute paths (for
+  example `/data/…`) are not detected.
+- Nuxt source map behavior is not covered by committed fixtures.
 
 ## Fixture baseline
 
@@ -73,7 +123,8 @@ The Hardening analyzer would report, per source map in the build output:
 - the `sources` paths, normalized and redacted;
 - the policy result for the configured `sourceMaps` value, as a hardening finding.
 
-Fingerprint would consume only the normalized `sources` paths, to find framework packages, for
+Fingerprint integration is not part of Phase 4 STEP 2; Hardening and Fingerprint stay
+independent. Fingerprint would consume only the normalized `sources` paths, to find framework packages, for
 example paths through `node_modules/@vue/runtime-core/` or `node_modules/nuxt/`. This is a
 hypothesis: with pnpm, such paths may even contain package versions (for example
 `.pnpm/vue@3.5.47/`), but nothing here is verified until a fixture with source maps exists.
@@ -90,8 +141,9 @@ Rules for the integration:
 
 ## Deferred work
 
-| Item                                                                                        | Owner                         |
-| ------------------------------------------------------------------------------------------- | ----------------------------- |
-| Source map analyzer and `sourceMaps` policy enforcement                                     | Production Hardening, Phase 4 |
-| Fixtures with source maps enabled (for example Vite `build.sourcemap: true` and `'hidden'`) | Production Hardening, Phase 4 |
-| Fingerprint signatures from `sources` paths                                                 | Fingerprint, after both above |
+| Item                                                            | State                                                  |
+| --------------------------------------------------------------- | ------------------------------------------------------ |
+| Source map analyzer and `sourceMaps` policy enforcement         | Done (Phase 4 STEP 2)                                  |
+| Vite fixtures with source maps (`true`, `'hidden'`, `'inline'`) | Done (Phase 4 STEP 1 and 2)                            |
+| Nuxt source map fixture without personal data                   | Open; the non-reproducible map is not investigated yet |
+| Fingerprint signatures from `sources` paths                     | Open; a separate proposal, not part of Hardening       |

@@ -44,10 +44,11 @@ catalog's evidence matrix, which stays on the four default fixtures.
 | --------------------------- | ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `vite-spa-sourcemap`        | `vite-spa`       | `build.sourcemap: true`                                             | `vitejs/vite@v8.4.4` `packages/vite/src/node/build.ts:401` (default `false`)                                                |
 | `vite-spa-sourcemap-hidden` | `vite-spa`       | `build.sourcemap: 'hidden'`                                         | Same option                                                                                                                 |
+| `vite-spa-sourcemap-inline` | `vite-spa`       | `build.sourcemap: 'inline'`                                         | Same option; `build.ts:173-179` describes the data URI                                                                      |
 | `vite-spa-prod-devtools`    | `vite-spa`       | `@vitejs/plugin-vue` `features.prodDevtools: true`                  | `vitejs/vite-plugin-vue@plugin-vue@6.1.1` `packages/plugin-vue/src/index.ts:146`, sets `__VUE_PROD_DEVTOOLS__` (`:315-317`) |
 | `vue-standalone-dev`        | `vue-standalone` | `vue.global.js` (development build) instead of `vue.global.prod.js` | The page only swaps the file name                                                                                           |
 
-All four were regenerated three times with identical output; none has volatile files. With the
+The first four were regenerated three times, `vite-spa-sourcemap-inline` twice, with identical output; none has volatile files. With the
 variant scripts in place, the default `vue-standalone` output is still byte-identical.
 
 Not created:

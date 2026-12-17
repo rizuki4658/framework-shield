@@ -25,7 +25,7 @@ the audit checks and reports. Adapters may only apply changes that you opt into 
 | ------------ | ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                                                                            |
 | `optimize`   | `boolean`                             | `false`      | Write optimizations to the build output; otherwise a dry run. Opt-in. See [optimization.md](optimization.md). |
-| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. **Not enforced yet;** see below.                                             |
+| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. Enforced by the source map analyzer; see below.                              |
 | `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                    |
 | `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                      |
 
@@ -33,17 +33,18 @@ The defaults are also exported as `DEFAULT_CONFIG`.
 
 ### `sourceMaps`
 
-> **Not enforced yet.** The option is validated and resolved, but no analyzer checks it: the source
-> map analyzer belongs to Production Hardening and is not implemented. Until then, an audit reports
-> nothing about source maps, whatever the policy. See [source-maps.md](source-maps.md).
+Enforced by the source map analyzer (`createSourceMapAnalyzer`, Production Hardening) when the
+adapter or CLI registers it. See [source-maps.md](source-maps.md) for the rules.
 
-The intended behavior:
+| Policy             | Checked by the audit                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `hidden` (default) | `.map` files may exist, but no artifact may reference a source map via `sourceMappingURL` (inline included). |
+| `forbid`           | No source map may be left in the output: no `.map` file and no inline source map.                            |
+| `allow`            | Source maps are allowed. Their presence is still reported.                                                   |
 
-| Policy             | Checked by the audit                                                               |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `hidden` (default) | `.map` files may exist, but no artifact may reference them via `sourceMappingURL`. |
-| `forbid`           | No `.map` file may exist in the output.                                            |
-| `allow`            | Source maps are allowed. Their presence is still reported.                         |
+A violation is a `medium` finding of `hardening/source-map-policy`. Whether it fails the build
+depends on `failOn`, like every other finding: with the default `failOn: 'critical'` it is reported
+but does not fail the build. Use `failOn: 'medium'` (or lower) to fail on it.
 
 `hidden` suits error-monitoring workflows (e.g. uploading source maps to Sentry) because the
 bundle does not point to the maps. **It is not a protection on its own:** if the `.map` files are

@@ -167,6 +167,19 @@ const TARGETS = [
     dependencies: VITE_DEPENDENCIES,
   },
   {
+    name: 'vite-spa-sourcemap-inline',
+    description: "The vite-spa application built with build.sourcemap: 'inline'.",
+    playground: 'playground/vite',
+    script: 'build:fixture:sourcemap-inline',
+    output: 'dist-variants/sourcemap-inline',
+    config: ['playground/vite/vite.config.mjs', 'playground/vite/vite.config.sourcemap-inline.mjs'],
+    notes: [
+      "Deviation from vite-spa: build.sourcemap: 'inline', which appends the source map to the " +
+        'output file as a data URI (vitejs/vite@v8.4.4 packages/vite/src/node/build.ts:173-179).',
+    ],
+    dependencies: VITE_DEPENDENCIES,
+  },
+  {
     name: 'vite-spa-prod-devtools',
     description: 'The vite-spa application with Vue devtools enabled in production.',
     playground: 'playground/vite',

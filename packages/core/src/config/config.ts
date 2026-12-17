@@ -35,8 +35,8 @@ export interface FrameworkShieldConfig {
    */
   readonly optimize?: boolean
   /**
-   * Source map policy for the audit. Not enforced yet: the source map analyzer
-   * (Production Hardening) is not implemented. Default: `'hidden'`.
+   * Source map policy for the audit. Enforced by the source map analyzer
+   * (`createSourceMapAnalyzer`). Default: `'hidden'`.
    */
   readonly sourceMaps?: SourceMapPolicy
   /** Lowest severity that fails the build. Default: `'critical'`. */

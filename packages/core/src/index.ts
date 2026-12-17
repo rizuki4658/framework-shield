@@ -123,3 +123,5 @@ export type { FingerprintCatalogEntry } from './fingerprint/catalog/catalog.js'
 export { createFrameworkFingerprintAnalyzer } from './fingerprint/catalog/analyzer.js'
 export { summarizeFrameworks } from './fingerprint/catalog/summary.js'
 export type { FrameworkSummary } from './fingerprint/catalog/summary.js'
+
+export { createSourceMapAnalyzer } from './hardening/source-maps.js'

@@ -8,7 +8,8 @@
     "build:fixture": "vite build",
     "build:fixture:sourcemap": "vite build --config vite.config.sourcemap.mjs",
     "build:fixture:sourcemap-hidden": "vite build --config vite.config.sourcemap-hidden.mjs",
-    "build:fixture:prod-devtools": "vite build --config vite.config.prod-devtools.mjs"
+    "build:fixture:prod-devtools": "vite build --config vite.config.prod-devtools.mjs",
+    "build:fixture:sourcemap-inline": "vite build --config vite.config.sourcemap-inline.mjs"
   },
   "dependencies": {
     "vue": "3.5.47"

@@ -42,6 +42,7 @@ const FIXTURES = [
   'vite-spa-prod-devtools',
   'vite-spa-sourcemap',
   'vite-spa-sourcemap-hidden',
+  'vite-spa-sourcemap-inline',
   'vue-standalone',
   'vue-standalone-dev',
 ]

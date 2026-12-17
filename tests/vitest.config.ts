@@ -22,6 +22,10 @@ export default defineConfig({
         test: { name: 'fingerprint', include: ['fingerprint/**/*.test.ts'] },
       },
       {
+        resolve: { alias: sourceAliases },
+        test: { name: 'hardening', include: ['hardening/**/*.test.ts'] },
+      },
+      {
         test: { name: 'integration', include: ['integration/**/*.test.ts'] },
       },
     ],

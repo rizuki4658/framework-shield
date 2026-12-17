@@ -59,6 +59,7 @@ describe('built packages', () => {
       'createFingerprintAnalyzer',
       'createFrameworkFingerprintAnalyzer',
       'createReport',
+      'createSourceMapAnalyzer',
       'defineConfig',
       'formatJsonReport',
       'formatTextSummary',
@@ -358,6 +359,57 @@ describe('built packages', () => {
       for (const item of summary) {
         expect(item.version).toMatchObject({ status: 'not-identified' })
       }
+      expect(report.outcome.failBuild).toBe(false)
+      expect(
+        new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report))),
+      ).toBe(true)
+    },
+  )
+
+  it.each([
+    [
+      'hidden',
+      'vite-spa-sourcemap',
+      ['hardening/source-map-policy', 'hardening/source-map-embedded-source'],
+    ],
+    [
+      'hidden',
+      'vite-spa-sourcemap-hidden',
+      ['hardening/source-map-present', 'hardening/source-map-embedded-source'],
+    ],
+    [
+      'forbid',
+      'vite-spa-sourcemap-inline',
+      ['hardening/source-map-policy', 'hardening/source-map-embedded-source'],
+    ],
+    ['hidden', 'vite-spa', []],
+  ] as const)(
+    'enforces sourceMaps: %s on the %s fixture with the built analyzer',
+    async (sourceMaps, fixture, rules) => {
+      const {
+        createAnalyzerRegistry,
+        createBuildContext,
+        createReport,
+        createSourceMapAnalyzer,
+        REPORT_SCHEMA,
+        resolveConfig,
+        runAudit,
+      } = await import('@framework-shield/core')
+      const build = await createBuildContext({
+        rootDir: fileURLToPath(
+          new URL(`../fingerprint/fixtures/${fixture}/output`, import.meta.url),
+        ),
+      })
+      const result = await runAudit({
+        registry: createAnalyzerRegistry([createSourceMapAnalyzer()]),
+        build,
+        config: resolveConfig({ sourceMaps }),
+      })
+      const report = createReport({ build, audit: result })
+
+      expect(result.analyzers).toMatchObject([{ analyzerId: 'source-maps', required: true }])
+      expect(result.findings.map((finding) => finding.finding.ruleId)).toEqual(rules)
+      // Default failOn: 'critical'; medium policy violations do not fail the build.
       expect(report.outcome.failBuild).toBe(false)
       expect(
         new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(formatJson(report))),

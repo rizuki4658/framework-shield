@@ -1,0 +1,49 @@
+{
+  "fixture": "vite-spa-sourcemap-inline",
+  "description": "The vite-spa application built with build.sourcemap: 'inline'.",
+  "build": {
+    "playground": "playground/vite",
+    "package": "@framework-shield/playground-vite",
+    "command": "pnpm --filter @framework-shield/playground-vite run build:fixture:sourcemap-inline",
+    "output": "playground/vite/dist-variants/sourcemap-inline",
+    "config": [
+      "playground/vite/vite.config.mjs",
+      "playground/vite/vite.config.sourcemap-inline.mjs"
+    ],
+    "notes": [
+      "Deviation from vite-spa: build.sourcemap: 'inline', which appends the source map to the output file as a data URI (vitejs/vite@v8.4.4 packages/vite/src/node/build.ts:173-179)."
+    ]
+  },
+  "dependencies": {
+    "vue": "3.5.47",
+    "vue > @vue/runtime-core": "3.5.47",
+    "vue > @vue/runtime-dom": "3.5.47",
+    "vite": "8.4.4",
+    "vite > rolldown": "1.5.1",
+    "@vitejs/plugin-vue": "6.1.1"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "a6c6caeb1382f303ee96c7827cd4f16cb9bd20d187cf08b22e67abec4009b115"
+  },
+  "volatile": [],
+  "files": [
+    {
+      "path": "output/assets/index-CTdBbw5a.js",
+      "size": 851000,
+      "sha256": "67f8c9a92cd49ce922254c9413a015f8ea2441a51c5c216f292585eef185acb9"
+    },
+    {
+      "path": "output/assets/index-DvN__x5e.css",
+      "size": 98,
+      "sha256": "cd3077be25f66d1811c0c6f424b129b2f3493d5600139cf67d14394bfa6e6261"
+    },
+    {
+      "path": "output/index.html",
+      "size": 397,
+      "sha256": "2f1e57e162e8c87f01672e5d75b86094bf9ebe11eb65dd6f18a7ef4093d69c18"
+    }
+  ]
+}

@@ -195,14 +195,14 @@ Every signature needs source evidence and build evidence from a committed produc
 Measure first, then optimize: an optimizer is built only when measurements on the fixtures show a
 meaningful gain; see [docs/measurements.md](docs/measurements.md).
 
-| Step | Scope                                                                    | Status    |
-| ---- | ------------------------------------------------------------------------ | --------- |
-| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md)) | 🚧 Review |
-| 2    | Source map analyzer and `sourceMaps` enforcement                         | ⏳        |
-| 3    | Development artifact auditing                                            | ⏳        |
-| 4    | Bundle analysis and performance budgets                                  | ⏳        |
-| 5    | JavaScript and CSS optimizers, only where measurements justify them      | ⏳        |
-| 6    | Safe metadata handling (audit only)                                      | ⏳        |
+| Step | Scope                                                                          | Status    |
+| ---- | ------------------------------------------------------------------------------ | --------- |
+| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))       | ✅ Done   |
+| 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md)) | 🚧 Review |
+| 3    | Development artifact auditing                                                  | ⏳        |
+| 4    | Bundle analysis and performance budgets                                        | ⏳        |
+| 5    | JavaScript and CSS optimizers, only where measurements justify them            | ⏳        |
+| 6    | Safe metadata handling (audit only)                                            | ⏳        |
 
 Image and other binary asset optimization is out of scope: it belongs in the project's build
 pipeline, and Framework Shield does not optimize those assets.

@@ -270,6 +270,28 @@ await check('core: framework fingerprint catalog', async () => {
   }
 })
 
+await check('core: source map analyzer', async () => {
+  const {
+    createAnalyzerRegistry,
+    createBuildContext,
+    createSourceMapAnalyzer,
+    resolveConfig,
+    runAudit,
+  } = await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const result = await runAudit({
+    registry: createAnalyzerRegistry([createSourceMapAnalyzer()]),
+    build: await createBuildContext({
+      rootDir: join(fixtures, 'vite-spa-sourcemap-inline/output'),
+    }),
+    config: resolveConfig({ sourceMaps: 'forbid' }),
+  })
+  const rules = result.findings.map((f) => f.finding.ruleId).join(',')
+  if (rules !== 'hardening/source-map-policy,hardening/source-map-embedded-source') {
+    throw new Error(`unexpected findings: ${rules}`)
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)
