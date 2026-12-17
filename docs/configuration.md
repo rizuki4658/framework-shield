@@ -25,13 +25,19 @@ the audit checks and reports. Adapters may only apply changes that you opt into 
 | ------------ | ------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------- |
 | `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                                                                            |
 | `optimize`   | `boolean`                             | `false`      | Write optimizations to the build output; otherwise a dry run. Opt-in. See [optimization.md](optimization.md). |
-| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy enforced by the audit.                                                                      |
+| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy for the audit. **Not enforced yet;** see below.                                             |
 | `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code.                                                    |
 | `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                                                                      |
 
 The defaults are also exported as `DEFAULT_CONFIG`.
 
 ### `sourceMaps`
+
+> **Not enforced yet.** The option is validated and resolved, but no analyzer checks it: the source
+> map analyzer belongs to Production Hardening and is not implemented. Until then, an audit reports
+> nothing about source maps, whatever the policy. See [source-maps.md](source-maps.md).
+
+The intended behavior:
 
 | Policy             | Checked by the audit                                                               |
 | ------------------ | ---------------------------------------------------------------------------------- |

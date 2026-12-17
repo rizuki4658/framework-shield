@@ -35,7 +35,8 @@ export const CONFIG_SCHEMA = {
     },
     sourceMaps: {
       description:
-        'Source map policy enforced by the audit. Never changes the build configuration. ' +
+        'Source map policy for the audit. Not enforced yet: the source map analyzer is not ' +
+        'implemented. Never changes the build configuration. ' +
         '"hidden" does not protect .map files that are deployed publicly.',
       enum: [...SOURCE_MAP_POLICIES],
       default: DEFAULT_CONFIG.sourceMaps,

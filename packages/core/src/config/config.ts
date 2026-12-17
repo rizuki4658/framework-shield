@@ -34,7 +34,10 @@ export interface FrameworkShieldConfig {
    * as a dry run that only reports them. Opt-in. Default: `false`.
    */
   readonly optimize?: boolean
-  /** Source map policy enforced by the audit. Default: `'hidden'`. */
+  /**
+   * Source map policy for the audit. Not enforced yet: the source map analyzer
+   * (Production Hardening) is not implemented. Default: `'hidden'`.
+   */
   readonly sourceMaps?: SourceMapPolicy
   /** Lowest severity that fails the build. Default: `'critical'`. */
   readonly failOn?: FailOn
