@@ -2,6 +2,7 @@ packages:
   - 'packages/*'
   - 'playground/*'
   - 'tests'
+  - 'tools/*'
 
 # Dependencies allowed to run install scripts. Every entry must be reviewed.
 allowBuilds:

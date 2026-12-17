@@ -1,0 +1,54 @@
+{
+  "fixture": "vite-spa-sourcemap-hidden",
+  "description": "The vite-spa application built with build.sourcemap: 'hidden'.",
+  "build": {
+    "playground": "playground/vite",
+    "package": "@framework-shield/playground-vite",
+    "command": "pnpm --filter @framework-shield/playground-vite run build:fixture:sourcemap-hidden",
+    "output": "playground/vite/dist-variants/sourcemap-hidden",
+    "config": [
+      "playground/vite/vite.config.mjs",
+      "playground/vite/vite.config.sourcemap-hidden.mjs"
+    ],
+    "notes": [
+      "Deviation from vite-spa: build.sourcemap: 'hidden'."
+    ]
+  },
+  "dependencies": {
+    "vue": "3.5.47",
+    "vue > @vue/runtime-core": "3.5.47",
+    "vue > @vue/runtime-dom": "3.5.47",
+    "vite": "8.4.4",
+    "vite > rolldown": "1.5.1",
+    "@vitejs/plugin-vue": "6.1.1"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "ff48964f33a02c8efcf2c48c5677ffc9f5c49a9672fdb9b8d29c64b6faaf2397"
+  },
+  "volatile": [],
+  "files": [
+    {
+      "path": "output/assets/index-DvN__x5e.css",
+      "size": 98,
+      "sha256": "cd3077be25f66d1811c0c6f424b129b2f3493d5600139cf67d14394bfa6e6261"
+    },
+    {
+      "path": "output/assets/index-DyiyU32g.js",
+      "size": 64979,
+      "sha256": "f28ccfd5679b0dcd3efef541f0d98fb5d2e60ab5fdbf05235fd03494cd534322"
+    },
+    {
+      "path": "output/assets/index-DyiyU32g.js.map",
+      "size": 589465,
+      "sha256": "4b39655dabdd4b8ea34dce0c62cde8be35f57079baff1958db94b5280246b61c"
+    },
+    {
+      "path": "output/index.html",
+      "size": 397,
+      "sha256": "7fc8c90dd2267db777127285a5e806076c50e27d981671838880692d772e50b2"
+    }
+  ]
+}

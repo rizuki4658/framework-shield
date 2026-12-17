@@ -308,7 +308,10 @@ describe('build evidence', () => {
     const walk = (dir: string): void => {
       for (const name of readdirSync(dir)) {
         const path = join(dir, name)
-        if (['node_modules', 'dist', '.nuxt', '.output'].includes(name)) {
+        // Build output, not application code.
+        if (
+          ['node_modules', 'dist', 'dist-dev', 'dist-variants', '.nuxt', '.output'].includes(name)
+        ) {
           continue
         }
         if (statSync(path).isDirectory()) {

@@ -1,0 +1,17 @@
+{
+  "name": "@framework-shield/measure",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Measures candidate minifiers against the fingerprint fixtures. Never published.",
+  "type": "module",
+  "scripts": {
+    "baseline": "node measure.mjs --write",
+    "check": "node measure.mjs --check"
+  },
+  "devDependencies": {
+    "csso": "5.0.5",
+    "esbuild": "0.28.2",
+    "lightningcss": "1.33.0",
+    "terser": "5.51.4"
+  }
+}

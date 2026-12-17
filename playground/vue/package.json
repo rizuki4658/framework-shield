@@ -5,7 +5,8 @@
   "description": "Vue 3 standalone (global production build, no bundler) for fingerprint fixtures.",
   "type": "module",
   "scripts": {
-    "build:fixture": "node build.mjs"
+    "build:fixture": "node build.mjs",
+    "build:fixture:dev": "node build.mjs --dev"
   },
   "dependencies": {
     "vue": "3.5.47"

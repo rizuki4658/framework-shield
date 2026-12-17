@@ -30,8 +30,34 @@ The reason is the default settings, verified at the fixture versions by `pnpm ev
 | Nuxt 4.7.1 | Client source maps follow `dev`, so they are off for `nuxt build` and `nuxt generate`     | `nuxt/nuxt@v4.7.1` `packages/schema/src/config/build.ts:34` |
 | Nuxt 4.7.1 | Server source maps are on, written to `.output/server`, which is not part of the fixtures | `packages/schema/src/config/build.ts:33`                    |
 
-So the fixtures cannot provide build evidence about source maps. Any source map signature needs a
-fixture built with source maps enabled first.
+So the default fixtures cannot provide build evidence about source maps. The Phase 4 variants
+`vite-spa-sourcemap` and `vite-spa-sourcemap-hidden` can; see the findings below.
+
+## Findings (Phase 4 STEP 1)
+
+These observations come from building fixture variants. They are recorded without any personal path
+or user name. No severity is assigned yet; the impact is analyzed in Phase 4 STEP 2.
+
+**Vite 8.4.4 (`vite-spa-sourcemap`, `vite-spa-sourcemap-hidden`, committed).** The source map's
+`sources` are relative paths through the dependency store, which include package versions, for
+example `../../../../../node_modules/.pnpm/@vue+shared@3.5.47/node_modules/...`, and
+`sourcesContent` embeds the original sources. No absolute local path was found. `build.sourcemap:
+true` adds a `sourceMappingURL` reference to the script; `'hidden'` writes the same kind of map
+without the reference.
+
+**Nuxt 4.7.1 (`sourcemap.client: true`, `nuxt generate`, not committed).**
+
+- Two of the six client source maps (`_nuxt/*.js.map`) contained **absolute local build paths** in
+  `sourcesContent`: generated (virtual) Nuxt modules import other modules by absolute path, and the
+  maps embed that generated code. The paths reveal the directory layout of the machine that built
+  the application.
+- One client source map differed between two builds with identical inputs: a generated identifier of
+  the form `components_plugin_<hash>` in `names` and `sourcesContent` changed. The JavaScript output
+  itself was identical. The cause has not been investigated.
+
+Dependency paths with versions (Vite) and absolute local build paths (Nuxt) are different kinds of
+information and are not to be treated as the same. Behavior verified with the Vite variants is not
+evidence for Nuxt.
 
 ## Integration contract (planned)
 

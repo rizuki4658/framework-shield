@@ -142,6 +142,9 @@ target, not a support claim.
 | `nuxt-ssr`       | `nuxt build`, plus captured responses | Nuxt 4.7.1, Vue 3.5.47                             |
 | `nuxt-generate`  | `nuxt generate`                       | Nuxt 4.7.1, Vue 3.5.47                             |
 
+Phase 4 variants (`vite-spa-sourcemap`, `vite-spa-sourcemap-hidden`, `vite-spa-prod-devtools`,
+`vue-standalone-dev`) use the same versions; see [fixtures.md](fixtures.md#phase-4-variants).
+
 Not verified yet: Vue < 3.5.47, Vite 5–7, Nuxt 3, and any other build configuration. Nuxt 3 and
 Vite 5–7 fixtures are planned for Phase 8. The full dependency versions of each fixture are in its
 `manifest.json`; see [fixtures.md](fixtures.md).

@@ -1,0 +1,1912 @@
+{
+  "schemaVersion": 1,
+  "environment": {
+    "node": "22.24.0",
+    "zlib": "1.4-02826db",
+    "brotli": "1.1.0"
+  },
+  "tools": {
+    "terser": {
+      "version": "5.51.4",
+      "options": {
+        "script": {
+          "module": false,
+          "ecma": 2020,
+          "compress": {
+            "passes": 2
+          },
+          "mangle": true,
+          "format": {
+            "comments": "some"
+          }
+        },
+        "module": {
+          "module": true,
+          "ecma": 2020,
+          "compress": {
+            "passes": 2
+          },
+          "mangle": true,
+          "format": {
+            "comments": "some"
+          }
+        }
+      }
+    },
+    "esbuild": {
+      "version": "0.28.2",
+      "options": {
+        "script": {
+          "loader": "js",
+          "minify": true,
+          "target": "esnext",
+          "charset": "utf8",
+          "legalComments": "inline"
+        },
+        "module": {
+          "loader": "js",
+          "minify": true,
+          "target": "esnext",
+          "charset": "utf8",
+          "legalComments": "inline",
+          "format": "esm"
+        }
+      }
+    },
+    "lightningcss": {
+      "version": "1.33.0",
+      "options": {
+        "script": {
+          "minify": true,
+          "errorRecovery": false
+        },
+        "module": {
+          "minify": true,
+          "errorRecovery": false
+        }
+      }
+    },
+    "csso": {
+      "version": "5.0.5",
+      "options": {
+        "script": {
+          "restructure": true,
+          "comments": "exclamation"
+        },
+        "module": {
+          "restructure": true,
+          "comments": "exclamation"
+        }
+      }
+    }
+  },
+  "compression": {
+    "gzip": {
+      "level": 9
+    },
+    "brotli": {
+      "mode": "text",
+      "quality": 11
+    }
+  },
+  "threshold": {
+    "brotliPercent": 1,
+    "brotliBytes": 1024
+  },
+  "fixtures": [
+    {
+      "fixture": "vue-standalone",
+      "module": false,
+      "manifestSha256": "3efd0a61a803a69a8503c29756fec75c48672858d0122f1d30abf582e9ae442e",
+      "artifacts": [
+        {
+          "path": "app.js",
+          "kind": "script",
+          "before": {
+            "raw": 900,
+            "gzip": 479,
+            "brotli": 418,
+            "sha256": "ae8b13c116f7513052dc6799cc1ae3473a10d032405104894184d9f0a543a956"
+          },
+          "references": 0,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 694,
+                "gzip": 425,
+                "brotli": 366,
+                "sha256": "adbc7befb5bfaae9a20b5d83f3ca0a2c71bdeb512f0734c2fee516254b749072"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 206,
+                "gzip": 54,
+                "brotli": 52,
+                "brotliPercent": 12.44
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 685,
+                "gzip": 424,
+                "brotli": 366,
+                "sha256": "96d76252af1f93cd70bed8afe92de2cc2d3624a927b10e81f7d0d5c70310c431"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 215,
+                "gzip": 55,
+                "brotli": 52,
+                "brotliPercent": 12.44
+              }
+            }
+          }
+        },
+        {
+          "path": "index.html",
+          "kind": "html",
+          "before": {
+            "raw": 339,
+            "gzip": 221,
+            "brotli": 128,
+            "sha256": "196eb283b11b4a5974100ccc5cb14c0f49c2ad7257171e815fc9ea956f7004a0"
+          }
+        },
+        {
+          "path": "vue.global.prod.js",
+          "kind": "script",
+          "before": {
+            "raw": 174794,
+            "gzip": 63739,
+            "brotli": 56654,
+            "sha256": "1b419f3d6630a59dedf1151e1f391cdb368fbf54eb1e0d6fac6a7261e948e96f"
+          },
+          "references": 0,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 174261,
+                "gzip": 63551,
+                "brotli": 56511,
+                "sha256": "197ca2ac567420be8ca5c3422ccd70a2b207652a79c9f6efe68b14525bd375fe"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 533,
+                "gzip": 188,
+                "brotli": 143,
+                "brotliPercent": 0.25
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 176105,
+                "gzip": 67033,
+                "brotli": 59551,
+                "sha256": "f8fffeae5283bf6ec61e163a3474330ffc717de290baa9cf1d2bbf9ea5aa1ab4"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1311,
+                "gzip": -3294,
+                "brotli": -2897,
+                "brotliPercent": -5.11
+              }
+            }
+          }
+        }
+      ],
+      "totals": {
+        "script": {
+          "artifacts": 2,
+          "before": {
+            "raw": 175694,
+            "gzip": 64218,
+            "brotli": 57072
+          },
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 174955,
+                "gzip": 63976,
+                "brotli": 56877
+              },
+              "savings": {
+                "raw": 739,
+                "gzip": 242,
+                "brotli": 195,
+                "brotliPercent": 0.34
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "esbuild": {
+              "after": {
+                "raw": 176790,
+                "gzip": 67457,
+                "brotli": 59917
+              },
+              "savings": {
+                "raw": -1096,
+                "gzip": -3239,
+                "brotli": -2845,
+                "brotliPercent": -4.98
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": true,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "style": {
+          "artifacts": 0,
+          "before": {
+            "raw": 0,
+            "gzip": 0,
+            "brotli": 0
+          },
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 0,
+                "gzip": 0,
+                "brotli": 0
+              },
+              "savings": {
+                "raw": 0,
+                "gzip": 0,
+                "brotli": 0,
+                "brotliPercent": 0
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "csso": {
+              "after": {
+                "raw": 0,
+                "gzip": 0,
+                "brotli": 0
+              },
+              "savings": {
+                "raw": 0,
+                "gzip": 0,
+                "brotli": 0,
+                "brotliPercent": 0
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "html": {
+          "artifacts": 1,
+          "before": {
+            "raw": 339,
+            "gzip": 221,
+            "brotli": 128
+          }
+        }
+      }
+    },
+    {
+      "fixture": "vite-spa",
+      "module": true,
+      "manifestSha256": "27dacaacd87a5f02ff27c7865c26419a99903af01d82ea126cad23575aaefe77",
+      "artifacts": [
+        {
+          "path": "assets/index-DvN__x5e.css",
+          "kind": "style",
+          "before": {
+            "raw": 98,
+            "gzip": 106,
+            "brotli": 66,
+            "sha256": "cd3077be25f66d1811c0c6f424b129b2f3493d5600139cf67d14394bfa6e6261"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "5ead44203541bd9d3ec262f02deae44adb4a631968a6f44862056660e795ec9f"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 2,
+                "brotliPercent": 3.03
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "5ead44203541bd9d3ec262f02deae44adb4a631968a6f44862056660e795ec9f"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 2,
+                "brotliPercent": 3.03
+              }
+            }
+          }
+        },
+        {
+          "path": "assets/index-DyiyU32g.js",
+          "kind": "script",
+          "before": {
+            "raw": 64979,
+            "gzip": 25221,
+            "brotli": 22996,
+            "sha256": "f28ccfd5679b0dcd3efef541f0d98fb5d2e60ab5fdbf05235fd03494cd534322"
+          },
+          "references": 0,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 64515,
+                "gzip": 25144,
+                "brotli": 22862,
+                "sha256": "9228025267e7478bdc2cba796043e49baaa880c88d1c04d5d9cf5fa00ed53b29"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 464,
+                "gzip": 77,
+                "brotli": 134,
+                "brotliPercent": 0.58
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 65467,
+                "gzip": 26260,
+                "brotli": 23775,
+                "sha256": "58024af0007e678cc1cfc8f68ffbc579f8286783b159c62ca665d73cd129878a"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -488,
+                "gzip": -1039,
+                "brotli": -779,
+                "brotliPercent": -3.39
+              }
+            }
+          }
+        },
+        {
+          "path": "index.html",
+          "kind": "html",
+          "before": {
+            "raw": 397,
+            "gzip": 261,
+            "brotli": 157,
+            "sha256": "7fc8c90dd2267db777127285a5e806076c50e27d981671838880692d772e50b2"
+          }
+        }
+      ],
+      "totals": {
+        "script": {
+          "artifacts": 1,
+          "before": {
+            "raw": 64979,
+            "gzip": 25221,
+            "brotli": 22996
+          },
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 64515,
+                "gzip": 25144,
+                "brotli": 22862
+              },
+              "savings": {
+                "raw": 464,
+                "gzip": 77,
+                "brotli": 134,
+                "brotliPercent": 0.58
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "esbuild": {
+              "after": {
+                "raw": 65467,
+                "gzip": 26260,
+                "brotli": 23775
+              },
+              "savings": {
+                "raw": -488,
+                "gzip": -1039,
+                "brotli": -779,
+                "brotliPercent": -3.39
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": true,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "style": {
+          "artifacts": 1,
+          "before": {
+            "raw": 98,
+            "gzip": 106,
+            "brotli": 66
+          },
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64
+              },
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 2,
+                "brotliPercent": 3.03
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "csso": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64
+              },
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 2,
+                "brotliPercent": 3.03
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "html": {
+          "artifacts": 1,
+          "before": {
+            "raw": 397,
+            "gzip": 261,
+            "brotli": 157
+          }
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "module": true,
+      "manifestSha256": "e831c1d9029fde340ab41cf9318214d8f1764bbc202134ac5962015aa9f07a10",
+      "artifacts": [
+        {
+          "path": "_nuxt/BZLugN0C.js",
+          "kind": "script",
+          "before": {
+            "raw": 4019,
+            "gzip": 1709,
+            "brotli": 1429,
+            "sha256": "611246e3c3c168c14657d27b4d7dca650338a1d4a6411d65952ff1334cd9411c"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 4019,
+                "gzip": 1707,
+                "brotli": 1429,
+                "sha256": "f9a95595e9f3d1e3196ee96dc778385e3807aee4535058b2fb633556f32588b2"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 0,
+                "gzip": 2,
+                "brotli": 0,
+                "brotliPercent": 0
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 4020,
+                "gzip": 1712,
+                "brotli": 1433,
+                "sha256": "7dc0b9b96b50ec76a9996f2a85a9293b02a33f079627ea3e598e793c4a9590e1"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1,
+                "gzip": -3,
+                "brotli": -4,
+                "brotliPercent": -0.28
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/BaBjRD4R.js",
+          "kind": "script",
+          "before": {
+            "raw": 1637,
+            "gzip": 940,
+            "brotli": 865,
+            "sha256": "01e1cac86181ffeab036537ac6c3bf0f7168605fd754d3f1aa459b1feec8bde9"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 1588,
+                "gzip": 905,
+                "brotli": 825,
+                "sha256": "09b1840a717b56e4be2c098c7afab45b35f4898284b39084b15f6a8bc9db0f87"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 49,
+                "gzip": 35,
+                "brotli": 40,
+                "brotliPercent": 4.62
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 1604,
+                "gzip": 926,
+                "brotli": 850,
+                "sha256": "5b10ea57609712c357ade4fe459bbacbc9c281505015e1f137cc9ade184c102b"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 33,
+                "gzip": 14,
+                "brotli": 15,
+                "brotliPercent": 1.73
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/BoL-GTdy.js",
+          "kind": "script",
+          "before": {
+            "raw": 168829,
+            "gzip": 61824,
+            "brotli": 55215,
+            "sha256": "d3f541910237a4ead6954a92a3fe74388f2087f9688b2de45ff63c23402f4362"
+          },
+          "references": 10,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 167519,
+                "gzip": 61274,
+                "brotli": 54707,
+                "sha256": "60ca7548b6c2c7646935d3c64feab45a7e3780da86865fe99a021937c32c7204"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1310,
+                "gzip": 550,
+                "brotli": 508,
+                "brotliPercent": 0.92
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 169865,
+                "gzip": 64669,
+                "brotli": 57627,
+                "sha256": "3bee5126092a0abd5560f2429a9c780c373e2765c03ee172dca9ff0d2c3c37c0"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1036,
+                "gzip": -2845,
+                "brotli": -2412,
+                "brotliPercent": -4.37
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/CnRdQdOq.js",
+          "kind": "script",
+          "before": {
+            "raw": 345,
+            "gzip": 267,
+            "brotli": 224,
+            "sha256": "82028c9773ba8adb280bbca1f7c480ed0b2495a4d72b314639242081aaad7baf"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 310,
+                "gzip": 237,
+                "brotli": 198,
+                "sha256": "2cebdd4428b09d9deb19a0a1c9ba7427469ad25f35b6dcf1d15cbd7ecae5bc24"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 35,
+                "gzip": 30,
+                "brotli": 26,
+                "brotliPercent": 11.61
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 317,
+                "gzip": 243,
+                "brotli": 203,
+                "sha256": "df9d3891d28bd3f4e50a7f78923f85b80ea1899e60d541ac0b42c006a1ad5be8"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 28,
+                "gzip": 24,
+                "brotli": 21,
+                "brotliPercent": 9.38
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/DdBE0_wl.js",
+          "kind": "script",
+          "before": {
+            "raw": 2686,
+            "gzip": 1182,
+            "brotli": 1004,
+            "sha256": "f518e0ab82ebf7ed74de3bffba2617a249b140201997a190e7821c6f0bf6c50a"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 2681,
+                "gzip": 1180,
+                "brotli": 1006,
+                "sha256": "264a10859d0f3177a897bcc00482078e1f90ee637921e2b4d0ec10fde60b0794"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 5,
+                "gzip": 2,
+                "brotli": -2,
+                "brotliPercent": -0.2
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 2687,
+                "gzip": 1185,
+                "brotli": 1012,
+                "sha256": "6f74eb63490de23f581588d989dddd8c42bcca05bf6bb246b57b94c4fc915859"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1,
+                "gzip": -3,
+                "brotli": -8,
+                "brotliPercent": -0.8
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/error-404.BeMFOAzT.css",
+          "kind": "style",
+          "before": {
+            "raw": 2701,
+            "gzip": 916,
+            "brotli": 776,
+            "sha256": "06f0b873a025326921e4ed260726e9c5dbb04b5fce43a1bc638d09dcb35c6f1b"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 2700,
+                "gzip": 914,
+                "brotli": 765,
+                "sha256": "77dc1ed04f63ce4a99e966b955864e2d696b31d07cb2727dc0e408c7a9572151"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 11,
+                "brotliPercent": 1.42
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 2556,
+                "gzip": 876,
+                "brotli": 731,
+                "sha256": "ac5f415ae9293357863421f47677d5d5c1ee0930947e4b7aeed6b25ca87bd415"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 145,
+                "gzip": 40,
+                "brotli": 45,
+                "brotliPercent": 5.8
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/error-500.YGq_PsFK.css",
+          "kind": "style",
+          "before": {
+            "raw": 1951,
+            "gzip": 719,
+            "brotli": 610,
+            "sha256": "621ec99d32e2a7923492491e1233f1595cfabfd23823655d3fa30852eec140ef"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 1950,
+                "gzip": 716,
+                "brotli": 601,
+                "sha256": "30435f20e6ddbeae8314781422964eb5eb7d7c48d1d86ef1f2e0e1c645ce55dc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 3,
+                "brotli": 9,
+                "brotliPercent": 1.48
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 1806,
+                "gzip": 673,
+                "brotli": 561,
+                "sha256": "c9a8d7bd8fbb9808cc98dc7c71cbbb2a56285cee0e36d7949d075ec4a55f1aea"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 145,
+                "gzip": 46,
+                "brotli": 49,
+                "brotliPercent": 8.03
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/jSAzcsgg.js",
+          "kind": "script",
+          "before": {
+            "raw": 19185,
+            "gzip": 7490,
+            "brotli": 6883,
+            "sha256": "189953496e4398a65f47388ae096bd3b0f688b2c530e906b1966cecb6992c093"
+          },
+          "references": 1,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 19069,
+                "gzip": 7441,
+                "brotli": 6784,
+                "sha256": "aefe569cfe980207f3c4f76ebd1180437add9241839d3769de15879602b8ae00"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 116,
+                "gzip": 49,
+                "brotli": 99,
+                "brotliPercent": 1.44
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 19228,
+                "gzip": 7723,
+                "brotli": 7122,
+                "sha256": "864fd711edcbf19f22a1f8094a585035275c813faad905dfe9786f49a6c86650"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -43,
+                "gzip": -233,
+                "brotli": -239,
+                "brotliPercent": -3.47
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/pages.W0uTPmiL.css",
+          "kind": "style",
+          "before": {
+            "raw": 98,
+            "gzip": 106,
+            "brotli": 71,
+            "sha256": "e8136964bf1f1319a13e4262339953d908b5dc3ed13a17b1a7e3ddbe73f45d23"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "4946b2403c3a2f2e364ff3aaed0ff8d07de8e89137bbf77d3eb8cc92e5f22ebc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 7,
+                "brotliPercent": 9.86
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "4946b2403c3a2f2e364ff3aaed0ff8d07de8e89137bbf77d3eb8cc92e5f22ebc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 7,
+                "brotliPercent": 9.86
+              }
+            }
+          }
+        }
+      ],
+      "totals": {
+        "script": {
+          "artifacts": 6,
+          "before": {
+            "raw": 196701,
+            "gzip": 73412,
+            "brotli": 65620
+          },
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 195186,
+                "gzip": 72744,
+                "brotli": 64949
+              },
+              "savings": {
+                "raw": 1515,
+                "gzip": 668,
+                "brotli": 671,
+                "brotliPercent": 1.02
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "esbuild": {
+              "after": {
+                "raw": 197721,
+                "gzip": 76458,
+                "brotli": 68247
+              },
+              "savings": {
+                "raw": -1020,
+                "gzip": -3046,
+                "brotli": -2627,
+                "brotliPercent": -4
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": true,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "style": {
+          "artifacts": 3,
+          "before": {
+            "raw": 4750,
+            "gzip": 1741,
+            "brotli": 1457
+          },
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 4747,
+                "gzip": 1734,
+                "brotli": 1430
+              },
+              "savings": {
+                "raw": 3,
+                "gzip": 7,
+                "brotli": 27,
+                "brotliPercent": 1.85
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "csso": {
+              "after": {
+                "raw": 4459,
+                "gzip": 1653,
+                "brotli": 1356
+              },
+              "savings": {
+                "raw": 291,
+                "gzip": 88,
+                "brotli": 101,
+                "brotliPercent": 6.93
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "html": {
+          "artifacts": 0,
+          "before": {
+            "raw": 0,
+            "gzip": 0,
+            "brotli": 0
+          }
+        }
+      }
+    },
+    {
+      "fixture": "nuxt-generate",
+      "module": true,
+      "manifestSha256": "ebffee850052c05692a9eaf377ec0180778a33629a58fb608f794b961334251b",
+      "artifacts": [
+        {
+          "path": "200.html",
+          "kind": "html",
+          "before": {
+            "raw": 718,
+            "gzip": 434,
+            "brotli": 314,
+            "sha256": "38dc63f1ff892172e671fc9759fa6f5a3db91ba9adf545d1c1760e3437a8368b"
+          }
+        },
+        {
+          "path": "404.html",
+          "kind": "html",
+          "before": {
+            "raw": 718,
+            "gzip": 434,
+            "brotli": 314,
+            "sha256": "38dc63f1ff892172e671fc9759fa6f5a3db91ba9adf545d1c1760e3437a8368b"
+          }
+        },
+        {
+          "path": "_nuxt/BZLugN0C.js",
+          "kind": "script",
+          "before": {
+            "raw": 4019,
+            "gzip": 1709,
+            "brotli": 1429,
+            "sha256": "611246e3c3c168c14657d27b4d7dca650338a1d4a6411d65952ff1334cd9411c"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 4019,
+                "gzip": 1707,
+                "brotli": 1429,
+                "sha256": "f9a95595e9f3d1e3196ee96dc778385e3807aee4535058b2fb633556f32588b2"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 0,
+                "gzip": 2,
+                "brotli": 0,
+                "brotliPercent": 0
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 4020,
+                "gzip": 1712,
+                "brotli": 1433,
+                "sha256": "7dc0b9b96b50ec76a9996f2a85a9293b02a33f079627ea3e598e793c4a9590e1"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1,
+                "gzip": -3,
+                "brotli": -4,
+                "brotliPercent": -0.28
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/BaBjRD4R.js",
+          "kind": "script",
+          "before": {
+            "raw": 1637,
+            "gzip": 940,
+            "brotli": 865,
+            "sha256": "01e1cac86181ffeab036537ac6c3bf0f7168605fd754d3f1aa459b1feec8bde9"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 1588,
+                "gzip": 905,
+                "brotli": 825,
+                "sha256": "09b1840a717b56e4be2c098c7afab45b35f4898284b39084b15f6a8bc9db0f87"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 49,
+                "gzip": 35,
+                "brotli": 40,
+                "brotliPercent": 4.62
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 1604,
+                "gzip": 926,
+                "brotli": 850,
+                "sha256": "5b10ea57609712c357ade4fe459bbacbc9c281505015e1f137cc9ade184c102b"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 33,
+                "gzip": 14,
+                "brotli": 15,
+                "brotliPercent": 1.73
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/CnRdQdOq.js",
+          "kind": "script",
+          "before": {
+            "raw": 345,
+            "gzip": 267,
+            "brotli": 224,
+            "sha256": "82028c9773ba8adb280bbca1f7c480ed0b2495a4d72b314639242081aaad7baf"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 310,
+                "gzip": 237,
+                "brotli": 198,
+                "sha256": "2cebdd4428b09d9deb19a0a1c9ba7427469ad25f35b6dcf1d15cbd7ecae5bc24"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 35,
+                "gzip": 30,
+                "brotli": 26,
+                "brotliPercent": 11.61
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 317,
+                "gzip": 243,
+                "brotli": 203,
+                "sha256": "df9d3891d28bd3f4e50a7f78923f85b80ea1899e60d541ac0b42c006a1ad5be8"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 28,
+                "gzip": 24,
+                "brotli": 21,
+                "brotliPercent": 9.38
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/DdBE0_wl.js",
+          "kind": "script",
+          "before": {
+            "raw": 2686,
+            "gzip": 1182,
+            "brotli": 1004,
+            "sha256": "f518e0ab82ebf7ed74de3bffba2617a249b140201997a190e7821c6f0bf6c50a"
+          },
+          "references": 2,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 2681,
+                "gzip": 1180,
+                "brotli": 1006,
+                "sha256": "264a10859d0f3177a897bcc00482078e1f90ee637921e2b4d0ec10fde60b0794"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 5,
+                "gzip": 2,
+                "brotli": -2,
+                "brotliPercent": -0.2
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 2687,
+                "gzip": 1185,
+                "brotli": 1012,
+                "sha256": "6f74eb63490de23f581588d989dddd8c42bcca05bf6bb246b57b94c4fc915859"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1,
+                "gzip": -3,
+                "brotli": -8,
+                "brotliPercent": -0.8
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/error-404.BeMFOAzT.css",
+          "kind": "style",
+          "before": {
+            "raw": 2701,
+            "gzip": 916,
+            "brotli": 776,
+            "sha256": "06f0b873a025326921e4ed260726e9c5dbb04b5fce43a1bc638d09dcb35c6f1b"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 2700,
+                "gzip": 914,
+                "brotli": 765,
+                "sha256": "77dc1ed04f63ce4a99e966b955864e2d696b31d07cb2727dc0e408c7a9572151"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 11,
+                "brotliPercent": 1.42
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 2556,
+                "gzip": 876,
+                "brotli": 731,
+                "sha256": "ac5f415ae9293357863421f47677d5d5c1ee0930947e4b7aeed6b25ca87bd415"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 145,
+                "gzip": 40,
+                "brotli": 45,
+                "brotliPercent": 5.8
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/error-500.YGq_PsFK.css",
+          "kind": "style",
+          "before": {
+            "raw": 1951,
+            "gzip": 719,
+            "brotli": 610,
+            "sha256": "621ec99d32e2a7923492491e1233f1595cfabfd23823655d3fa30852eec140ef"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 1950,
+                "gzip": 716,
+                "brotli": 601,
+                "sha256": "30435f20e6ddbeae8314781422964eb5eb7d7c48d1d86ef1f2e0e1c645ce55dc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 3,
+                "brotli": 9,
+                "brotliPercent": 1.48
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 1806,
+                "gzip": 673,
+                "brotli": 561,
+                "sha256": "c9a8d7bd8fbb9808cc98dc7c71cbbb2a56285cee0e36d7949d075ec4a55f1aea"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 145,
+                "gzip": 46,
+                "brotli": 49,
+                "brotliPercent": 8.03
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/jSAzcsgg.js",
+          "kind": "script",
+          "before": {
+            "raw": 19185,
+            "gzip": 7490,
+            "brotli": 6883,
+            "sha256": "189953496e4398a65f47388ae096bd3b0f688b2c530e906b1966cecb6992c093"
+          },
+          "references": 1,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 19069,
+                "gzip": 7441,
+                "brotli": 6784,
+                "sha256": "aefe569cfe980207f3c4f76ebd1180437add9241839d3769de15879602b8ae00"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 116,
+                "gzip": 49,
+                "brotli": 99,
+                "brotliPercent": 1.44
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 19228,
+                "gzip": 7723,
+                "brotli": 7122,
+                "sha256": "864fd711edcbf19f22a1f8094a585035275c813faad905dfe9786f49a6c86650"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -43,
+                "gzip": -233,
+                "brotli": -239,
+                "brotliPercent": -3.47
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/ozj05Xx0.js",
+          "kind": "script",
+          "before": {
+            "raw": 171672,
+            "gzip": 62785,
+            "brotli": 56088,
+            "sha256": "6b298089f34a679d1473dd0a705511a99060590b3aa47cb7b351c6e2f322d0e7"
+          },
+          "references": 11,
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 170425,
+                "gzip": 62273,
+                "brotli": 55465,
+                "sha256": "7c1837d8e65d851ac655385b335cd809a1083092365edd30a6945d4d94680027"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1247,
+                "gzip": 512,
+                "brotli": 623,
+                "brotliPercent": 1.11
+              }
+            },
+            "esbuild": {
+              "after": {
+                "raw": 172708,
+                "gzip": 65656,
+                "brotli": 58472,
+                "sha256": "7c181c1e4d275573435962a245157a45073a2a00db53e908347cebbcda00a96d"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": -1036,
+                "gzip": -2871,
+                "brotli": -2384,
+                "brotliPercent": -4.25
+              }
+            }
+          }
+        },
+        {
+          "path": "_nuxt/pages.W0uTPmiL.css",
+          "kind": "style",
+          "before": {
+            "raw": 98,
+            "gzip": 106,
+            "brotli": 71,
+            "sha256": "e8136964bf1f1319a13e4262339953d908b5dc3ed13a17b1a7e3ddbe73f45d23"
+          },
+          "references": 0,
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "4946b2403c3a2f2e364ff3aaed0ff8d07de8e89137bbf77d3eb8cc92e5f22ebc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 7,
+                "brotliPercent": 9.86
+              }
+            },
+            "csso": {
+              "after": {
+                "raw": 97,
+                "gzip": 104,
+                "brotli": 64,
+                "sha256": "4946b2403c3a2f2e364ff3aaed0ff8d07de8e89137bbf77d3eb8cc92e5f22ebc"
+              },
+              "changed": true,
+              "valid": true,
+              "referencesUnchanged": true,
+              "savings": {
+                "raw": 1,
+                "gzip": 2,
+                "brotli": 7,
+                "brotliPercent": 9.86
+              }
+            }
+          }
+        },
+        {
+          "path": "about/index.html",
+          "kind": "html",
+          "before": {
+            "raw": 1111,
+            "gzip": 568,
+            "brotli": 422,
+            "sha256": "951526fab9c0e1e63e2f9dfe2b10f9ceee20edd28b2a73e8b8a337aa5040c18e"
+          }
+        },
+        {
+          "path": "index.html",
+          "kind": "html",
+          "before": {
+            "raw": 1702,
+            "gzip": 821,
+            "brotli": 629,
+            "sha256": "3f2dee98285230e936ce679cd463a9e9fcb860fa482a34a71bff23faffec51a4"
+          }
+        }
+      ],
+      "totals": {
+        "script": {
+          "artifacts": 6,
+          "before": {
+            "raw": 199544,
+            "gzip": 74373,
+            "brotli": 66493
+          },
+          "candidates": {
+            "terser": {
+              "after": {
+                "raw": 198092,
+                "gzip": 73743,
+                "brotli": 65707
+              },
+              "savings": {
+                "raw": 1452,
+                "gzip": 630,
+                "brotli": 786,
+                "brotliPercent": 1.18
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "esbuild": {
+              "after": {
+                "raw": 200564,
+                "gzip": 77445,
+                "brotli": 69092
+              },
+              "savings": {
+                "raw": -1020,
+                "gzip": -3072,
+                "brotli": -2599,
+                "brotliPercent": -3.91
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": true,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "style": {
+          "artifacts": 3,
+          "before": {
+            "raw": 4750,
+            "gzip": 1741,
+            "brotli": 1457
+          },
+          "candidates": {
+            "lightningcss": {
+              "after": {
+                "raw": 4747,
+                "gzip": 1734,
+                "brotli": 1430
+              },
+              "savings": {
+                "raw": 3,
+                "gzip": 7,
+                "brotli": 27,
+                "brotliPercent": 1.85
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            },
+            "csso": {
+              "after": {
+                "raw": 4459,
+                "gzip": 1653,
+                "brotli": 1356
+              },
+              "savings": {
+                "raw": 291,
+                "gzip": 88,
+                "brotli": 101,
+                "brotliPercent": 6.93
+              },
+              "allValid": true,
+              "referencesUnchanged": true,
+              "gzipRegression": false,
+              "meetsThreshold": false
+            }
+          }
+        },
+        "html": {
+          "artifacts": 4,
+          "before": {
+            "raw": 4249,
+            "gzip": 2257,
+            "brotli": 1679
+          }
+        }
+      }
+    }
+  ],
+  "aggregate": {
+    "script": {
+      "terser": {
+        "meetsThresholdOnAnyFixture": false,
+        "fixturesMeetingThreshold": []
+      },
+      "esbuild": {
+        "meetsThresholdOnAnyFixture": false,
+        "fixturesMeetingThreshold": []
+      }
+    },
+    "style": {
+      "lightningcss": {
+        "meetsThresholdOnAnyFixture": false,
+        "fixturesMeetingThreshold": []
+      },
+      "csso": {
+        "meetsThresholdOnAnyFixture": false,
+        "fixturesMeetingThreshold": []
+      }
+    }
+  },
+  "sourceMapImpact": [
+    {
+      "fixture": "vite-spa-sourcemap",
+      "optimizableArtifacts": 2,
+      "skippedForSourceMap": 1
+    },
+    {
+      "fixture": "vite-spa-sourcemap-hidden",
+      "optimizableArtifacts": 2,
+      "skippedForSourceMap": 1
+    }
+  ],
+  "timings": [
+    {
+      "fixture": "vue-standalone",
+      "path": "app.js",
+      "tool": "terser",
+      "medianMs": 2.64
+    },
+    {
+      "fixture": "vue-standalone",
+      "path": "app.js",
+      "tool": "esbuild",
+      "medianMs": 0.49
+    },
+    {
+      "fixture": "vue-standalone",
+      "path": "vue.global.prod.js",
+      "tool": "terser",
+      "medianMs": 532.14
+    },
+    {
+      "fixture": "vue-standalone",
+      "path": "vue.global.prod.js",
+      "tool": "esbuild",
+      "medianMs": 17.15
+    },
+    {
+      "fixture": "vite-spa",
+      "path": "assets/index-DvN__x5e.css",
+      "tool": "lightningcss",
+      "medianMs": 0.01
+    },
+    {
+      "fixture": "vite-spa",
+      "path": "assets/index-DvN__x5e.css",
+      "tool": "csso",
+      "medianMs": 0.34
+    },
+    {
+      "fixture": "vite-spa",
+      "path": "assets/index-DyiyU32g.js",
+      "tool": "terser",
+      "medianMs": 205.3
+    },
+    {
+      "fixture": "vite-spa",
+      "path": "assets/index-DyiyU32g.js",
+      "tool": "esbuild",
+      "medianMs": 6.87
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BZLugN0C.js",
+      "tool": "terser",
+      "medianMs": 2.87
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BZLugN0C.js",
+      "tool": "esbuild",
+      "medianMs": 0.57
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BaBjRD4R.js",
+      "tool": "terser",
+      "medianMs": 3.76
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BaBjRD4R.js",
+      "tool": "esbuild",
+      "medianMs": 0.57
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BoL-GTdy.js",
+      "tool": "terser",
+      "medianMs": 608.16
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/BoL-GTdy.js",
+      "tool": "esbuild",
+      "medianMs": 16.04
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/CnRdQdOq.js",
+      "tool": "terser",
+      "medianMs": 0.86
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/CnRdQdOq.js",
+      "tool": "esbuild",
+      "medianMs": 0.47
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/DdBE0_wl.js",
+      "tool": "terser",
+      "medianMs": 1.29
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/DdBE0_wl.js",
+      "tool": "esbuild",
+      "medianMs": 0.4
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/error-404.BeMFOAzT.css",
+      "tool": "lightningcss",
+      "medianMs": 0.07
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/error-404.BeMFOAzT.css",
+      "tool": "csso",
+      "medianMs": 1.3
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/error-500.YGq_PsFK.css",
+      "tool": "lightningcss",
+      "medianMs": 0.13
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/error-500.YGq_PsFK.css",
+      "tool": "csso",
+      "medianMs": 0.71
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/jSAzcsgg.js",
+      "tool": "terser",
+      "medianMs": 56.05
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/jSAzcsgg.js",
+      "tool": "esbuild",
+      "medianMs": 2.24
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/pages.W0uTPmiL.css",
+      "tool": "lightningcss",
+      "medianMs": 0.01
+    },
+    {
+      "fixture": "nuxt-ssr",
+      "path": "_nuxt/pages.W0uTPmiL.css",
+      "tool": "csso",
+      "medianMs": 0.07
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/BZLugN0C.js",
+      "tool": "terser",
+      "medianMs": 4.24
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/BZLugN0C.js",
+      "tool": "esbuild",
+      "medianMs": 0.66
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/BaBjRD4R.js",
+      "tool": "terser",
+      "medianMs": 4.09
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/BaBjRD4R.js",
+      "tool": "esbuild",
+      "medianMs": 0.71
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/CnRdQdOq.js",
+      "tool": "terser",
+      "medianMs": 0.83
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/CnRdQdOq.js",
+      "tool": "esbuild",
+      "medianMs": 0.63
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/DdBE0_wl.js",
+      "tool": "terser",
+      "medianMs": 1.39
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/DdBE0_wl.js",
+      "tool": "esbuild",
+      "medianMs": 0.44
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/error-404.BeMFOAzT.css",
+      "tool": "lightningcss",
+      "medianMs": 0.07
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/error-404.BeMFOAzT.css",
+      "tool": "csso",
+      "medianMs": 0.82
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/error-500.YGq_PsFK.css",
+      "tool": "lightningcss",
+      "medianMs": 0.05
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/error-500.YGq_PsFK.css",
+      "tool": "csso",
+      "medianMs": 0.46
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/jSAzcsgg.js",
+      "tool": "terser",
+      "medianMs": 49.77
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/jSAzcsgg.js",
+      "tool": "esbuild",
+      "medianMs": 2.15
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/ozj05Xx0.js",
+      "tool": "terser",
+      "medianMs": 497
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/ozj05Xx0.js",
+      "tool": "esbuild",
+      "medianMs": 15.48
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/pages.W0uTPmiL.css",
+      "tool": "lightningcss",
+      "medianMs": 0.01
+    },
+    {
+      "fixture": "nuxt-generate",
+      "path": "_nuxt/pages.W0uTPmiL.css",
+      "tool": "csso",
+      "medianMs": 0.06
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "fixture": "vue-standalone-dev",
+  "description": "The vue-standalone page loading the Vue global development build.",
+  "build": {
+    "playground": "playground/vue",
+    "package": "@framework-shield/playground-vue",
+    "command": "pnpm --filter @framework-shield/playground-vue run build:fixture:dev",
+    "output": "playground/vue/dist-dev",
+    "config": [
+      "playground/vue/build.mjs",
+      "playground/vue/src/index.html",
+      "playground/vue/src/app.js"
+    ],
+    "notes": [
+      "Deviation from vue-standalone: vue/dist/vue.global.js (development build) instead of vue.global.prod.js; the page references the swapped file name."
+    ]
+  },
+  "dependencies": {
+    "vue": "3.5.47"
+  },
+  "generator": {
+    "node": "v22.24.0",
+    "pnpm": "10.30.0",
+    "platform": "darwin-arm64",
+    "lockfileSha256": "ff48964f33a02c8efcf2c48c5677ffc9f5c49a9672fdb9b8d29c64b6faaf2397"
+  },
+  "volatile": [],
+  "files": [
+    {
+      "path": "output/app.js",
+      "size": 900,
+      "sha256": "ae8b13c116f7513052dc6799cc1ae3473a10d032405104894184d9f0a543a956"
+    },
+    {
+      "path": "output/index.html",
+      "size": 334,
+      "sha256": "5c763c1a6e9906d08b3fe8b8095e1e840b1a0dfaad4aa995e8cecb8a23556fa8"
+    },
+    {
+      "path": "output/vue.global.js",
+      "size": 615050,
+      "sha256": "d3de3e2d4bfbae5a467b2f82f305c887ffaca21070ef4c56b093c479f3299066"
+    }
+  ]
+}

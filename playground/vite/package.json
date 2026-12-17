@@ -5,7 +5,10 @@
   "description": "Vue 3 + Vite single-page application for fingerprint fixtures.",
   "type": "module",
   "scripts": {
-    "build:fixture": "vite build"
+    "build:fixture": "vite build",
+    "build:fixture:sourcemap": "vite build --config vite.config.sourcemap.mjs",
+    "build:fixture:sourcemap-hidden": "vite build --config vite.config.sourcemap-hidden.mjs",
+    "build:fixture:prod-devtools": "vite build --config vite.config.prod-devtools.mjs"
   },
   "dependencies": {
     "vue": "3.5.47"

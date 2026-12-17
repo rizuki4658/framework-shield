@@ -36,6 +36,25 @@ const NUXT_PRERENDERED_AT = {
   source: 'nuxt@4.7.1 dist/runtime/server/renderer/app.js:42',
 }
 
+const VITE_DEPENDENCIES = [
+  ['vue'],
+  ['vue', '@vue/runtime-core'],
+  ['vue', '@vue/runtime-dom'],
+  ['vite'],
+  ['vite', 'rolldown'],
+  ['@vitejs/plugin-vue'],
+]
+
+const NUXT_DEPENDENCIES = [
+  ['nuxt'],
+  ['vue'],
+  ['nuxt', 'vue-router'],
+  ['nuxt', '@unhead/vue'],
+  ['nuxt', '@nuxt/vite-builder'],
+  ['nuxt', '@nuxt/vite-builder', 'vite'],
+  ['nuxt', '@nuxt/nitro-server'],
+]
+
 /**
  * `dependencies` lists packages whose versions are recorded, as resolution
  * chains from the playground, e.g. ['vue', '@vue/runtime-core'] is the
@@ -66,14 +85,7 @@ const TARGETS = [
     output: 'dist',
     config: ['playground/vite/vite.config.mjs'],
     notes: ['Default Vite production settings.'],
-    dependencies: [
-      ['vue'],
-      ['vue', '@vue/runtime-core'],
-      ['vue', '@vue/runtime-dom'],
-      ['vite'],
-      ['vite', 'rolldown'],
-      ['@vitejs/plugin-vue'],
-    ],
+    dependencies: VITE_DEPENDENCIES,
   },
   {
     name: 'nuxt-ssr',
@@ -90,15 +102,7 @@ const TARGETS = [
         'UUID otherwise) and disabled devtools and telemetry.',
       'The server bundle (.output/server) is not included: it is not served to browsers.',
     ],
-    dependencies: [
-      ['nuxt'],
-      ['vue'],
-      ['nuxt', 'vue-router'],
-      ['nuxt', '@unhead/vue'],
-      ['nuxt', '@nuxt/vite-builder'],
-      ['nuxt', '@nuxt/vite-builder', 'vite'],
-      ['nuxt', '@nuxt/nitro-server'],
-    ],
+    dependencies: NUXT_DEPENDENCIES,
     volatile: [
       {
         files: ['output/_nuxt/builds/latest.json', 'output/_nuxt/builds/meta/fixture.json'],
@@ -117,15 +121,7 @@ const TARGETS = [
       'Same project and settings as nuxt-ssr.',
       'Routes are prerendered by crawling links from /.',
     ],
-    dependencies: [
-      ['nuxt'],
-      ['vue'],
-      ['nuxt', 'vue-router'],
-      ['nuxt', '@unhead/vue'],
-      ['nuxt', '@nuxt/vite-builder'],
-      ['nuxt', '@nuxt/vite-builder', 'vite'],
-      ['nuxt', '@nuxt/nitro-server'],
-    ],
+    dependencies: NUXT_DEPENDENCIES,
     volatile: [
       {
         files: ['output/_nuxt/builds/latest.json', 'output/_nuxt/builds/meta/fixture.json'],
@@ -144,8 +140,64 @@ const TARGETS = [
       },
     ],
   },
+  // Phase 4 variants: each changes one setting of a default playground, for
+  // Production Hardening evidence and measurements. Not part of the
+  // fingerprint catalog's evidence matrix.
+  {
+    name: 'vite-spa-sourcemap',
+    description: 'The vite-spa application built with build.sourcemap: true.',
+    playground: 'playground/vite',
+    script: 'build:fixture:sourcemap',
+    output: 'dist-variants/sourcemap',
+    config: ['playground/vite/vite.config.mjs', 'playground/vite/vite.config.sourcemap.mjs'],
+    notes: [
+      'Deviation from vite-spa: build.sourcemap: true (vitejs/vite@v8.4.4 ' +
+        'packages/vite/src/node/build.ts:401 defaults it to false).',
+    ],
+    dependencies: VITE_DEPENDENCIES,
+  },
+  {
+    name: 'vite-spa-sourcemap-hidden',
+    description: "The vite-spa application built with build.sourcemap: 'hidden'.",
+    playground: 'playground/vite',
+    script: 'build:fixture:sourcemap-hidden',
+    output: 'dist-variants/sourcemap-hidden',
+    config: ['playground/vite/vite.config.mjs', 'playground/vite/vite.config.sourcemap-hidden.mjs'],
+    notes: ["Deviation from vite-spa: build.sourcemap: 'hidden'."],
+    dependencies: VITE_DEPENDENCIES,
+  },
+  {
+    name: 'vite-spa-prod-devtools',
+    description: 'The vite-spa application with Vue devtools enabled in production.',
+    playground: 'playground/vite',
+    script: 'build:fixture:prod-devtools',
+    output: 'dist-variants/prod-devtools',
+    config: ['playground/vite/vite.config.prod-devtools.mjs'],
+    notes: [
+      'Deviation from vite-spa: @vitejs/plugin-vue features.prodDevtools: true ' +
+        '(vitejs/vite-plugin-vue@plugin-vue@6.1.1 packages/plugin-vue/src/index.ts:146), which ' +
+        'sets the __VUE_PROD_DEVTOOLS__ define (:315-317).',
+    ],
+    dependencies: VITE_DEPENDENCIES,
+  },
+  {
+    name: 'vue-standalone-dev',
+    description: 'The vue-standalone page loading the Vue global development build.',
+    playground: 'playground/vue',
+    script: 'build:fixture:dev',
+    output: 'dist-dev',
+    config: [
+      'playground/vue/build.mjs',
+      'playground/vue/src/index.html',
+      'playground/vue/src/app.js',
+    ],
+    notes: [
+      'Deviation from vue-standalone: vue/dist/vue.global.js (development build) instead of ' +
+        'vue.global.prod.js; the page references the swapped file name.',
+    ],
+    dependencies: [['vue']],
+  },
 ]
-
 // Headers that differ on every request and say nothing about the framework.
 const VOLATILE_HEADERS = new Set(['date', 'keep-alive', 'connection'])
 

@@ -33,6 +33,34 @@ Nuxt generates a random UUID per build, so every regeneration would rename files
   with source and build evidence.
 - The fixtures say nothing about Nuxt's default build id behavior.
 
+## Phase 4 variants
+
+Each variant changes one setting of a default playground, in a separate configuration file, so the
+defaults stay untouched. The deviation is recorded in the manifest under `build.notes`. Variants
+provide evidence for Production Hardening and measurements; they are **not** part of the fingerprint
+catalog's evidence matrix, which stays on the four default fixtures.
+
+| Fixture                     | Deviation from   | Setting                                                             | Source of the option                                                                                                        |
+| --------------------------- | ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `vite-spa-sourcemap`        | `vite-spa`       | `build.sourcemap: true`                                             | `vitejs/vite@v8.4.4` `packages/vite/src/node/build.ts:401` (default `false`)                                                |
+| `vite-spa-sourcemap-hidden` | `vite-spa`       | `build.sourcemap: 'hidden'`                                         | Same option                                                                                                                 |
+| `vite-spa-prod-devtools`    | `vite-spa`       | `@vitejs/plugin-vue` `features.prodDevtools: true`                  | `vitejs/vite-plugin-vue@plugin-vue@6.1.1` `packages/plugin-vue/src/index.ts:146`, sets `__VUE_PROD_DEVTOOLS__` (`:315-317`) |
+| `vue-standalone-dev`        | `vue-standalone` | `vue.global.js` (development build) instead of `vue.global.prod.js` | The page only swaps the file name                                                                                           |
+
+All four were regenerated three times with identical output; none has volatile files. With the
+variant scripts in place, the default `vue-standalone` output is still byte-identical.
+
+Not created:
+
+- **A Nuxt source map variant** (`sourcemap.client: true` with `nuxt generate`) was built once and
+  **not committed**: two of its client source maps embed absolute local build paths in
+  `sourcesContent`, which would publish details of the machine that built it. One of its maps was
+  also not reproducible between two builds. See [source-maps.md](source-maps.md#findings-phase-4-step-1).
+  Nuxt source map behavior is to be verified in Phase 4 STEP 2 without exposing personal data.
+- **`vite build --mode development`:** the mode alone does not change `NODE_ENV`
+  (`vitejs/vite@v8.4.4` `packages/vite/src/node/config.ts:1506-1519`, `1861-1864`); a development
+  build needs `NODE_ENV=development`, a different kind of variant that was not approved.
+
 ## Manifest
 
 Each fixture has a `manifest.json`:

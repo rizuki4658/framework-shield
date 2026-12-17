@@ -14,7 +14,10 @@ dist/
 .data/
 .nitro/
 # `nuxt generate` links dist -> .output/public; `dist/` does not match a symlink.
-playground/nuxt/dist
+playground/*/dist
+# Fixture variant build output (playground)
+dist-dev/
+dist-variants/
 
 # Test coverage
 coverage/

@@ -27,7 +27,9 @@
     "format:check": "prettier --check .",
     "clean": "turbo clean",
     "fixtures:update": "node tests/fingerprint/scripts/update-fixtures.mjs",
-    "evidence:verify": "pnpm --filter @framework-shield/tests run evidence:verify"
+    "evidence:verify": "pnpm --filter @framework-shield/tests run evidence:verify",
+    "measure:baseline": "pnpm --filter @framework-shield/measure run baseline",
+    "measure:check": "pnpm --filter @framework-shield/measure run check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

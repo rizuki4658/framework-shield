@@ -34,7 +34,17 @@ function listFiles(dir: string): string[] {
   return files.sort()
 }
 
-const FIXTURES = ['nuxt-generate', 'nuxt-ssr', 'vite-spa', 'vue-standalone']
+const FIXTURES = [
+  'nuxt-generate',
+  'nuxt-ssr',
+  'vite-spa',
+  // Phase 4 variants, for Production Hardening and measurements.
+  'vite-spa-prod-devtools',
+  'vite-spa-sourcemap',
+  'vite-spa-sourcemap-hidden',
+  'vue-standalone',
+  'vue-standalone-dev',
+]
 
 describe('fingerprint fixtures', () => {
   it('contain exactly the expected fixtures', () => {
