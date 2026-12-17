@@ -1,16 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import {
-  NOT_OBSERVED,
-  SCRIPT_SIGNATURES,
-} from '../../packages/core/src/fingerprint/catalog/index.js'
+import { CATALOG, NOT_OBSERVED } from '../../packages/core/src/fingerprint/catalog/index.js'
 import type { SourceEvidence } from '../../packages/core/src/fingerprint/catalog/index.js'
 
 // Needs network access to GitHub, so it only runs through `pnpm evidence:verify`.
 const enabled = process.env['npm_lifecycle_event'] === 'evidence:verify'
 
-const evidence: SourceEvidence[] = [...SCRIPT_SIGNATURES, ...NOT_OBSERVED].flatMap(
-  (entry) => entry.source,
-)
+const evidence: SourceEvidence[] = [...CATALOG, ...NOT_OBSERVED].flatMap((entry) => entry.source)
 const files = new Map<string, Promise<string[]>>()
 
 function lines(item: SourceEvidence): Promise<string[]> {

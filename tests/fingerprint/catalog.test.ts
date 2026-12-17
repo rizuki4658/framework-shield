@@ -10,11 +10,12 @@ import {
 import type { BuildContext, Evidence } from '@framework-shield/core'
 import { beforeAll, describe, expect, it } from 'vitest'
 // The catalog is internal until its public API is designed (Phase 3 STEP 6).
-import {
-  NOT_OBSERVED,
-  SCRIPT_SIGNATURES,
+import { CATALOG, NOT_OBSERVED } from '../../packages/core/src/fingerprint/catalog/index.js'
+import type {
+  CatalogArtifactKinds,
+  FixtureLocation,
+  FixtureName,
 } from '../../packages/core/src/fingerprint/catalog/index.js'
-import type { FixtureName } from '../../packages/core/src/fingerprint/catalog/index.js'
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const fixturesDir = join(repoRoot, 'tests', 'fingerprint', 'fixtures')
@@ -36,21 +37,42 @@ function countOccurrences(text: string, pattern: string): number {
   return count
 }
 
-const builds = new Map<FixtureName, BuildContext>()
+// `rendered` holds captured server responses and only exists for nuxt-ssr.
+const LOCATIONS: Readonly<Record<FixtureName, readonly FixtureLocation[]>> = {
+  'vue-standalone': ['output'],
+  'vite-spa': ['output'],
+  'nuxt-ssr': ['output', 'rendered'],
+  'nuxt-generate': ['output'],
+}
+
+const builds = new Map<string, BuildContext>()
 beforeAll(async () => {
   for (const fixture of FIXTURES) {
-    builds.set(fixture, await createBuildContext({ rootDir: join(fixturesDir, fixture, 'output') }))
+    for (const location of LOCATIONS[fixture]) {
+      const rootDir = join(fixturesDir, fixture, location)
+      builds.set(`${fixture}/${location}`, await createBuildContext({ rootDir }))
+    }
   }
 })
 
-/** Occurrences per script artifact of a fixture, the scope the catalog claims. */
-async function scan(fixture: FixtureName, pattern: string): Promise<Record<string, number>> {
-  const build = builds.get(fixture) as BuildContext
+function buildOf(fixture: FixtureName, location: FixtureLocation): BuildContext {
+  return builds.get(`${fixture}/${location}`) as BuildContext
+}
+
+/** Occurrences per `location:path`, in the artifact kinds the entry claims. */
+async function scan(
+  fixture: FixtureName,
+  kinds: CatalogArtifactKinds,
+  pattern: string,
+): Promise<Record<string, number>> {
   const result: Record<string, number> = {}
-  for (const artifact of build.artifacts.filter((a) => a.kind === 'script')) {
-    const count = countOccurrences(await build.readText(artifact.path), pattern)
-    if (count > 0) {
-      result[artifact.path] = count
+  for (const location of LOCATIONS[fixture]) {
+    const build = buildOf(fixture, location)
+    for (const artifact of build.artifacts.filter((a) => kinds.some((k) => k === a.kind))) {
+      const count = countOccurrences(await build.readText(artifact.path), pattern)
+      if (count > 0) {
+        result[`${location}:${artifact.path}`] = count
+      }
     }
   }
   return result
@@ -58,8 +80,8 @@ async function scan(fixture: FixtureName, pattern: string): Promise<Record<strin
 
 describe('catalog structure', () => {
   it('has unique kebab-case ids and unique patterns', () => {
-    const ids = SCRIPT_SIGNATURES.map((entry) => entry.id)
-    const patterns = SCRIPT_SIGNATURES.map((entry) => entry.pattern)
+    const ids = CATALOG.map((entry) => entry.id)
+    const patterns = CATALOG.map((entry) => entry.pattern)
 
     expect(new Set(ids).size).toBe(ids.length)
     expect(new Set(patterns).size).toBe(patterns.length)
@@ -68,7 +90,7 @@ describe('catalog structure', () => {
     }
   })
 
-  it.each(SCRIPT_SIGNATURES.map((entry) => [entry.id, entry] as const))(
+  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
     '%s lists every fixture exactly once and has source evidence',
     (_id, entry) => {
       const listed = [
@@ -85,7 +107,7 @@ describe('catalog structure', () => {
 
   // Provisional rule until STEP 5 defines formal criteria: a namespace alone is
   // never enough, and a plausible other origin rules out high confidence.
-  it.each(SCRIPT_SIGNATURES.map((entry) => [entry.id, entry] as const))(
+  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
     '%s justifies its confidence',
     (_id, entry) => {
       const { status, uniqueness, attribution, productionContext, otherOrigins } =
@@ -111,7 +133,7 @@ describe('catalog structure', () => {
         (fixture) => `v${manifest(fixture).dependencies['nuxt'] ?? ''}`,
       ),
     )
-    const refs = [...SCRIPT_SIGNATURES, ...NOT_OBSERVED].flatMap((entry) => entry.source)
+    const refs = [...CATALOG, ...NOT_OBSERVED].flatMap((entry) => entry.source)
 
     expect(vue.size).toBe(1)
     expect(nuxt.size).toBe(1)
@@ -121,36 +143,51 @@ describe('catalog structure', () => {
     }
   })
 
+  it('records rendered responses only for nuxt-ssr, and configurable defaults in the pattern', () => {
+    for (const entry of CATALOG) {
+      for (const observation of entry.observed) {
+        expect(LOCATIONS[observation.fixture], entry.id).toContain(observation.location)
+      }
+      if (entry.configurable !== undefined) {
+        expect(entry.pattern, entry.id).toContain(entry.configurable.defaultValue)
+      }
+    }
+  })
+
   // `fixture` is our configured Nuxt buildId, not a framework fingerprint.
   it('never uses the configured build id as a signature', () => {
-    for (const entry of [...SCRIPT_SIGNATURES, ...NOT_OBSERVED]) {
+    for (const entry of [...CATALOG, ...NOT_OBSERVED]) {
       expect(entry.pattern.toLowerCase()).not.toContain('fixture')
     }
   })
 })
 
 describe('build evidence', () => {
-  it.each(
-    SCRIPT_SIGNATURES.flatMap((entry) => FIXTURES.map((fixture) => [entry.id, fixture] as const)),
-  )('%s in %s matches the fixture', async (id, fixture) => {
-    const entry = SCRIPT_SIGNATURES.find((candidate) => candidate.id === id)
-    if (entry === undefined) {
-      throw new Error(`unknown entry ${id}`)
-    }
-    const expected = Object.fromEntries(
-      entry.observed
-        .filter((observation) => observation.fixture === fixture)
-        .map((observation) => [observation.file, observation.occurrences]),
-    )
+  it.each(CATALOG.flatMap((entry) => FIXTURES.map((fixture) => [entry.id, fixture] as const)))(
+    '%s in %s matches the fixture',
+    async (id, fixture) => {
+      const entry = CATALOG.find((candidate) => candidate.id === id)
+      if (entry === undefined) {
+        throw new Error(`unknown entry ${id}`)
+      }
+      const expected = Object.fromEntries(
+        entry.observed
+          .filter((observation) => observation.fixture === fixture)
+          .map((observation) => [
+            `${observation.location}:${observation.file}`,
+            observation.occurrences,
+          ]),
+      )
 
-    expect(await scan(fixture, entry.pattern)).toEqual(expected)
-  })
+      expect(await scan(fixture, entry.artifactKinds, entry.pattern)).toEqual(expected)
+    },
+  )
 
-  it.each(NOT_OBSERVED.map((entry) => [entry.pattern] as const))(
-    '%s is not observed in any fixture script',
-    async (pattern) => {
+  it.each(NOT_OBSERVED.map((entry) => [entry.pattern, entry.artifactKinds[0], entry] as const))(
+    '%s is not observed in any fixture %s artifact',
+    async (_pattern, _kind, entry) => {
       for (const fixture of FIXTURES) {
-        expect(await scan(fixture, pattern), fixture).toEqual({})
+        expect(await scan(fixture, entry.artifactKinds, entry.pattern), fixture).toEqual({})
       }
     },
   )
@@ -176,7 +213,7 @@ describe('build evidence', () => {
 
     for (const path of sources) {
       const text = readFileSync(path, 'utf8')
-      for (const entry of [...SCRIPT_SIGNATURES, ...NOT_OBSERVED]) {
+      for (const entry of [...CATALOG, ...NOT_OBSERVED]) {
         expect(text.includes(entry.pattern), `${entry.pattern} in ${path}`).toBe(false)
       }
     }
@@ -198,7 +235,7 @@ describe('fingerprint engine', () => {
         defaultSeverity: 'informational',
       },
     ],
-    signatures: SCRIPT_SIGNATURES.map((entry) => ({
+    signatures: CATALOG.map((entry) => ({
       id: entry.id,
       ruleId: 'fingerprint/catalog-test' as const,
       description: entry.description,
@@ -217,19 +254,24 @@ describe('fingerprint engine', () => {
   it.each(FIXTURES.map((fixture) => [fixture] as const))(
     'reports the catalogued counts for %s',
     async (fixture) => {
-      const { findings } = await analyzer.analyze({
-        build: builds.get(fixture) as BuildContext,
-        config: resolveConfig(),
-      })
-
-      const actual: Record<string, [number, number]> = Object.fromEntries(
-        findings.map((finding) => [
-          /^Signature "([^"]+)"/.exec(finding.message)?.[1] ?? finding.message,
-          [measurement(finding.evidence, 'files'), measurement(finding.evidence, 'occurrences')],
-        ]),
-      )
+      // Each location is a separate build root, so the counts are summed.
+      const actual: Record<string, [number, number]> = {}
+      for (const location of LOCATIONS[fixture]) {
+        const { findings } = await analyzer.analyze({
+          build: buildOf(fixture, location),
+          config: resolveConfig(),
+        })
+        for (const finding of findings) {
+          const id = /^Signature "([^"]+)"/.exec(finding.message)?.[1] ?? finding.message
+          const [files, occurrences] = actual[id] ?? [0, 0]
+          actual[id] = [
+            files + measurement(finding.evidence, 'files'),
+            occurrences + measurement(finding.evidence, 'occurrences'),
+          ]
+        }
+      }
       const expected = Object.fromEntries(
-        SCRIPT_SIGNATURES.flatMap((entry) => {
+        CATALOG.flatMap((entry) => {
           const observations = entry.observed.filter((o) => o.fixture === fixture)
           return observations.length === 0
             ? []

@@ -18,10 +18,19 @@ export interface SourceEvidence {
   readonly explanation: string
 }
 
-/** Where a signature was found in a fixture's `output/` directory. */
+/**
+ * - `output`: the build output, which every audit can scan.
+ * - `rendered`: HTML responses captured from the built server (`nuxt-ssr`
+ *   only). They are not build files: a scan of the build output alone never
+ *   sees them.
+ */
+export type FixtureLocation = 'output' | 'rendered'
+
+/** Where a signature was found in a fixture. */
 export interface FixtureObservation {
   readonly fixture: FixtureName
-  /** Artifact path relative to the fixture output, as `createBuildContext` reports it. */
+  readonly location: FixtureLocation
+  /** Path relative to the location, as `createBuildContext` reports it. */
   readonly file: string
   readonly occurrences: number
 }
@@ -50,6 +59,17 @@ export interface ConfidenceAssessment {
   readonly otherOrigins: string
 }
 
+/** A configuration option that changes or removes the signature. */
+export interface ConfigurableValue {
+  /** Option path, e.g. `app.rootId`. */
+  readonly option: string
+  /** The default value the fixtures use. */
+  readonly defaultValue: string
+}
+
+/** Artifact kinds the catalog searches. */
+export type CatalogArtifactKinds = readonly ['script'] | readonly ['html']
+
 /**
  * A literal signature with its evidence. Every fixture is listed either in
  * `observed` or in `notObserved`, and tests verify both against the fixtures.
@@ -63,8 +83,13 @@ export interface CatalogEntry {
   readonly framework: 'vue' | 'nuxt'
   /** The package and module the signature comes from, e.g. `@vue/runtime-core`. */
   readonly origin: string
-  readonly artifactKinds: readonly ['script']
+  readonly artifactKinds: CatalogArtifactKinds
   readonly pattern: string
+  /**
+   * Present when the signature comes from a configurable default; the option
+   * is part of the source evidence.
+   */
+  readonly configurable?: ConfigurableValue
   /** How certain a match identifies the framework; see `confidenceAssessment`. */
   readonly confidence: Confidence
   readonly confidenceAssessment: ConfidenceAssessment
@@ -82,6 +107,8 @@ export interface CatalogEntry {
  */
 export interface NotObservedEntry {
   readonly pattern: string
+  /** The artifacts that were searched, in every fixture location. */
+  readonly artifactKinds: CatalogArtifactKinds
   readonly framework: 'vue' | 'nuxt'
   readonly source: readonly SourceEvidence[]
   /** Why it is absent from the fixtures, backed by the source evidence. */

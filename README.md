@@ -180,8 +180,8 @@ Every signature needs source evidence and build evidence from a committed produc
 | Step | Scope                                                                         | Status    |
 | ---- | ----------------------------------------------------------------------------- | --------- |
 | 1    | Playgrounds and production fixtures ([docs](docs/fixtures.md))                | ✅ Done   |
-| 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))          | 🚧 Review |
-| 3    | Static HTML analysis                                                          | ⏳        |
+| 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))          | ✅ Done   |
+| 3    | Static HTML analysis ([docs](docs/signatures.md))                             | 🚧 Review |
 | 4    | Source map integration (consumes Production Hardening; no duplicate analyzer) | ⏳        |
 | 5    | Classification and risk assessment                                            | ⏳        |
 | 6    | Default catalog and public API                                                | ⏳        |

@@ -13,6 +13,7 @@ const RUNTIME_FILES = {
 function observedEverywhere(occurrences: number): CatalogEntry['observed'] {
   return (Object.keys(RUNTIME_FILES) as (keyof typeof RUNTIME_FILES)[]).map((fixture) => ({
     fixture,
+    location: 'output',
     file: RUNTIME_FILES[fixture],
     occurrences,
   }))
@@ -180,9 +181,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       SSR_FLAG,
     ],
     observed: [
-      { fixture: 'vite-spa', file: RUNTIME_FILES['vite-spa'], occurrences: 1 },
-      { fixture: 'nuxt-ssr', file: RUNTIME_FILES['nuxt-ssr'], occurrences: 1 },
-      { fixture: 'nuxt-generate', file: RUNTIME_FILES['nuxt-generate'], occurrences: 1 },
+      { fixture: 'vite-spa', location: 'output', file: RUNTIME_FILES['vite-spa'], occurrences: 1 },
+      { fixture: 'nuxt-ssr', location: 'output', file: RUNTIME_FILES['nuxt-ssr'], occurrences: 1 },
+      {
+        fixture: 'nuxt-generate',
+        location: 'output',
+        file: RUNTIME_FILES['nuxt-generate'],
+        occurrences: 1,
+      },
     ],
     notObserved: [
       {
@@ -315,7 +321,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       },
     ],
     observed: [
-      { fixture: 'vue-standalone', file: RUNTIME_FILES['vue-standalone'], occurrences: 1 },
+      {
+        fixture: 'vue-standalone',
+        location: 'output',
+        file: RUNTIME_FILES['vue-standalone'],
+        occurrences: 1,
+      },
     ],
     notObserved: [
       {
@@ -335,6 +346,7 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
 export const VUE_NOT_OBSERVED: readonly NotObservedEntry[] = [
   {
     pattern: '__VUE_DEVTOOLS_GLOBAL_HOOK__',
+    artifactKinds: ['script'],
     framework: 'vue',
     source: [
       {
@@ -358,6 +370,7 @@ export const VUE_NOT_OBSERVED: readonly NotObservedEntry[] = [
   },
   {
     pattern: '__vueParentComponent',
+    artifactKinds: ['script'],
     framework: 'vue',
     source: [
       {
@@ -379,6 +392,7 @@ export const VUE_NOT_OBSERVED: readonly NotObservedEntry[] = [
   },
   {
     pattern: '__VUE_HMR_RUNTIME__',
+    artifactKinds: ['script'],
     framework: 'vue',
     source: [
       {

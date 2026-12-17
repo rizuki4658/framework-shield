@@ -10,8 +10,13 @@ const ENTRY_FILES = {
 
 function observedInNuxt(occurrences: number): CatalogEntry['observed'] {
   return [
-    { fixture: 'nuxt-ssr', file: ENTRY_FILES['nuxt-ssr'], occurrences },
-    { fixture: 'nuxt-generate', file: ENTRY_FILES['nuxt-generate'], occurrences },
+    { fixture: 'nuxt-ssr', location: 'output', file: ENTRY_FILES['nuxt-ssr'], occurrences },
+    {
+      fixture: 'nuxt-generate',
+      location: 'output',
+      file: ENTRY_FILES['nuxt-generate'],
+      occurrences,
+    },
   ]
 }
 
