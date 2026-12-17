@@ -1,9 +1,32 @@
 {
   "name": "@framework-shield/cli",
   "version": "0.1.0",
+  "description": "Command-line interface for auditing and optimizing production build output.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizuki4658/framework-shield.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/rizuki4658/framework-shield/tree/main/packages/cli#readme",
+  "bugs": {
+    "url": "https://github.com/rizuki4658/framework-shield/issues"
+  },
   "type": "module",
   "bin": {
-    "framework-shield": "./dist/index.js"
+    "framework-shield": "./dist/bin.js"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=14.18.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -12,5 +35,8 @@
   },
   "dependencies": {
     "@framework-shield/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "~14.18.63"
   }
 }

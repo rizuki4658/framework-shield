@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Preset for packages whose published output must run on Node.js >=14.18
+  // (core, cli). See docs/compatibility.md.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    // Node 14 supports all ES2020 syntax. `lib` is pinned to ES2020 so newer
+    // built-ins (replaceAll, Array#at, Object.hasOwn, ...) fail typechecking.
+    "target": "ES2020",
+    "lib": ["ES2020"],
+    // Resolved against @types/node@14 in each package to block newer Node APIs.
+    "types": ["node"]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Preset for adapters that run inside the user's build process on
+  // Node.js ^20.19.0 || >=22.12.0 (vite, nuxt). See docs/compatibility.md.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  }
+}

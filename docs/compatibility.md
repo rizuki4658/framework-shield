@@ -1,70 +1,128 @@
-# Kompatibilitas Node.js
+# Compatibility
 
-Framework Shield memisahkan tiga lapisan kompatibilitas. Jangan mencampurnya.
+Framework Shield separates three compatibility layers. Do not mix them up.
 
-## 1. Runtime development Framework Shield
+## 1. Framework Shield development runtime
 
-Dipakai untuk mengembangkan, membangun, dan menguji repository ini.
+Used to develop, build, and test this repository.
 
-| Komponen | Versi |
+| Component | Version |
 | --- | --- |
-| Node.js | `^22.22.3 \|\| >=24.15.0` (lihat `.nvmrc`) |
+| Node.js | `^22.22.3 \|\| >=24.15.0` (see `.nvmrc`) |
 | pnpm | `>=10.30.0` |
 
-Alasan: Nuxt 4.7.x (`^22.22.3 || ^24.15.0 || >=26.0.0`) dan Vitest 5
-(`^22.12.0 || ^24.0.0 || >=26.0.0`) tidak mendukung Node 20.
+Rationale: Nuxt 4.7.x (`^22.22.3 || ^24.15.0 || >=26.0.0`) and Vitest 5
+(`^22.12.0 || ^24.0.0 || >=26.0.0`) do not support Node 20.
 
-## 2. Package yang dipublish
+## 2. Published packages
 
-| Package | Node.js minimum | Catatan |
+| Package | Minimum Node.js | Notes |
 | --- | --- | --- |
-| `@framework-shield/core` | `>=14.18.0` | Target syntax `node14.18`, tanpa Node API yang lebih baru. |
-| `@framework-shield/cli` | `>=14.18.0` | Project legacy bisa menjalankan CLI langsung dengan Node 14. |
-| `@framework-shield/vite` | `^20.19.0 \|\| >=22.12.0` | Berjalan di proses build pengguna. |
-| `@framework-shield/nuxt` | `^20.19.0 \|\| >=22.12.0` | Berjalan di proses build pengguna. |
+| `@framework-shield/core` | `>=14.18.0` | Syntax target `node14.18`, no newer Node APIs. |
+| `@framework-shield/cli` | `>=14.18.0` | Legacy projects can run the CLI directly on Node 14. |
+| `@framework-shield/vite` | `^20.19.0 \|\| >=22.12.0` | Runs inside the user's build process. |
+| `@framework-shield/nuxt` | `^20.19.0 \|\| >=22.12.0` | Runs inside the user's build process. |
 
-Aturan untuk Core dan CLI:
+Rules for Core and CLI:
 
-- Setiap runtime dependency harus memiliki `engines.node` yang mencakup `14.18.0`.
-- Node API yang tidak tersedia di Node 14.18 (mis. `fetch`, `structuredClone`,
-  `Array.prototype.at`, `Object.hasOwn`, `String.prototype.replaceAll`) dilarang.
-- Klaim kompatibel hanya sah setelah `dist/` lulus smoke test di Node 14.
+- Every runtime dependency must declare an `engines.node` range that includes `14.18.0`.
+- Node APIs unavailable in Node 14.18 (e.g. `fetch`, `structuredClone`,
+  `Array.prototype.at`, `Object.hasOwn`, `String.prototype.replaceAll`) are forbidden.
+- A compatibility claim is only valid once `dist/` passes a smoke test on Node 14.
 
-Aturan untuk adapter:
+Module format: all packages are **ESM-only**, and `exports` uses the `default`
+condition (not `import`).
 
-- Adapter memeriksa versi Node.js, bundler, dan framework saat start.
-- Kombinasi yang tidak didukung menghasilkan pesan error yang jelas dan
-  mengarahkan pengguna ke CLI.
+| Consumer | `import` / `import()` | `require()` |
+| --- | --- | --- |
+| Node 14.18 – 20.18 | ✅ | ❌ `ERR_REQUIRE_ESM`, use `await import()` |
+| Node ^20.19 / >=22.12 | ✅ | ✅ (require(esm) enabled without a flag) |
 
-## 3. Project target (yang diaudit)
+The `default` condition is used because `require()` does not match the `import`
+condition. With `default`, CommonJS consumers on Node ^20.19 / >=22.12 can still
+use the adapters (e.g. a CommonJS `vite.config.js`).
 
-Artefak production dianggap file statis. Node.js yang dipakai project untuk build
-tidak berpengaruh pada CLI.
+Rules for adapters:
 
-Framework Shield **tidak pernah** mengubah `build.target`, syntax level output,
-atau runtime requirement project pengguna secara diam-diam. File yang tidak dapat
-dioptimasi tanpa menaikkan syntax level akan dilewati dan dilaporkan.
+- Adapters check the Node.js, bundler, and framework versions at startup.
+- Unsupported combinations produce a clear error message that points the user
+  to the CLI.
 
-### Referensi `engines.node` dari npm registry
+## 3. Target projects (being audited)
 
-Data deklaratif dari maintainer, **bukan** hasil pengujian kita.
+Production artifacts are treated as static files. The Node.js version a project
+uses to build has no effect on the CLI.
 
-| Versi | `engines.node` |
+Framework Shield **never** silently changes the user's `build.target`, output
+syntax level, or runtime requirements. Files that cannot be optimized without
+raising the syntax level are skipped and reported.
+
+### `engines.node` reference from the npm registry
+
+Declared by the maintainers, **not** the result of our own testing.
+
+| Version | `engines.node` |
 | --- | --- |
 | Vite 2.x | `>=12.2.0` |
 | Vite 3.x – 4.x | `^14.18.0 \|\| >=16.0.0` |
 | Vite 5.x | `^18.0.0 \|\| >=20.0.0` |
 | Vite 6.x | `^18.0.0 \|\| ^20.0.0 \|\| >=22.0.0` |
 | Vite 7.x | `^20.19.0 \|\| >=22.12.0` |
+| Vite 8.x | `^20.19.0 \|\| >=22.12.0` |
 | Nuxt 3.0.x | `^14.16.0 \|\| ^16.10.0 \|\| ^17.0.0 \|\| ^18.0.0 \|\| ^19.0.0` |
 | Nuxt 3.8 – 3.14 | `^14.18.0 \|\| >=16.10.0` |
-| Nuxt 3.15 – 3.17 | `^18.x \|\| ^20.9.0 \|\| >=22.0.0` (bervariasi per minor) |
+| Nuxt 3.15 – 3.17 | `^18.x \|\| ^20.9.0 \|\| >=22.0.0` (varies per minor) |
 | Nuxt 3.18+ / 4.0 | `^20.19.0 \|\| >=22.12.0` |
 | Nuxt 4.7.x | `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0` |
 
-## Kombinasi yang sudah diuji
+## Compatibility targets
 
-Belum ada. Tabel ini diisi setelah matriks CI tersedia (Phase 8).
+Peer ranges in `package.json` are **targets**, not support claims.
+
+| Status | Meaning |
+| --- | --- |
+| 🎯 Target | Within the peer range, has not passed integration tests. Must not be claimed as supported. |
+| ✅ Tested | Passes integration tests in CI. Exact versions are recorded in the tested combinations table below. |
+| ❌ Out of scope | Not supported by the adapter. Use the CLI where relevant. |
+
+Release rule: before publishing (Phase 10), peer ranges are narrowed to the
+majors that have reached ✅.
+
+**Vue:** Vue 3 only. Vue 2 is out of scope.
+
+### Vite adapter (`@framework-shield/vite`)
+
+| Vite | Node.js | Status |
+| --- | --- | --- |
+| 5.x | `^20.19.0 \|\| >=22.12.0` | 🎯 |
+| 6.x | `^20.19.0 \|\| >=22.12.0` | 🎯 |
+| 7.x | `^20.19.0 \|\| >=22.12.0` | 🎯 |
+| 8.x | `^20.19.0 \|\| >=22.12.0` | 🎯 |
+| ≤ 4.x | – | ❌ use the CLI |
+
+Vite 5 and 6 themselves run on Node 18, but the adapter requires
+Node `^20.19.0 || >=22.12.0`. Vite 5/6 projects on Node 18 use the CLI.
+
+### Nuxt adapter (`@framework-shield/nuxt`)
+
+| Nuxt | Node.js | Status |
+| --- | --- | --- |
+| 3.x | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines` | 🎯 |
+| 4.x | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines` (4.7.x: `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`) | 🎯 |
+
+The Nuxt adapter is version-aware: the Nuxt version is detected at runtime and
+the matching code path is selected (Phase 6).
+
+### CLI (`@framework-shield/cli`)
+
+| Aspect | Scope | Status |
+| --- | --- | --- |
+| Node.js running the CLI | `>=14.18.0` | 🎯 |
+| Audited artifacts | Vue 3 builds from Vite 2–8, Nuxt 3–4, and Vue 3 standalone | 🎯 |
+
+## Tested combinations
+
+None yet. This table is filled in once integration tests exist (Phases 5, 6, 7, and 8).
 
 | Framework Shield | Package | Node.js | Framework / bundler | Status |
 | --- | --- | --- | --- | --- |

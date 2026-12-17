@@ -1,9 +1,36 @@
 {
   "name": "@framework-shield/vite",
   "version": "0.1.0",
+  "description": "Vite plugin for Framework Shield.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizuki4658/framework-shield.git",
+    "directory": "packages/vite"
+  },
+  "homepage": "https://github.com/rizuki4658/framework-shield/tree/main/packages/vite#readme",
+  "bugs": {
+    "url": "https://github.com/rizuki4658/framework-shield/issues"
+  },
   "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "vitest run",
@@ -13,6 +40,9 @@
     "@framework-shield/core": "workspace:*"
   },
   "peerDependencies": {
-    "vite": ">=5"
+    "vite": "^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "~20.19.43"
   }
 }

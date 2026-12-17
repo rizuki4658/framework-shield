@@ -1,14 +1,7 @@
 {
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
-  }
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Root config for editor tooling only. Packages are compiled with their own
+  // tsconfig.json; `files: []` prevents an accidental repo-wide `tsc` run.
+  "extends": "./tsconfig.base.json",
+  "files": []
 }

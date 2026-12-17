@@ -1,0 +1,149 @@
+# Framework Shield
+
+A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
+
+> **Status: early development (Phase 1 — Foundation).**
+> No features are usable yet. Packages are not published to npm.
+> The API examples below are **design targets**, not available APIs.
+
+## Goals
+
+Framework Shield is built around four pillars:
+
+| Pillar | Scope |
+| --- | --- |
+| **Performance Optimization** | JS minification, CSS optimization, tree shaking, bundle, chunk, dependency, and asset analysis, plus performance budgets. |
+| **Production Hardening** | Detecting development-only artifacts, enabled devtools, exposed source maps, and sensitive information in bundles. |
+| **Privacy & Fingerprint Control** | Analyzing framework fingerprints (runtime signatures, global identifiers, DOM patterns, metadata) and recommending safe mitigations. |
+| **Build Quality Assurance** | Build analysis, dependency auditing, regression testing, build comparison, and deployment readiness checks. |
+
+What Framework Shield is **not**:
+
+- A way to make a framework undetectable. The goal is to reduce unnecessary fingerprints, not to hide the framework completely.
+- A tool that blindly strips runtime signatures. An application must never break just to evade framework detectors.
+- A replacement for security practices. Minification is not security.
+- Something that silently changes your `build.target` or runtime requirements.
+
+## Packages
+
+| Package | Purpose | Node.js |
+| --- | --- | --- |
+| [`@framework-shield/core`](packages/core) | Analysis, optimization, and reporting engine. Independent of Vue, Vite, and Nuxt. | `>=14.18.0` |
+| [`@framework-shield/cli`](packages/cli) | Audits and optimizes build output directories, including from legacy projects. | `>=14.18.0` |
+| [`@framework-shield/vite`](packages/vite) | Vite plugin. | `^20.19.0 \|\| >=22.12.0` |
+| [`@framework-shield/nuxt`](packages/nuxt) | Nuxt module. | `^20.19.0 \|\| >=22.12.0` |
+
+All packages are published as ESM-only.
+
+## Compatibility
+
+Compatibility targets (not yet verified by integration tests):
+
+- **Vue:** Vue 3.
+- **Vite adapter:** Vite 5, 6, 7, and 8.
+- **Nuxt adapter:** Nuxt 3 and 4.
+- **Legacy projects** (Node.js 14, Vite 2–4, Nuxt ≤ 3.14): via the CLI. The CLI audits build artifacts, so projects do not need to upgrade Node.js first.
+
+See [docs/compatibility.md](docs/compatibility.md) for details, including per-version test status.
+
+## Target API
+
+> Not available yet. Feasibility will be validated during development.
+
+Vite:
+
+```ts
+import { defineConfig } from 'vite'
+import { frameworkShield } from '@framework-shield/vite'
+
+export default defineConfig({
+  plugins: [
+    frameworkShield({
+      production: true,
+      minify: true,
+      sourcemap: false,
+      audit: true,
+    }),
+  ],
+})
+```
+
+Nuxt:
+
+```ts
+export default defineNuxtConfig({
+  modules: ['@framework-shield/nuxt'],
+
+  frameworkShield: {
+    production: true,
+    minify: true,
+    sourcemap: false,
+    audit: true,
+  },
+})
+```
+
+CLI:
+
+```bash
+npx framework-shield audit ./dist
+npx framework-shield optimize ./dist
+npx framework-shield report ./dist
+```
+
+## Development
+
+### Prerequisites
+
+- Node.js `^22.22.3 || >=24.15.0` (see `.nvmrc`)
+- pnpm `>=10.30.0`
+
+### Setup
+
+```bash
+git clone https://github.com/rizuki4658/framework-shield.git
+cd framework-shield
+nvm use
+pnpm install
+```
+
+### Scripts
+
+| Command | Description |
+| --- | --- |
+| `pnpm build` | Build all packages. |
+| `pnpm typecheck` | Typecheck all packages. |
+| `pnpm test` | Run tests (test infrastructure not set up yet). |
+
+### Repository structure
+
+```
+framework-shield/
+├── packages/
+│   ├── core/          # @framework-shield/core
+│   ├── cli/           # @framework-shield/cli
+│   ├── vite/          # @framework-shield/vite
+│   └── nuxt/          # @framework-shield/nuxt
+├── playground/        # Vue, Vite, and Nuxt example projects (not set up yet)
+├── tests/             # Unit, integration, and fingerprint tests (not set up yet)
+└── docs/              # Technical documentation
+```
+
+## Roadmap
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Foundation: monorepo, TypeScript, package config, lint, test, build | 🚧 In progress |
+| 2 | Core Engine | ⏳ |
+| 3 | Fingerprint Detection | ⏳ |
+| 4 | Optimization Engine | ⏳ |
+| 5 | Vite Adapter | ⏳ |
+| 6 | Nuxt Adapter | ⏳ |
+| 7 | Standalone CLI | ⏳ |
+| 8 | Quality Assurance | ⏳ |
+| 9 | Reporting | ⏳ |
+| 10 | Release | ⏳ |
+
+## License
+
+MIT

@@ -4,6 +4,14 @@
   "private": true,
   "description": "Production build optimization and fingerprint auditing toolkit.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rizuki4658/framework-shield.git"
+  },
+  "homepage": "https://github.com/rizuki4658/framework-shield#readme",
+  "bugs": {
+    "url": "https://github.com/rizuki4658/framework-shield/issues"
+  },
   "packageManager": "pnpm@10.30.0",
   "engines": {
     "node": "^22.22.3 || >=24.15.0",
@@ -18,7 +26,7 @@
   },
   "devDependencies": {
     "turbo": "^2.0.0",
-    "typescript": "^5.0.0",
+    "typescript": "^5.9.3",
     "vitest": "^3.0.0"
   }
 }
