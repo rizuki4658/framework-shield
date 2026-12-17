@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // Tests run on the development runtime (Node.js 22), not on the published
+  // packages' minimum runtime.
+  "extends": "../tsconfig.node20.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["unit", "integration", "fingerprint", "vitest.config.ts"]
+}

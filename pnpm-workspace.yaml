@@ -1,3 +1,13 @@
 packages:
   - 'packages/*'
   - 'playground/*'
+  - 'tests'
+
+# Dependencies allowed to run install scripts. Every entry must be reviewed.
+allowBuilds:
+  # Nuxt/Nitro toolchain. The postinstall script verifies the platform binary.
+  esbuild: true
+
+# Fail the install when a dependency has an install script that is not listed
+# in allowBuilds, instead of only printing a warning.
+strictDepBuilds: true

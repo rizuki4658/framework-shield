@@ -1,0 +1,19 @@
+{
+  "name": "@framework-shield/tests",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Unit, integration, fingerprint, and runtime smoke tests for Framework Shield.",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint .",
+    "smoke": "node smoke/runtime.mjs"
+  },
+  "devDependencies": {
+    "@framework-shield/cli": "workspace:*",
+    "@framework-shield/core": "workspace:*",
+    "@types/node": "~22.20.8",
+    "vitest": "^5.1.2"
+  }
+}

@@ -2,6 +2,7 @@
 import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import nodePlugin from 'eslint-plugin-n'
+import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig(
@@ -35,9 +36,25 @@ export default defineConfig(
     },
   },
 
+  // The runtime smoke test executes on every Node.js version that core/cli
+  // support, so it must itself stay compatible with the oldest one.
+  {
+    files: ['tests/smoke/**/*.mjs'],
+    plugins: { n: nodePlugin },
+    settings: { n: { version: '>=14.18.0' } },
+    rules: {
+      'n/no-unsupported-features/node-builtins': 'error',
+      'n/no-unsupported-features/es-builtins': 'error',
+      'n/no-unsupported-features/es-syntax': 'error',
+    },
+  },
+
   // Plain JavaScript files (e.g. this config) are not part of any tsconfig.
   {
     files: ['**/*.{js,mjs,cjs}'],
     extends: [tseslint.configs.disableTypeChecked],
+    languageOptions: {
+      globals: globals.node,
+    },
   },
 )

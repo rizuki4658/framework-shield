@@ -109,11 +109,24 @@ pnpm install
 
 ### Scripts
 
-| Command          | Description                                     |
-| ---------------- | ----------------------------------------------- |
-| `pnpm build`     | Build all packages.                             |
-| `pnpm typecheck` | Typecheck all packages.                         |
-| `pnpm test`      | Run tests (test infrastructure not set up yet). |
+| Command             | Description                                                  |
+| ------------------- | ------------------------------------------------------------ |
+| `pnpm build`        | Build all packages.                                          |
+| `pnpm typecheck`    | Typecheck all packages and tests.                            |
+| `pnpm lint`         | Lint all packages and tests.                                 |
+| `pnpm test`         | Build the packages, then run the unit and integration tests. |
+| `pnpm format`       | Format all files with Prettier.                              |
+| `pnpm format:check` | Check formatting without writing changes.                    |
+
+### Runtime smoke test
+
+`@framework-shield/core` and `@framework-shield/cli` must run on Node.js 14.18+. Vitest and pnpm
+do not run on Node.js 14, so this check is a plain script that runs the built packages directly:
+
+```bash
+pnpm build
+nvm exec 14 node tests/smoke/runtime.mjs
+```
 
 ### Repository structure
 
@@ -125,7 +138,7 @@ framework-shield/
 │   ├── vite/          # @framework-shield/vite
 │   └── nuxt/          # @framework-shield/nuxt
 ├── playground/        # Vue, Vite, and Nuxt example projects (not set up yet)
-├── tests/             # Unit, integration, and fingerprint tests (not set up yet)
+├── tests/             # Unit, integration, fingerprint, and smoke tests
 └── docs/              # Technical documentation
 ```
 
