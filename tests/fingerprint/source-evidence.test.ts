@@ -8,6 +8,9 @@ const enabled = process.env['npm_lifecycle_event'] === 'evidence:verify'
 
 const evidence: SourceEvidence[] = [
   ...[...CATALOG, ...NOT_OBSERVED].flatMap((entry) => entry.source),
+  ...CATALOG.flatMap((entry) =>
+    entry.classification.category === 'unclassified' ? [] : entry.classification.source,
+  ),
   ...SOURCE_MAP_DEFAULTS,
 ]
 const files = new Map<string, Promise<string[]>>()

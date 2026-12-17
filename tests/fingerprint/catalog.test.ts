@@ -7,12 +7,21 @@ import {
   createFingerprintAnalyzer,
   resolveConfig,
 } from '@framework-shield/core'
-import type { BuildContext, Evidence } from '@framework-shield/core'
+import type { BuildContext, Evidence, Finding } from '@framework-shield/core'
 import { beforeAll, describe, expect, it } from 'vitest'
 // The catalog is internal until its public API is designed (Phase 3 STEP 6).
-import { CATALOG, NOT_OBSERVED } from '../../packages/core/src/fingerprint/catalog/index.js'
+import {
+  CATALOG,
+  catalogRuleId,
+  NOT_OBSERVED,
+  summarizeFrameworks,
+  toFingerprintSignature,
+  toRuleMetadata,
+} from '../../packages/core/src/fingerprint/catalog/index.js'
 import type {
   CatalogArtifactKinds,
+  CatalogEntry,
+  SourceEvidence,
   FixtureLocation,
   FixtureName,
 } from '../../packages/core/src/fingerprint/catalog/index.js'
@@ -78,6 +87,24 @@ async function scan(
   return result
 }
 
+function classificationSources(entry: CatalogEntry): readonly SourceEvidence[] {
+  return entry.classification.category === 'unclassified' ? [] : entry.classification.source
+}
+
+async function findingsOf(fixture: FixtureName): Promise<Finding[]> {
+  const findings: Finding[] = []
+  for (const location of LOCATIONS[fixture]) {
+    const output = await createFingerprintAnalyzer({
+      id: 'catalog-test',
+      required: true,
+      rules: CATALOG.map(toRuleMetadata),
+      signatures: CATALOG.map(toFingerprintSignature),
+    }).analyze({ build: buildOf(fixture, location), config: resolveConfig() })
+    findings.push(...output.findings)
+  }
+  return findings
+}
+
 describe('catalog structure', () => {
   it('has unique kebab-case ids and unique patterns', () => {
     const ids = CATALOG.map((entry) => entry.id)
@@ -105,15 +132,15 @@ describe('catalog structure', () => {
     },
   )
 
-  // Provisional rule until STEP 5 defines formal criteria: a namespace alone is
-  // never enough, and a plausible other origin rules out high confidence.
+  // A namespace alone is never enough: a plausible other origin rules out high
+  // confidence, and a generic literal is low.
   it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
     '%s justifies its confidence',
     (_id, entry) => {
       const { status, uniqueness, attribution, productionContext, otherOrigins } =
         entry.confidenceAssessment
 
-      expect(status).toBe('provisional')
+      expect(status).toBe('assessed')
       for (const factor of [uniqueness, attribution, productionContext, otherOrigins]) {
         expect(factor.length).toBeGreaterThan(10)
       }
@@ -134,6 +161,7 @@ describe('catalog structure', () => {
       ),
     )
     const refs = [...CATALOG, ...NOT_OBSERVED].flatMap((entry) => entry.source)
+    refs.push(...CATALOG.flatMap(classificationSources))
 
     expect(vue.size).toBe(1)
     expect(nuxt.size).toBe(1)
@@ -221,29 +249,12 @@ describe('build evidence', () => {
 })
 
 describe('fingerprint engine', () => {
-  // A provisional rule for this test only: rules, severities, and
-  // runtimeRequired are decided in Phase 3 STEP 5.
+  // One rule per signature, as the default catalog will register them.
   const analyzer = createFingerprintAnalyzer({
     id: 'catalog-test',
     required: true,
-    rules: [
-      {
-        id: 'fingerprint/catalog-test',
-        pillar: 'fingerprint',
-        title: 'Catalog test',
-        description: 'Provisional rule for testing the catalog.',
-        defaultSeverity: 'informational',
-      },
-    ],
-    signatures: CATALOG.map((entry) => ({
-      id: entry.id,
-      ruleId: 'fingerprint/catalog-test' as const,
-      description: entry.description,
-      artifactKinds: entry.artifactKinds,
-      pattern: entry.pattern,
-      confidence: entry.confidence,
-      runtimeRequired: true as const,
-    })),
+    rules: CATALOG.map(toRuleMetadata),
+    signatures: CATALOG.map(toFingerprintSignature),
   })
 
   function measurement(evidence: readonly Evidence[] | undefined, metric: string): number {
@@ -262,7 +273,7 @@ describe('fingerprint engine', () => {
           config: resolveConfig(),
         })
         for (const finding of findings) {
-          const id = /^Signature "([^"]+)"/.exec(finding.message)?.[1] ?? finding.message
+          const id = finding.ruleId.slice('fingerprint/'.length)
           const [files, occurrences] = actual[id] ?? [0, 0]
           actual[id] = [
             files + measurement(finding.evidence, 'files'),
@@ -286,4 +297,142 @@ describe('fingerprint engine', () => {
       expect(actual).toEqual(expected)
     },
   )
+})
+
+describe('classification', () => {
+  it('uses only the categories the evidence supports', () => {
+    const categories = Object.fromEntries(
+      CATALOG.map((entry) => [entry.id, entry.classification.category]),
+    )
+
+    // Removal without breaking functionality needs a functional (browser)
+    // test, which Phase 3 does not have, so nothing is build-removable yet.
+    expect(Object.values(categories)).not.toContain('build-removable')
+    // Decided in review: configurable or build-approach evidence is not
+    // functional proof.
+    expect(categories['nuxt-root-element']).toBe('unclassified')
+    expect(categories['nuxt-teleport-element']).toBe('unclassified')
+    expect(categories['vue-compiler-error-reference']).toBe('unclassified')
+  })
+
+  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+    '%s explains its category',
+    (_id, entry) => {
+      expect(entry.classification.rationale.length).toBeGreaterThan(20)
+      if (entry.classification.category !== 'unclassified') {
+        expect(entry.classification.source.length).toBeGreaterThan(0)
+      }
+    },
+  )
+
+  it.each(
+    CATALOG.flatMap((entry) =>
+      entry.classification.category !== 'unclassified' && entry.classification.build !== undefined
+        ? FIXTURES.map((fixture) => [entry.id, fixture, entry.classification] as const)
+        : [],
+    ),
+  )('supporting build evidence of %s matches %s', async (_id, fixture, classification) => {
+    const build = 'build' in classification ? classification.build : undefined
+    if (build === undefined) {
+      throw new Error('no supporting build evidence')
+    }
+    const expected = Object.fromEntries(
+      build.observed
+        .filter((observation) => observation.fixture === fixture)
+        .map((observation) => [
+          `${observation.location}:${observation.file}`,
+          observation.occurrences,
+        ]),
+    )
+
+    expect(await scan(fixture, build.artifactKinds, build.pattern)).toEqual(expected)
+  })
+})
+
+describe('severity', () => {
+  it.each(CATALOG.map((entry) => [entry.id, entry] as const))(
+    '%s is informational with a rationale',
+    (_id, entry) => {
+      // Detecting a framework is not a vulnerability. A higher severity needs
+      // its own evidence, and none exists yet.
+      expect(entry.severity.level).toBe('informational')
+      expect(entry.severity.rationale.length).toBeGreaterThan(20)
+    },
+  )
+})
+
+describe('rules', () => {
+  it('registers one rule per signature', () => {
+    const rules = CATALOG.map(toRuleMetadata)
+
+    expect(new Set(rules.map((rule) => rule.id)).size).toBe(CATALOG.length)
+    expect(rules.map((rule) => rule.id)).toEqual(CATALOG.map((entry) => `fingerprint/${entry.id}`))
+  })
+
+  it.each(FIXTURES.map((fixture) => [fixture] as const))(
+    'adds a do-not-remove remediation only to runtime-required findings in %s',
+    async (fixture) => {
+      for (const finding of await findingsOf(fixture)) {
+        const entry = CATALOG.find((candidate) => catalogRuleId(candidate) === finding.ruleId)
+        expect(entry, finding.ruleId).toBeDefined()
+        if (entry?.classification.category === 'runtime-required') {
+          expect(finding.remediation?.safety).toBe('unsafe')
+        } else {
+          expect(finding.remediation).toBeUndefined()
+        }
+        expect(finding.severity).toBe('informational')
+      }
+    },
+  )
+})
+
+describe('framework summary', () => {
+  it.each<[FixtureName, string[]]>([
+    ['vue-standalone', ['vue']],
+    ['vite-spa', ['vue']],
+    ['nuxt-ssr', ['nuxt', 'vue']],
+    ['nuxt-generate', ['nuxt', 'vue']],
+  ])('detects the frameworks of %s without guessing a version', async (fixture, frameworks) => {
+    const summary = summarizeFrameworks(await findingsOf(fixture), CATALOG)
+
+    expect(summary.map((item) => item.framework)).toEqual(frameworks)
+    for (const item of summary) {
+      expect(item.version.status).toBe('not-identified')
+      expect(item.signatures.length).toBeGreaterThan(0)
+    }
+  })
+
+  function finding(id: string): Finding {
+    return {
+      ruleId: `fingerprint/${id}`,
+      pillar: 'fingerprint',
+      severity: 'informational',
+      confidence: 'high',
+      message: 'x',
+    }
+  }
+
+  it('uses the highest confidence among matched signatures, without adding them up', () => {
+    const summary = summarizeFrameworks(
+      [finding('vue-global-flag'), finding('vue-reactive-flag'), finding('vue-global-flag')],
+      CATALOG,
+    )
+
+    expect(summary).toEqual([
+      {
+        framework: 'vue',
+        confidence: 'medium',
+        signatures: ['vue-global-flag', 'vue-reactive-flag'],
+        version: {
+          status: 'not-identified',
+          reason: 'No catalogued signature identifies a framework version.',
+        },
+      },
+    ])
+  })
+
+  it('ignores findings of other rules and reports nothing without matches', () => {
+    expect(summarizeFrameworks([], CATALOG)).toEqual([])
+    expect(summarizeFrameworks([finding('unknown')], CATALOG)).toEqual([])
+  })
 })

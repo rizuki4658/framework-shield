@@ -1,4 +1,4 @@
-import type { Confidence } from '../../types/classification.js'
+import type { Confidence, SeverityFor } from '../../types/classification.js'
 
 /** Committed production fixtures in `tests/fingerprint/fixtures`; see docs/fixtures.md. */
 export type FixtureName = 'vue-standalone' | 'vite-spa' | 'nuxt-ssr' | 'nuxt-generate'
@@ -43,12 +43,23 @@ export interface FixtureAbsence {
 }
 
 /**
- * Why an entry has its confidence. A namespaced identifier is one indicator,
- * never proof on its own. The formal criteria are defined in Phase 3 STEP 5;
- * until then every assessment is provisional.
+ * Why an entry has its confidence: how strongly the evidence attributes the
+ * signature to the framework.
+ *
+ * - `high`: source and production build evidence exist, the origin is
+ *   specific to the framework, and the observations are consistent with the
+ *   inspected source.
+ * - `medium`: the evidence supports the attribution, but the literal is not
+ *   fully unique, may also come from application or dependency code, or the
+ *   link between source and build is limited.
+ * - `low`: the attribution is weak, the literal is generic, or the evidence
+ *   does not establish its origin and context.
+ *
+ * A namespace or naming pattern alone never makes an entry `high`, and
+ * confidence never states that a signature is safe to remove.
  */
 export interface ConfidenceAssessment {
-  readonly status: 'provisional'
+  readonly status: 'assessed'
   /** How distinctive the literal is. */
   readonly uniqueness: string
   /** How directly the source evidence ties it to the framework. */
@@ -57,6 +68,54 @@ export interface ConfidenceAssessment {
   readonly productionContext: string
   /** Application code, dependencies, or tools that may also contain it. */
   readonly otherOrigins: string
+}
+
+/**
+ * The technical role of a signature:
+ *
+ * - `runtime-required`: needed by runtime or hydration behavior in the tested
+ *   configuration.
+ * - `build-removable`: removable through supported configuration or build
+ *   process without breaking functionality. Requires functional evidence,
+ *   which Phase 3 cannot produce, so no entry uses it yet.
+ * - `development-residual`: a development artifact that is proven to remain
+ *   in a production build.
+ * - `unclassified`: catalogued with enough evidence to be a fingerprint, but
+ *   not enough to establish one of the categories above. Not an error.
+ */
+export type SignatureCategory =
+  'runtime-required' | 'build-removable' | 'development-residual' | 'unclassified'
+
+/** Build evidence for a classification claim: a related literal in the fixtures. */
+export interface SupportingObservation {
+  readonly pattern: string
+  readonly artifactKinds: CatalogArtifactKinds
+  readonly observed: readonly FixtureObservation[]
+}
+
+export type Classification =
+  | {
+      readonly category: 'unclassified'
+      /** Why no category can be established yet. */
+      readonly rationale: string
+    }
+  | {
+      readonly category: Exclude<SignatureCategory, 'unclassified'>
+      readonly rationale: string
+      /** The code that makes the category true. At least one entry. */
+      readonly source: readonly [SourceEvidence, ...SourceEvidence[]]
+      /** Fixture observations that support the claim, verified by tests. */
+      readonly build?: SupportingObservation
+    }
+
+/**
+ * Severity is independent of category and confidence. Framework fingerprints
+ * default to `informational`; a higher severity needs a concrete security or
+ * operational impact with its own evidence.
+ */
+export interface SeverityAssessment {
+  readonly level: SeverityFor<'fingerprint'>
+  readonly rationale: string
 }
 
 /** A configuration option that changes or removes the signature. */
@@ -74,12 +133,13 @@ export type CatalogArtifactKinds = readonly ['script'] | readonly ['html']
  * A literal signature with its evidence. Every fixture is listed either in
  * `observed` or in `notObserved`, and tests verify both against the fixtures.
  *
- * Rule, severity, category, and `runtimeRequired` are not decided here; see
- * Phase 3 STEP 5.
+ * Category, confidence, and severity are independent assessments.
  */
 export interface CatalogEntry {
-  /** Stable kebab-case id. */
+  /** Stable kebab-case id. The rule id is `fingerprint/<id>`, one rule per signature. */
   readonly id: string
+  /** Short rule title. */
+  readonly title: string
   readonly framework: 'vue' | 'nuxt'
   /** The package and module the signature comes from, e.g. `@vue/runtime-core`. */
   readonly origin: string
@@ -93,6 +153,8 @@ export interface CatalogEntry {
   /** How certain a match identifies the framework; see `confidenceAssessment`. */
   readonly confidence: Confidence
   readonly confidenceAssessment: ConfidenceAssessment
+  readonly classification: Classification
+  readonly severity: SeverityAssessment
   /** What a match reveals. */
   readonly description: string
   readonly source: readonly SourceEvidence[]

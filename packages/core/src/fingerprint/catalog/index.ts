@@ -9,6 +9,7 @@ import { VUE_NOT_OBSERVED, VUE_SIGNATURES } from './vue.js'
 export type {
   CatalogArtifactKinds,
   CatalogEntry,
+  Classification,
   ConfidenceAssessment,
   ConfigurableValue,
   FixtureAbsence,
@@ -16,7 +17,10 @@ export type {
   FixtureName,
   FixtureObservation,
   NotObservedEntry,
+  SeverityAssessment,
+  SignatureCategory,
   SourceEvidence,
+  SupportingObservation,
 } from './evidence.js'
 
 export const SCRIPT_SIGNATURES: readonly CatalogEntry[] = [...VUE_SIGNATURES, ...NUXT_SIGNATURES]
@@ -26,3 +30,7 @@ export { HTML_SIGNATURES }
 export const CATALOG: readonly CatalogEntry[] = [...SCRIPT_SIGNATURES, ...HTML_SIGNATURES]
 
 export const NOT_OBSERVED: readonly NotObservedEntry[] = [...VUE_NOT_OBSERVED, ...HTML_NOT_OBSERVED]
+
+export { catalogRuleId, toFingerprintSignature, toRuleMetadata } from './rules.js'
+export { summarizeFrameworks } from './summary.js'
+export type { FrameworkSummary, FrameworkVersion } from './summary.js'

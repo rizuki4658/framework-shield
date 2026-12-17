@@ -152,7 +152,7 @@ framework-shield/
 | 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done        |
 | 2     | Core Engine                                                         | ✅ Done        |
 | 3     | Fingerprint Detection                                               | 🚧 In progress |
-| 4     | Optimization Engine                                                 | ⏳             |
+| 4     | Optimization Engine, development artifact and source map auditing   | ⏳             |
 | 5     | Vite Adapter                                                        | ⏳             |
 | 6     | Nuxt Adapter                                                        | ⏳             |
 | 7     | Standalone CLI                                                      | ⏳             |
@@ -182,8 +182,8 @@ Every signature needs source evidence and build evidence from a committed produc
 | 1    | Playgrounds and production fixtures ([docs](docs/fixtures.md))              | ✅ Done   |
 | 2    | Bundle and global identifier signatures ([docs](docs/signatures.md))        | ✅ Done   |
 | 3    | Static HTML analysis ([docs](docs/signatures.md))                           | ✅ Done   |
-| 4    | Source map integration: baseline and contract ([docs](docs/source-maps.md)) | 🚧 Review |
-| 5    | Classification and risk assessment                                          | ⏳        |
+| 4    | Source map integration: baseline and contract ([docs](docs/source-maps.md)) | ✅ Done   |
+| 5    | Classification and risk assessment ([docs](docs/signatures.md))             | 🚧 Review |
 | 6    | Default catalog and public API                                              | ⏳        |
 
 ## License

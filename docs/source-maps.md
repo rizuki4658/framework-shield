@@ -35,7 +35,8 @@ fixture built with source maps enabled first.
 
 ## Integration contract (planned)
 
-The analyzer is planned in Production Hardening. The following describes what Fingerprint needs
+The analyzer is planned in Production Hardening, as part of Phase 4 together with development
+artifact auditing. The following describes what Fingerprint needs
 from it; it is a design note, not an implemented API, and changes when the analyzer is designed.
 
 The Hardening analyzer would report, per source map in the build output:
@@ -65,6 +66,6 @@ Rules for the integration:
 
 | Item                                                                                        | Owner                         |
 | ------------------------------------------------------------------------------------------- | ----------------------------- |
-| Source map analyzer and `sourceMaps` policy enforcement                                     | Production Hardening          |
-| Fixtures with source maps enabled (for example Vite `build.sourcemap: true` and `'hidden'`) | Production Hardening          |
+| Source map analyzer and `sourceMaps` policy enforcement                                     | Production Hardening, Phase 4 |
+| Fixtures with source maps enabled (for example Vite `build.sourcemap: true` and `'hidden'`) | Production Hardening, Phase 4 |
 | Fingerprint signatures from `sources` paths                                                 | Fingerprint, after both above |

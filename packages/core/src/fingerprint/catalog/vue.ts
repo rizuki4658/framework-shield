@@ -1,4 +1,5 @@
 import type { CatalogEntry, NotObservedEntry, SourceEvidence } from './evidence.js'
+import { IDENTIFIES_FRAMEWORK_ONLY } from './shared.js'
 
 const VUE = { repository: 'vuejs/core', ref: 'v3.5.47' } as const
 
@@ -32,13 +33,14 @@ const SSR_FLAG: SourceEvidence = {
 export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   {
     id: 'vue-app-container-property',
+    title: 'Vue app container property',
     framework: 'vue',
     origin: '@vue/runtime-core (createApp)',
     artifactKinds: ['script'],
     pattern: '__vue_app__',
     confidence: 'medium',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Vue-specific property name.',
       attribution: 'Assigned by app.mount() in @vue/runtime-core (apiCreateApp.ts:403).',
       productionContext:
@@ -46,6 +48,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue. Application code may also read it.',
     },
+    classification: {
+      category: 'unclassified',
+      rationale:
+        'Set unconditionally by app.mount() and deleted by app.unmount(). No production code path that depends on it was identified, and no supported option removes it. Removal is not functionally tested, which needs a browser.',
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description:
       'Vue stores the application instance on its mount container as the __vue_app__ property.',
     source: [
@@ -77,13 +85,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-app-container-attribute',
+    title: 'Vue app container attribute',
     framework: 'vue',
     origin: '@vue/runtime-dom (createApp)',
     artifactKinds: ['script'],
     pattern: 'data-v-app',
     confidence: 'medium',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness:
         'Vue-specific attribute name. The scoped style ids in the fixtures (e.g. data-v-30560679) are hexadecimal, so none of them contains data-v-app.',
       attribution: 'Set by app.mount() in @vue/runtime-dom (index.ts:146).',
@@ -92,6 +101,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue. Application code or CSS-in-JS may also select [data-v-app].',
     },
+    classification: {
+      category: 'unclassified',
+      rationale:
+        'Set unconditionally by app.mount(). No production code path in Vue that reads it was identified, application CSS may select it, and no supported option removes it. Removal is not functionally tested, which needs a browser.',
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description: 'Vue marks the mount container with an empty data-v-app attribute.',
     source: [
       {
@@ -111,13 +126,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-global-flag',
+    title: 'Vue global flag',
     framework: 'vue',
     origin: '@vue/runtime-core (createRenderer)',
     artifactKinds: ['script'],
     pattern: '__VUE__',
     confidence: 'medium',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Short global name; namespaced, but the kind of flag detection code checks.',
       attribution: 'Set by baseCreateRenderer() in @vue/runtime-core (renderer.ts:363).',
       productionContext:
@@ -125,6 +141,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Plausible, not observed: code that detects frameworks, such as multi-framework monitoring, analytics, or testing SDKs, may check this identifier and be bundled into sites that do not use Vue.',
     },
+    classification: {
+      category: 'unclassified',
+      rationale:
+        'Set unconditionally by createRenderer(). It is read only under a devtools check that is off in the fixtures, and no supported option removes it. Removal is not functionally tested, which needs a browser.',
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description: 'Vue sets the global __VUE__ flag to true when it creates a renderer.',
     source: [
       {
@@ -145,13 +167,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-instance-setters-global',
+    title: 'Vue instance setters global',
     framework: 'vue',
     origin: '@vue/runtime-core (component instance tracking)',
     artifactKinds: ['script'],
     pattern: '__VUE_INSTANCE_SETTERS__',
     confidence: 'high',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Long, Vue-specific global key.',
       attribution: 'Registered only by @vue/runtime-core under __SSR__ (component.ts:744, 757).',
       productionContext:
@@ -159,6 +182,28 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'No other origin known: it is internal plumbing for sharing state between copies of the Vue runtime, not a detection target.',
     },
+    classification: {
+      category: 'runtime-required',
+      rationale:
+        'Vue tracks the current component instance through setters stored under this global key, on every component setup.',
+      source: [
+        {
+          ...VUE,
+          path: 'packages/runtime-core/src/component.ts',
+          line: 749,
+          excerpt: 'if (!(setters = g[key])) setters = g[key] = []',
+          explanation: 'registerGlobalSetter() stores and reads the setters under the key.',
+        },
+        {
+          ...VUE,
+          path: 'packages/runtime-core/src/component.ts',
+          line: 779,
+          excerpt: 'internalSetCurrentInstance(instance)',
+          explanation: 'setCurrentInstance() calls the registered setters.',
+        },
+      ],
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description:
       'Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component ' +
       'instance between copies of Vue.',
@@ -204,13 +249,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-reactive-flag',
+    title: 'Vue reactive flag',
     framework: 'vue',
     origin: '@vue/reactivity (ReactiveFlags)',
     artifactKinds: ['script'],
     pattern: '__v_isReactive',
     confidence: 'medium',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Vue-specific flag name.',
       attribution: 'ReactiveFlags.IS_REACTIVE in @vue/reactivity (constants.ts:19).',
       productionContext:
@@ -218,6 +264,28 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Libraries that integrate with Vue reactivity may contain the string; equal counts across fixtures suggest, but do not prove, that all occurrences come from Vue.',
     },
+    classification: {
+      category: 'runtime-required',
+      rationale:
+        'The reactivity system answers and checks this flag to tell reactive objects apart.',
+      source: [
+        {
+          ...VUE,
+          path: 'packages/reactivity/src/reactive.ts',
+          line: 331,
+          excerpt: 'return !!(value && (value as Target)[ReactiveFlags.IS_REACTIVE])',
+          explanation: 'isReactive() reads the flag.',
+        },
+        {
+          ...VUE,
+          path: 'packages/reactivity/src/baseHandlers.ts',
+          line: 60,
+          excerpt: 'if (key === ReactiveFlags.IS_REACTIVE) {',
+          explanation: 'Reactive proxies answer the flag.',
+        },
+      ],
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description: 'Vue reactivity marks reactive objects with the __v_isReactive flag.',
     source: [
       {
@@ -241,13 +309,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-runtime-error-reference',
+    title: 'Vue runtime error reference URL',
     framework: 'vue',
     origin: '@vue/runtime-core (handleError)',
     artifactKinds: ['script'],
     pattern: 'https://vuejs.org/error-reference/#runtime-',
     confidence: 'high',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Full URL on vuejs.org, including the #runtime- prefix.',
       attribution:
         'Production branch of handleError() in @vue/runtime-core (errorHandling.ts:127-129).',
@@ -255,6 +324,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Unlikely: application code linking to the same documentation page is possible but was not found in the playgrounds.',
     },
+    classification: {
+      category: 'unclassified',
+      rationale:
+        'Passed to error handlers as error information. Not needed for normal operation as far as the source shows, and no supported option removes it from production builds. Removal is not functionally tested, which needs a browser.',
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description:
       'Vue production builds refer to runtime errors by a vuejs.org error reference URL instead ' +
       'of a message.',
@@ -280,13 +355,14 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
   },
   {
     id: 'vue-compiler-error-reference',
+    title: 'Vue template compiler in the browser',
     framework: 'vue',
     origin: '@vue/compiler-core (createCompilerError)',
     artifactKinds: ['script'],
     pattern: 'https://vuejs.org/error-reference/#compiler-',
     confidence: 'high',
     confidenceAssessment: {
-      status: 'provisional',
+      status: 'assessed',
       uniqueness: 'Full URL on vuejs.org, including the #compiler- prefix.',
       attribution:
         'Production browser branch of createCompilerError() in @vue/compiler-core (errors.ts:31-33).',
@@ -294,6 +370,12 @@ export const VUE_SIGNATURES: readonly CatalogEntry[] = [
       otherOrigins:
         'Unlikely: application code linking to the same documentation page is possible but was not found in the playgrounds.',
     },
+    classification: {
+      category: 'unclassified',
+      rationale:
+        'The vite-spa fixture shows that precompiled templates leave out the compiler, but that is a different build approach, not a configuration change tested on the same application. No claim is made that it can be removed safely through configuration.',
+    },
+    severity: IDENTIFIES_FRAMEWORK_ONLY,
     description:
       'The Vue template compiler is shipped to the browser, which happens with the full ' +
       '(runtime + compiler) build.',
