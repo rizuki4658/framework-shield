@@ -28,6 +28,24 @@ await check('core: import built entry point', async () => {
   await import('@framework-shield/core')
 })
 
+await check('core: redact', async () => {
+  const { redact } = await import('@framework-shield/core')
+  const result = redact('key=secret\u001b 😀😀', { secrets: ['secret'], maxLength: 16 })
+  if (result !== 'key=[REDACTED]�…') {
+    throw new Error(`unexpected result: ${JSON.stringify(result)}`)
+  }
+})
+
+await check('core: severity helpers', async () => {
+  const { compareSeverity, isRuleId, isSeverityAtLeast } = await import('@framework-shield/core')
+  if (compareSeverity('critical', 'low') <= 0 || !isSeverityAtLeast('high', 'medium')) {
+    throw new Error('severity ordering is wrong')
+  }
+  if (!isRuleId('hardening/exposed-source-map') || isRuleId('qualityx')) {
+    throw new Error('rule id validation is wrong')
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

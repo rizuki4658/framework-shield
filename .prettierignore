@@ -6,5 +6,6 @@ pnpm-lock.yaml
 **/.output/
 **/.turbo/
 
-# Project brief maintained by hand
+# Notes maintained by hand
 prompt.md
+chat.md

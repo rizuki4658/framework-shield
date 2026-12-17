@@ -18,10 +18,30 @@ function resolveCliBin(): string {
 }
 
 describe('built packages', () => {
-  it('imports @framework-shield/core through its package exports', async () => {
+  // Public API contract: removing or renaming an export is a breaking change
+  // and must be a deliberate update to this list.
+  it('exposes the expected runtime exports from the built @framework-shield/core', async () => {
     const core = await import('@framework-shield/core')
 
-    expect(core).toBeTypeOf('object')
+    expect(Object.keys(core).sort()).toEqual([
+      'CONFIDENCES',
+      'CONFIDENCE_DEFINITIONS',
+      'DEFAULT_REDACTION_MAX_LENGTH',
+      'DIAGNOSTIC_LEVELS',
+      'MEASUREMENT_UNITS',
+      'PILLARS',
+      'REDACTION_MASK',
+      'REMEDIATION_SAFETIES',
+      'SEVERITIES',
+      'SEVERITY_DEFINITIONS',
+      'compareSeverity',
+      'isConfidence',
+      'isPillar',
+      'isRuleId',
+      'isSeverity',
+      'isSeverityAtLeast',
+      'redact',
+    ])
   })
 
   // Asserts the placeholder behavior until commands land in Phase 7.
