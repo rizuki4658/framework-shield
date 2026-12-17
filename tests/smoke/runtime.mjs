@@ -91,6 +91,58 @@ await check('core: createBuildContext', async () => {
   }
 })
 
+await check('core: runAudit', async () => {
+  const { createAnalyzerRegistry, createBuildContext, resolveConfig, runAudit, shouldFailBuild } =
+    await import('@framework-shield/core')
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    writeFileSync(join(root, 'app.js'), 'console.log(1)')
+    const rule = {
+      id: 'quality/smoke-rule',
+      pillar: 'quality',
+      title: 'Smoke rule',
+      description: 'Smoke test rule.',
+      defaultSeverity: 'low',
+    }
+    const registry = createAnalyzerRegistry([
+      {
+        id: 'smoke',
+        required: true,
+        rules: [rule],
+        analyze: async ({ build }) => ({
+          findings: build.artifacts.map((artifact) => ({
+            ruleId: rule.id,
+            pillar: 'quality',
+            severity: 'critical',
+            confidence: 'high',
+            message: 'Smoke finding.',
+            location: { file: artifact.path },
+          })),
+        }),
+      },
+      {
+        id: 'broken',
+        required: false,
+        rules: [{ ...rule, id: 'quality/broken-rule' }],
+        analyze: async () => {
+          throw new Error('expected failure')
+        },
+      },
+    ])
+    const result = await runAudit({
+      registry,
+      build: await createBuildContext({ rootDir: root }),
+      config: resolveConfig(),
+    })
+    const statuses = result.analyzers.map((analyzer) => analyzer.status).join(',')
+    if (result.status !== 'failed' || !shouldFailBuild(result) || statuses !== 'completed,failed') {
+      throw new Error(`unexpected audit result: ${result.status} ${statuses}`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

@@ -63,3 +63,17 @@ export { ARTIFACT_KINDS } from './build/artifact.js'
 export type { ArtifactKind, BuildArtifact } from './build/artifact.js'
 export { createBuildContext } from './build/context.js'
 export type { BuildContext, BuildMetadata, CreateBuildContextOptions } from './build/context.js'
+
+export type { Analyzer, AnalyzerContext, AnalyzerOutput } from './analysis/analyzer.js'
+export { createAnalyzerRegistry } from './analysis/registry.js'
+export type { AnalyzerRegistry } from './analysis/registry.js'
+export { runAudit, shouldFailBuild } from './analysis/audit.js'
+export type {
+  AnalyzerResult,
+  AnalyzerStatus,
+  AuditFinding,
+  AuditResult,
+  AuditStatus,
+  RunAuditOptions,
+  SeverityOverride,
+} from './analysis/audit.js'

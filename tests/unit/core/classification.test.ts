@@ -69,6 +69,11 @@ describe('severity caps per pillar', () => {
     expectTypeOf<SeverityFor<'hardening'>>().toEqualTypeOf<Severity>()
   })
 
+  it('distributes over a union of pillars', () => {
+    expectTypeOf<SeverityFor<Pillar>>().toEqualTypeOf<Severity>()
+    expectTypeOf<SeverityFor<'fingerprint' | 'hardening'>>().toEqualTypeOf<Severity>()
+  })
+
   it('requires high confidence for critical in its definition', () => {
     expect(SEVERITY_DEFINITIONS.critical.summary).toContain('Requires high confidence')
     expect(SEVERITY_DEFINITIONS.critical.summary).toContain(

@@ -28,8 +28,13 @@ type UpTo<T extends readonly unknown[], Max, Seen extends unknown[] = []> = T ex
     : UpTo<Rest, Max, [...Seen, Head]>
   : never
 
-/** Severities allowed for findings and rules of pillar `P`. */
-export type SeverityFor<P extends Pillar> = UpTo<typeof SEVERITIES, (typeof PILLAR_MAX_SEVERITY)[P]>
+/**
+ * Severities allowed for findings and rules of pillar `P`. Distributes over
+ * unions, so `SeverityFor<Pillar>` is every severity allowed by any pillar.
+ */
+export type SeverityFor<P extends Pillar> = P extends Pillar
+  ? UpTo<typeof SEVERITIES, (typeof PILLAR_MAX_SEVERITY)[P]>
+  : never
 
 /** How certain an analyzer is that a finding is correct. Independent of severity. */
 export const CONFIDENCES = ['low', 'medium', 'high'] as const
@@ -127,10 +132,11 @@ export function isSeverityAtLeast(value: Severity, threshold: Severity): boolean
   return compareSeverity(value, threshold) >= 0
 }
 
-/** Runtime counterpart of {@link SeverityFor}. */
-export function isSeverityAllowedFor<P extends Pillar>(
-  pillar: P,
-  severity: Severity,
-): severity is SeverityFor<P> {
+/**
+ * Runtime counterpart of {@link SeverityFor}. Returns a plain boolean rather
+ * than a type predicate: with a union of pillars, a predicate would narrow the
+ * rejected branch to `never`.
+ */
+export function isSeverityAllowedFor(pillar: Pillar, severity: Severity): boolean {
   return compareSeverity(severity, PILLAR_MAX_SEVERITY[pillar]) <= 0
 }

@@ -44,6 +44,7 @@ describe('built packages', () => {
       'SEVERITY_DEFINITIONS',
       'SOURCE_MAP_POLICIES',
       'compareSeverity',
+      'createAnalyzerRegistry',
       'createBuildContext',
       'defineConfig',
       'isConfidence',
@@ -54,6 +55,8 @@ describe('built packages', () => {
       'isSeverityAtLeast',
       'redact',
       'resolveConfig',
+      'runAudit',
+      'shouldFailBuild',
       'validateConfig',
     ])
   })
@@ -75,6 +78,64 @@ describe('built packages', () => {
         { path: 'index.html', kind: 'html', size: 38 },
       ])
       await expect(context.readText('assets/app.js')).resolves.toBe('console.log(1)')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('runs an audit end to end with the built packages', async () => {
+    const { createAnalyzerRegistry, createBuildContext, resolveConfig, runAudit, shouldFailBuild } =
+      await import('@framework-shield/core')
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
+    try {
+      await writeFile(join(root, 'app.js'), 'console.log(1)\n//# sourceMappingURL=app.js.map')
+      await writeFile(join(root, 'app.js.map'), '{}')
+
+      const registry = createAnalyzerRegistry([
+        {
+          id: 'source-maps',
+          required: true,
+          rules: [
+            {
+              id: 'hardening/exposed-source-map',
+              pillar: 'hardening',
+              title: 'Exposed source map',
+              description: 'A source map is referenced by production JavaScript.',
+              defaultSeverity: 'high',
+            },
+          ],
+          async analyze({ build }) {
+            const scripts = build.artifacts.filter((artifact) => artifact.kind === 'script')
+            const referencing: string[] = []
+            for (const script of scripts) {
+              if ((await build.readText(script.path)).includes('sourceMappingURL=')) {
+                referencing.push(script.path)
+              }
+            }
+            return {
+              findings: referencing.map((path) => ({
+                ruleId: 'hardening/exposed-source-map' as const,
+                pillar: 'hardening' as const,
+                severity: 'high' as const,
+                confidence: 'high' as const,
+                message: 'A source map is referenced by production JavaScript.',
+                location: { file: path },
+              })),
+            }
+          },
+        },
+      ])
+
+      const result = await runAudit({
+        registry,
+        build: await createBuildContext({ rootDir: root }),
+        config: resolveConfig({ failOn: 'high', rules: { 'quality/cli-only-rule': 'off' } }),
+      })
+
+      expect(result.status).toBe('failed')
+      expect(shouldFailBuild(result)).toBe(true)
+      expect(result.findings.map((finding) => finding.finding.location?.file)).toEqual(['app.js'])
+      expect(result.unknownRuleIds).toEqual(['quality/cli-only-rule'])
     } finally {
       await rm(root, { recursive: true, force: true })
     }

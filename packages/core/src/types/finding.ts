@@ -1,4 +1,4 @@
-import type { Confidence, Pillar, SeverityFor } from './classification.js'
+import type { Confidence, Pillar, Severity, SeverityFor } from './classification.js'
 import type { RedactedText } from './redaction.js'
 import type { RuleId } from './rule.js'
 
@@ -54,12 +54,9 @@ export interface ArtifactEvidence {
 /** Supporting proof for a finding. Discriminated by `kind`. */
 export type Evidence = SnippetEvidence | MeasurementEvidence | ArtifactEvidence
 
-interface FindingOf<P extends Pillar> {
+interface FindingBase<P extends Pillar> {
   readonly ruleId: RuleId<P>
   readonly pillar: P
-  /** Fingerprint findings are never `critical`; see `PILLAR_MAX_SEVERITY`. */
-  readonly severity: SeverityFor<P>
-  readonly confidence: Confidence
   /** Authored by the analyzer. Must not contain artifact content; put that in `evidence`. */
   readonly message: string
   readonly location?: SourceLocation
@@ -67,7 +64,19 @@ interface FindingOf<P extends Pillar> {
   readonly remediation?: Remediation
 }
 
-/** A single analysis result. Discriminated by `pillar`, which always matches the `ruleId` prefix. */
+// `critical` requires `high` confidence. Fingerprint findings are never
+// `critical` at all; see `PILLAR_MAX_SEVERITY`.
+type SeverityAndConfidence<S extends Severity> =
+  | { readonly severity: Exclude<S, 'critical'>; readonly confidence: Confidence }
+  | ('critical' extends S ? { readonly severity: 'critical'; readonly confidence: 'high' } : never)
+
+type FindingOf<P extends Pillar> = FindingBase<P> & SeverityAndConfidence<SeverityFor<P>>
+
+/**
+ * A single result produced by an analyzer. Discriminated by `pillar`, which
+ * always matches the `ruleId` prefix. User configuration never changes it;
+ * see `AuditFinding` for the severity after overrides.
+ */
 export type Finding = { [P in Pillar]: FindingOf<P> }[Pillar]
 
 export const DIAGNOSTIC_LEVELS = ['warning', 'error'] as const
