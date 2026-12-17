@@ -91,9 +91,16 @@ await check('core: createBuildContext', async () => {
   }
 })
 
-await check('core: runAudit', async () => {
-  const { createAnalyzerRegistry, createBuildContext, resolveConfig, runAudit, shouldFailBuild } =
-    await import('@framework-shield/core')
+await check('core: runAudit and createReport', async () => {
+  const {
+    createAnalyzerRegistry,
+    createBuildContext,
+    createReport,
+    formatJsonReport,
+    formatTextSummary,
+    resolveConfig,
+    runAudit,
+  } = await import('@framework-shield/core')
   const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
   try {
     writeFileSync(join(root, 'app.js'), 'console.log(1)')
@@ -129,14 +136,23 @@ await check('core: runAudit', async () => {
         },
       },
     ])
-    const result = await runAudit({
-      registry,
-      build: await createBuildContext({ rootDir: root }),
-      config: resolveConfig(),
-    })
+    const build = await createBuildContext({ rootDir: root })
+    const result = await runAudit({ registry, build, config: resolveConfig() })
     const statuses = result.analyzers.map((analyzer) => analyzer.status).join(',')
-    if (result.status !== 'failed' || !shouldFailBuild(result) || statuses !== 'completed,failed') {
+    const report = createReport({ build, audit: result, generatedAt: '2026-12-17T00:00:00Z' })
+    if (
+      result.status !== 'failed' ||
+      !report.outcome.failBuild ||
+      statuses !== 'completed,failed'
+    ) {
       throw new Error(`unexpected audit result: ${result.status} ${statuses}`)
+    }
+    const json = formatJsonReport(report)
+    if (json.includes(root) || JSON.parse(json).schemaVersion !== 1) {
+      throw new Error('unexpected JSON report')
+    }
+    if (!formatTextSummary(report).includes('Result: fail')) {
+      throw new Error('unexpected text summary')
     }
   } finally {
     rmSync(root, { recursive: true, force: true })

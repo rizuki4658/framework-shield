@@ -1,6 +1,6 @@
 import { performance } from 'node:perf_hooks'
 import type { BuildContext } from '../build/context.js'
-import type { ResolvedConfig, RuleSetting } from '../config/config.js'
+import type { FailOn, ResolvedConfig, RuleSetting } from '../config/config.js'
 import {
   isConfidence,
   isSeverity,
@@ -54,7 +54,10 @@ export interface AnalyzerResult {
 }
 
 export interface AuditResult {
+  /** Whether the build fails is decided by `createReport`, from this status. */
   readonly status: AuditStatus
+  /** The `failOn` threshold the status was computed with. */
+  readonly failOn: FailOn
   /** One result per registered analyzer, in registration order. */
   readonly analyzers: readonly AnalyzerResult[]
   /** Findings of every analyzer in registration order, after rule overrides. */
@@ -69,11 +72,6 @@ export interface RunAuditOptions {
   readonly registry: AnalyzerRegistry
   readonly build: BuildContext
   readonly config: ResolvedConfig
-}
-
-/** Whether an audit result must fail the build or the CLI exit code. */
-export function shouldFailBuild(result: AuditResult): boolean {
-  return result.status === 'failed' || result.status === 'incomplete'
 }
 
 function ruleSetting(config: ResolvedConfig, ruleId: string): RuleSetting | undefined {
@@ -279,6 +277,7 @@ export async function runAudit(options: RunAuditOptions): Promise<AuditResult> {
 
   return Object.freeze({
     status,
+    failOn,
     analyzers: Object.freeze(analyzers),
     findings: Object.freeze(findings),
     diagnostics: Object.freeze(diagnostics),

@@ -1,9 +1,9 @@
 import {
   createAnalyzerRegistry,
+  createReport,
   redact,
   resolveConfig,
   runAudit,
-  shouldFailBuild,
 } from '@framework-shield/core'
 import type {
   Analyzer,
@@ -90,6 +90,9 @@ function audit(analyzers: Analyzer[], config: FrameworkShieldConfig = {}): Promi
   })
 }
 
+// The build outcome is decided only by the report.
+const failsBuild = (result: AuditResult) => createReport({ build, audit: result }).outcome.failBuild
+
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 describe('status', () => {
@@ -97,7 +100,7 @@ describe('status', () => {
     const result = await audit([testAnalyzer('source-maps', { findings: [sourceMapFinding] })])
 
     expect(result.status).toBe('passed')
-    expect(shouldFailBuild(result)).toBe(false)
+    expect(failsBuild(result)).toBe(false)
     expect(result.analyzers).toEqual([
       {
         analyzerId: 'source-maps',
@@ -115,7 +118,7 @@ describe('status', () => {
     })
 
     expect(result.status).toBe('failed')
-    expect(shouldFailBuild(result)).toBe(true)
+    expect(failsBuild(result)).toBe(true)
   })
 
   it('only reports when failOn is never', async () => {
@@ -135,7 +138,7 @@ describe('status', () => {
     const result = await audit([testAnalyzer('source-maps', { analyze })], { audit: false })
 
     expect(result.status).toBe('skipped')
-    expect(shouldFailBuild(result)).toBe(false)
+    expect(failsBuild(result)).toBe(false)
     expect(analyze).not.toHaveBeenCalled()
     expect(result.analyzers[0]?.status).toBe('skipped')
   })
@@ -293,7 +296,7 @@ describe('analyzer failures', () => {
     ])
 
     expect(result.status).toBe('incomplete')
-    expect(shouldFailBuild(result)).toBe(true)
+    expect(failsBuild(result)).toBe(true)
     expect(result.analyzers.map((a) => a.status)).toEqual(['failed', 'completed'])
     expect(result.analyzers[0]?.diagnostics).toEqual([
       {
@@ -329,7 +332,7 @@ describe('analyzer failures', () => {
     ])
 
     expect(result.status).toBe('passed')
-    expect(shouldFailBuild(result)).toBe(false)
+    expect(failsBuild(result)).toBe(false)
     expect(result.analyzers[0]).toMatchObject({
       required: false,
       status: 'failed',

@@ -1,10 +1,10 @@
 import {
   createAnalyzerRegistry,
   createFingerprintAnalyzer,
+  createReport,
   MAX_FINGERPRINT_SNIPPETS,
   resolveConfig,
   runAudit,
-  shouldFailBuild,
 } from '@framework-shield/core'
 import type {
   Analyzer,
@@ -373,10 +373,11 @@ describe('createFingerprintAnalyzer', () => {
     }
 
     it('makes the audit incomplete and fails the build when a required analyzer fails', async () => {
-      const result = await audit(analyzer({ required: true }), brokenBuild())
+      const build = brokenBuild()
+      const result = await audit(analyzer({ required: true }), build)
 
       expect(result.status).toBe('incomplete')
-      expect(shouldFailBuild(result)).toBe(true)
+      expect(createReport({ build, audit: result }).outcome.failBuild).toBe(true)
       expect(result.analyzers[0]).toMatchObject({ status: 'failed', required: true })
       expect(result.analyzers[0]?.diagnostics).toEqual([
         {
@@ -388,10 +389,11 @@ describe('createFingerprintAnalyzer', () => {
     })
 
     it('reports a failed optional analyzer without failing the build', async () => {
-      const result = await audit(analyzer({ required: false }), brokenBuild())
+      const build = brokenBuild()
+      const result = await audit(analyzer({ required: false }), build)
 
       expect(result.status).toBe('passed')
-      expect(shouldFailBuild(result)).toBe(false)
+      expect(createReport({ build, audit: result }).outcome.failBuild).toBe(false)
       expect(result.analyzers[0]).toMatchObject({ status: 'failed', required: false })
       expect(result.analyzers[0]?.diagnostics).toEqual([
         {

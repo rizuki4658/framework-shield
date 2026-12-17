@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { promisify } from 'node:util'
+import { Ajv } from 'ajv'
 import { describe, expect, it } from 'vitest'
 
 const execFileAsync = promisify(execFile)
@@ -35,6 +36,7 @@ describe('built packages', () => {
       'DEFAULT_REDACTION_MAX_LENGTH',
       'DIAGNOSTIC_LEVELS',
       'FAIL_ON_VALUES',
+      'GENERATED_AT_PATTERN',
       'MAX_FINGERPRINT_SNIPPETS',
       'MEASUREMENT_UNITS',
       'OPTIMIZABLE_ARTIFACT_KINDS',
@@ -42,6 +44,8 @@ describe('built packages', () => {
       'PILLAR_MAX_SEVERITY',
       'REDACTION_MASK',
       'REMEDIATION_SAFETIES',
+      'REPORT_SCHEMA',
+      'REPORT_SCHEMA_VERSION',
       'SEVERITIES',
       'SEVERITY_DEFINITIONS',
       'SOURCE_MAP_POLICIES',
@@ -50,7 +54,10 @@ describe('built packages', () => {
       'createBuildContext',
       'createDiskWriter',
       'createFingerprintAnalyzer',
+      'createReport',
       'defineConfig',
+      'formatJsonReport',
+      'formatTextSummary',
       'isConfidence',
       'isPillar',
       'isRuleId',
@@ -61,7 +68,6 @@ describe('built packages', () => {
       'resolveConfig',
       'runAudit',
       'runOptimization',
-      'shouldFailBuild',
       'validateConfig',
     ])
   })
@@ -89,8 +95,16 @@ describe('built packages', () => {
   })
 
   it('runs an audit end to end with the built packages', async () => {
-    const { createAnalyzerRegistry, createBuildContext, resolveConfig, runAudit, shouldFailBuild } =
-      await import('@framework-shield/core')
+    const {
+      createAnalyzerRegistry,
+      createBuildContext,
+      createReport,
+      formatJsonReport,
+      formatTextSummary,
+      REPORT_SCHEMA,
+      resolveConfig,
+      runAudit,
+    } = await import('@framework-shield/core')
     const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
     try {
       await writeFile(join(root, 'app.js'), 'console.log(1)\n//# sourceMappingURL=app.js.map')
@@ -131,16 +145,23 @@ describe('built packages', () => {
         },
       ])
 
+      const build = await createBuildContext({ rootDir: root })
       const result = await runAudit({
         registry,
-        build: await createBuildContext({ rootDir: root }),
+        build,
         config: resolveConfig({ failOn: 'high', rules: { 'quality/cli-only-rule': 'off' } }),
       })
 
       expect(result.status).toBe('failed')
-      expect(shouldFailBuild(result)).toBe(true)
       expect(result.findings.map((finding) => finding.finding.location?.file)).toEqual(['app.js'])
       expect(result.unknownRuleIds).toEqual(['quality/cli-only-rule'])
+
+      const report = createReport({ build, audit: result })
+      const json = formatJsonReport(report)
+      expect(report.outcome.failBuild).toBe(true)
+      expect(new Ajv({ strict: true }).validate(REPORT_SCHEMA, JSON.parse(json))).toBe(true)
+      expect(json).not.toContain(root)
+      expect(formatTextSummary(report)).toContain('Result: fail')
     } finally {
       await rm(root, { recursive: true, force: true })
     }

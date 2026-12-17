@@ -67,7 +67,7 @@ export type { BuildContext, BuildMetadata, CreateBuildContextOptions } from './b
 export type { Analyzer, AnalyzerContext, AnalyzerOutput } from './analysis/analyzer.js'
 export { createAnalyzerRegistry } from './analysis/registry.js'
 export type { AnalyzerRegistry } from './analysis/registry.js'
-export { runAudit, shouldFailBuild } from './analysis/audit.js'
+export { runAudit } from './analysis/audit.js'
 export type {
   AnalyzerResult,
   AnalyzerStatus,
@@ -102,3 +102,18 @@ export type {
 } from './optimization/pipeline.js'
 export { createDiskWriter } from './optimization/writer.js'
 export type { ArtifactWriter } from './optimization/writer.js'
+
+export { createReport, GENERATED_AT_PATTERN, REPORT_SCHEMA_VERSION } from './report/report.js'
+export type {
+  CreateReportOptions,
+  OutcomeReason,
+  Report,
+  ReportAnalyzer,
+  ReportAudit,
+  ReportOptimization,
+  ReportOptimizer,
+  ReportOutcome,
+  ReportTimings,
+} from './report/report.js'
+export { REPORT_SCHEMA } from './report/schema.js'
+export { formatJsonReport, formatTextSummary } from './report/format.js'

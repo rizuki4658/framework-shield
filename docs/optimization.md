@@ -13,7 +13,8 @@ Adapters are expected to run:
 2. `runOptimization`, which plans the changes and applies them only when `optimize` is enabled.
 3. `createBuildContext` again, because applying changes makes the earlier context stale.
 4. `runAudit` on the new context, so the audit checks the artifacts that will be deployed.
-5. The report.
+5. `createReport` with both results and the new context. Adapters fail the build or the CLI exit
+   code only through `report.outcome.failBuild`.
 
 Core provides the two functions separately. The adapter decides the order.
 
@@ -70,8 +71,8 @@ the build: the output is still either the original or the result of optimizers t
 
 A writer failure is different. The pipeline stops writing, the status becomes `error`, and every
 changed file is reported as `written`, `failed`, or `not-written`. A `write-failed` error diagnostic
-states that the build output may be partially optimized. **Adapters must fail the build on
-`error`.**
+states that the build output may be partially optimized. The report turns `error` into a failed
+build; see [reporting.md](reporting.md).
 
 | Status      | Meaning                                                               |
 | ----------- | --------------------------------------------------------------------- |
