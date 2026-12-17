@@ -5,12 +5,14 @@ import {
   isConfidence,
   isPillar,
   isSeverity,
+  isSeverityAllowedFor,
   isSeverityAtLeast,
+  PILLAR_MAX_SEVERITY,
   PILLARS,
   SEVERITIES,
   SEVERITY_DEFINITIONS,
 } from '@framework-shield/core'
-import type { Confidence, Pillar, Severity } from '@framework-shield/core'
+import type { Confidence, Pillar, Severity, SeverityFor } from '@framework-shield/core'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 
 describe('classification types', () => {
@@ -44,6 +46,34 @@ describe('severity ordering', () => {
     expect(isSeverityAtLeast('high', 'medium')).toBe(true)
     expect(isSeverityAtLeast('medium', 'medium')).toBe(true)
     expect(isSeverityAtLeast('low', 'medium')).toBe(false)
+  })
+})
+
+describe('severity caps per pillar', () => {
+  it('never allows critical fingerprint findings', () => {
+    expect(PILLAR_MAX_SEVERITY).toEqual({
+      performance: 'critical',
+      hardening: 'critical',
+      fingerprint: 'high',
+      quality: 'critical',
+    })
+    expect(isSeverityAllowedFor('fingerprint', 'critical')).toBe(false)
+    expect(isSeverityAllowedFor('fingerprint', 'high')).toBe(true)
+    expect(isSeverityAllowedFor('hardening', 'critical')).toBe(true)
+  })
+
+  it('derives the allowed severities per pillar at the type level', () => {
+    expectTypeOf<SeverityFor<'fingerprint'>>().toEqualTypeOf<
+      'informational' | 'low' | 'medium' | 'high'
+    >()
+    expectTypeOf<SeverityFor<'hardening'>>().toEqualTypeOf<Severity>()
+  })
+
+  it('requires high confidence for critical in its definition', () => {
+    expect(SEVERITY_DEFINITIONS.critical.summary).toContain('Requires high confidence')
+    expect(SEVERITY_DEFINITIONS.critical.summary).toContain(
+      'never assigned to framework fingerprints',
+    )
   })
 })
 

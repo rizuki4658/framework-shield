@@ -1,21 +1,16 @@
-import { isPillar } from './classification.js'
-import type { Pillar, Severity } from './classification.js'
+import { PILLARS } from './classification.js'
+import type { Pillar, SeverityFor } from './classification.js'
 
 /** Stable rule identifier: `<pillar>/<kebab-case-name>`, e.g. `hardening/exposed-source-map`. */
 export type RuleId<P extends Pillar = Pillar> = `${P}/${string}`
 
-const RULE_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+/** Rule id pattern, shared with the configuration JSON Schema. */
+export const RULE_ID_PATTERN = `^(?:${PILLARS.join('|')})/[a-z0-9]+(?:-[a-z0-9]+)*$`
+const RULE_ID_REGEXP = new RegExp(RULE_ID_PATTERN)
 
 /** Validates a rule id at runtime, e.g. one read from user configuration. */
 export function isRuleId(value: unknown): value is RuleId {
-  if (typeof value !== 'string') {
-    return false
-  }
-  const separator = value.indexOf('/')
-  if (separator === -1) {
-    return false
-  }
-  return isPillar(value.slice(0, separator)) && RULE_NAME_PATTERN.test(value.slice(separator + 1))
+  return typeof value === 'string' && RULE_ID_REGEXP.test(value)
 }
 
 interface RuleMetadataOf<P extends Pillar> {
@@ -23,7 +18,7 @@ interface RuleMetadataOf<P extends Pillar> {
   readonly pillar: P
   readonly title: string
   readonly description: string
-  readonly defaultSeverity: Severity
+  readonly defaultSeverity: SeverityFor<P>
   readonly docsUrl?: string
 }
 

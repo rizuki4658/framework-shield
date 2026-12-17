@@ -1,0 +1,55 @@
+import { isSeverityAllowedFor, PILLARS, SEVERITIES } from '../types/classification.js'
+import { RULE_ID_PATTERN } from '../types/rule.js'
+import { DEFAULT_CONFIG, FAIL_ON_VALUES, SOURCE_MAP_POLICIES } from './config.js'
+
+// Built from the same constants as the TypeScript types and the validator, so
+// the three cannot drift apart. Tests assert that the schema and validateConfig
+// accept and reject the same inputs.
+const ruleSettingsByPillar = Object.fromEntries(
+  PILLARS.map((pillar) => [
+    `^${pillar}/`,
+    {
+      enum: ['off', ...SEVERITIES.filter((severity) => isSeverityAllowedFor(pillar, severity))],
+    },
+  ]),
+)
+
+/** JSON Schema (draft-07) for the Framework Shield configuration, e.g. for editor completion. */
+export const CONFIG_SCHEMA = {
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  title: 'Framework Shield configuration',
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    audit: {
+      description: 'Run analyzers and report findings.',
+      type: 'boolean',
+      default: DEFAULT_CONFIG.audit,
+    },
+    optimize: {
+      description: 'Apply safe remediations to the build output. Opt-in.',
+      type: 'boolean',
+      default: DEFAULT_CONFIG.optimize,
+    },
+    sourceMaps: {
+      description:
+        'Source map policy enforced by the audit. Never changes the build configuration. ' +
+        '"hidden" does not protect .map files that are deployed publicly.',
+      enum: [...SOURCE_MAP_POLICIES],
+      default: DEFAULT_CONFIG.sourceMaps,
+    },
+    failOn: {
+      description: 'Lowest severity that fails the build, or "never" to only report.',
+      enum: [...FAIL_ON_VALUES],
+      default: DEFAULT_CONFIG.failOn,
+    },
+    rules: {
+      description: 'Per-rule overrides: "off" or a severity. Fingerprint rules cannot be critical.',
+      type: 'object',
+      propertyNames: { pattern: RULE_ID_PATTERN },
+      patternProperties: ruleSettingsByPillar,
+      additionalProperties: false,
+      default: DEFAULT_CONFIG.rules,
+    },
+  },
+} as const

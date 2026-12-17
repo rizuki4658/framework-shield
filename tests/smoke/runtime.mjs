@@ -46,6 +46,22 @@ await check('core: severity helpers', async () => {
   }
 })
 
+await check('core: resolveConfig', async () => {
+  const { ConfigValidationError, resolveConfig } = await import('@framework-shield/core')
+  const config = resolveConfig({ sourceMaps: 'forbid' })
+  if (config.sourceMaps !== 'forbid' || config.failOn !== 'critical' || !Object.isFrozen(config)) {
+    throw new Error(`unexpected config: ${JSON.stringify(config)}`)
+  }
+  try {
+    resolveConfig({ sourcemap: false })
+    throw new Error('invalid config was accepted')
+  } catch (error) {
+    if (!(error instanceof ConfigValidationError) || !error.message.includes('"sourceMaps"')) {
+      throw error
+    }
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)

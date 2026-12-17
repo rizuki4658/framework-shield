@@ -1,4 +1,4 @@
-import type { Confidence, Pillar, Severity } from './classification.js'
+import type { Confidence, Pillar, SeverityFor } from './classification.js'
 import type { RedactedText } from './redaction.js'
 import type { RuleId } from './rule.js'
 
@@ -57,7 +57,8 @@ export type Evidence = SnippetEvidence | MeasurementEvidence | ArtifactEvidence
 interface FindingOf<P extends Pillar> {
   readonly ruleId: RuleId<P>
   readonly pillar: P
-  readonly severity: Severity
+  /** Fingerprint findings are never `critical`; see `PILLAR_MAX_SEVERITY`. */
+  readonly severity: SeverityFor<P>
   readonly confidence: Confidence
   /** Authored by the analyzer. Must not contain artifact content; put that in `evidence`. */
   readonly message: string

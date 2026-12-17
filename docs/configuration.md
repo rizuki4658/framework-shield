@@ -1,0 +1,83 @@
+# Configuration
+
+Framework Shield uses one configuration shape for the Vite plugin, the Nuxt module, and the CLI.
+Every option is optional.
+
+```ts
+import { defineConfig } from '@framework-shield/core'
+
+export default defineConfig({
+  audit: true,
+  sourceMaps: 'forbid',
+  failOn: 'high',
+  rules: {
+    'fingerprint/vue-devtools-hook': 'off',
+  },
+})
+```
+
+Framework Shield **never changes the build configuration of your project**. Options describe what
+the audit checks and reports. Adapters may only apply changes that you opt into explicitly.
+
+## Options
+
+| Option       | Type                                  | Default      | Description                                                |
+| ------------ | ------------------------------------- | ------------ | ---------------------------------------------------------- |
+| `audit`      | `boolean`                             | `true`       | Run analyzers and report findings.                         |
+| `optimize`   | `boolean`                             | `false`      | Apply `safe` remediations to the build output. Opt-in.     |
+| `sourceMaps` | `'hidden' \| 'forbid' \| 'allow'`     | `'hidden'`   | Source map policy enforced by the audit.                   |
+| `failOn`     | Severity or `'never'`                 | `'critical'` | Lowest severity that fails the build or the CLI exit code. |
+| `rules`      | Object of rule id to `'off'`/severity | `{}`         | Turn rules off or change their severity.                   |
+
+The defaults are also exported as `DEFAULT_CONFIG`.
+
+### `sourceMaps`
+
+| Policy             | Checked by the audit                                                               |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `hidden` (default) | `.map` files may exist, but no artifact may reference them via `sourceMappingURL`. |
+| `forbid`           | No `.map` file may exist in the output.                                            |
+| `allow`            | Source maps are allowed. Their presence is still reported.                         |
+
+`hidden` suits error-monitoring workflows (e.g. uploading source maps to Sentry) because the
+bundle does not point to the maps. **It is not a protection on its own:** if the `.map` files are
+deployed, anyone who guesses the URL can still download them. Remove them from the deployed output
+after uploading, or use `forbid`.
+
+### `failOn`
+
+The build (or CLI) fails when at least one finding has this severity or higher. All findings are
+reported regardless of this setting. Use `'never'` to only report.
+
+Severity levels, from least to most severe: `informational`, `low`, `medium`, `high`, `critical`.
+`critical` is reserved for verified exploitable exposure or proven production breakage, and
+requires high confidence.
+
+### `rules`
+
+Keys are rule ids in the form `<pillar>/<kebab-case-name>`, where the pillar is one of
+`performance`, `hardening`, `fingerprint`, or `quality`. Values are `'off'` or a severity.
+
+**Fingerprint rules can never be `critical`.** Detecting a framework is not a critical risk on its
+own, so the highest allowed severity for `fingerprint/*` rules is `high`.
+
+## Validation
+
+The configuration is validated when an adapter or the CLI initializes, before any work runs.
+
+- Unknown options are errors, with a suggestion for likely typos, e.g.
+  `unknown option "sourcemap". Did you mean "sourceMaps"?`
+- Every problem is reported at once.
+- An option set to `undefined` is treated as not set.
+- Rule ids are checked for their format. Checking that a rule exists happens once rules are
+  registered.
+
+Use `validateConfig(input)` to get the result without throwing, or `resolveConfig(input)` to get
+the resolved configuration or a `ConfigValidationError`.
+
+## JSON Schema
+
+`CONFIG_SCHEMA` is a JSON Schema (draft-07) of the same configuration, for editor completion and
+validation of JSON configuration files. It is built from the same constants as the TypeScript types
+and the validator, and tests assert that the schema and `validateConfig` accept and reject the same
+inputs.

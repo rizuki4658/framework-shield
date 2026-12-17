@@ -6,6 +6,31 @@ export type Pillar = (typeof PILLARS)[number]
 export const SEVERITIES = ['informational', 'low', 'medium', 'high', 'critical'] as const
 export type Severity = (typeof SEVERITIES)[number]
 
+/**
+ * Highest severity a finding of each pillar may have. Detecting a framework is
+ * never critical on its own, so fingerprint findings are capped at `high`.
+ */
+export const PILLAR_MAX_SEVERITY = {
+  performance: 'critical',
+  hardening: 'critical',
+  fingerprint: 'high',
+  quality: 'critical',
+} as const satisfies Readonly<Record<Pillar, Severity>>
+
+// Collects the elements of `T` up to and including `Max`, e.g. every severity
+// from 'informational' up to 'high'.
+type UpTo<T extends readonly unknown[], Max, Seen extends unknown[] = []> = T extends readonly [
+  infer Head,
+  ...infer Rest,
+]
+  ? Head extends Max
+    ? [...Seen, Head][number]
+    : UpTo<Rest, Max, [...Seen, Head]>
+  : never
+
+/** Severities allowed for findings and rules of pillar `P`. */
+export type SeverityFor<P extends Pillar> = UpTo<typeof SEVERITIES, (typeof PILLAR_MAX_SEVERITY)[P]>
+
 /** How certain an analyzer is that a finding is correct. Independent of severity. */
 export const CONFIDENCES = ['low', 'medium', 'high'] as const
 export type Confidence = (typeof CONFIDENCES)[number]
@@ -18,10 +43,14 @@ export interface LevelDefinition {
 /** Shared definitions so every analyzer assigns severities consistently. */
 export const SEVERITY_DEFINITIONS: Readonly<Record<Severity, LevelDefinition>> = {
   critical: {
-    summary: 'Exploitable exposure or production breakage. Block the deployment.',
+    summary:
+      'Verified exploitable exposure or proven production breakage. Block the deployment. ' +
+      'Requires high confidence; never assigned to framework fingerprints.',
     criteria: [
-      'Credentials, tokens, or private keys that grant access are present in the output.',
-      'The output cannot run correctly in production.',
+      'A credential, token, or private key is present in the output and matches a known ' +
+        'secret format with high confidence.',
+      'The output is proven not to run correctly in production, e.g. a referenced ' +
+        'entry chunk is missing.',
     ],
   },
   high: {
@@ -96,4 +125,12 @@ export function compareSeverity(a: Severity, b: Severity): number {
 
 export function isSeverityAtLeast(value: Severity, threshold: Severity): boolean {
   return compareSeverity(value, threshold) >= 0
+}
+
+/** Runtime counterpart of {@link SeverityFor}. */
+export function isSeverityAllowedFor<P extends Pillar>(
+  pillar: P,
+  severity: Severity,
+): severity is SeverityFor<P> {
+  return compareSeverity(severity, PILLAR_MAX_SEVERITY[pillar]) <= 0
 }

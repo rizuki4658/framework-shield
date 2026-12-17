@@ -48,7 +48,8 @@ See [docs/compatibility.md](docs/compatibility.md) for details, including per-ve
 
 ## Target API
 
-> Not available yet. Feasibility will be validated during development.
+> The adapters and CLI are not available yet. The configuration shape is implemented in
+> `@framework-shield/core`; see [docs/configuration.md](docs/configuration.md).
 
 Vite:
 
@@ -59,10 +60,9 @@ import { frameworkShield } from '@framework-shield/vite'
 export default defineConfig({
   plugins: [
     frameworkShield({
-      production: true,
-      minify: true,
-      sourcemap: false,
       audit: true,
+      sourceMaps: 'forbid',
+      failOn: 'high',
     }),
   ],
 })
@@ -75,10 +75,9 @@ export default defineNuxtConfig({
   modules: ['@framework-shield/nuxt'],
 
   frameworkShield: {
-    production: true,
-    minify: true,
-    sourcemap: false,
     audit: true,
+    sourceMaps: 'forbid',
+    failOn: 'high',
   },
 })
 ```

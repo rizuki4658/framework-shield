@@ -5,12 +5,20 @@ export {
   isConfidence,
   isPillar,
   isSeverity,
+  isSeverityAllowedFor,
   isSeverityAtLeast,
+  PILLAR_MAX_SEVERITY,
   PILLARS,
   SEVERITIES,
   SEVERITY_DEFINITIONS,
 } from './types/classification.js'
-export type { Confidence, LevelDefinition, Pillar, Severity } from './types/classification.js'
+export type {
+  Confidence,
+  LevelDefinition,
+  Pillar,
+  Severity,
+  SeverityFor,
+} from './types/classification.js'
 
 export { DEFAULT_REDACTION_MAX_LENGTH, REDACTION_MASK, redact } from './types/redaction.js'
 export type { RedactedText, RedactOptions } from './types/redaction.js'
@@ -32,3 +40,21 @@ export type {
   SnippetEvidence,
   SourceLocation,
 } from './types/finding.js'
+
+export {
+  DEFAULT_CONFIG,
+  defineConfig,
+  FAIL_ON_VALUES,
+  SOURCE_MAP_POLICIES,
+} from './config/config.js'
+export type {
+  FailOn,
+  FrameworkShieldConfig,
+  ResolvedConfig,
+  RuleOverrides,
+  RuleSetting,
+  SourceMapPolicy,
+} from './config/config.js'
+export { CONFIG_SCHEMA } from './config/schema.js'
+export { ConfigValidationError, resolveConfig, validateConfig } from './config/validate.js'
+export type { ConfigIssue, ConfigValidationResult } from './config/validate.js'

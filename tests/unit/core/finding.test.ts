@@ -67,6 +67,19 @@ describe('Finding', () => {
     expect(mismatched.pillar).toBe('hardening')
   })
 
+  it('never allows critical fingerprint findings', () => {
+    // @ts-expect-error -- fingerprint findings are capped at high
+    const critical: Finding = {
+      ruleId: 'fingerprint/vue-runtime',
+      pillar: 'fingerprint',
+      severity: 'critical',
+      confidence: 'high',
+      message: 'Should not compile.',
+    }
+
+    expect(critical.pillar).toBe('fingerprint')
+  })
+
   it('requires snippet evidence to be redacted', () => {
     const evidence: Evidence = {
       kind: 'snippet',
