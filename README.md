@@ -111,7 +111,9 @@ pnpm install
 
 | Command             | Description                                                  |
 | ------------------- | ------------------------------------------------------------ |
-| `pnpm build`        | Build all packages.                                          |
+| `pnpm build`        | Remove stale output, then build all packages.                |
+| `pnpm dev`          | Rebuild all packages in watch mode.                          |
+| `pnpm clean`        | Remove all build output.                                     |
 | `pnpm typecheck`    | Typecheck all packages and tests.                            |
 | `pnpm lint`         | Lint all packages and tests.                                 |
 | `pnpm test`         | Build the packages, then run the unit and integration tests. |

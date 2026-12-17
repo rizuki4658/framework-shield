@@ -3,7 +3,10 @@
   "extends": "../../tsconfig.node14.json",
   "compilerOptions": {
     "rootDir": "src",
-    "outDir": "dist"
+    "outDir": "dist",
+    // The CLI ships an executable, not a typed API.
+    "declaration": false,
+    "declarationMap": false
   },
   "include": ["src"]
 }
