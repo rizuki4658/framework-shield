@@ -1,0 +1,16 @@
+{
+  "name": "@framework-shield/example-vite",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Vanilla Vite project with the Framework Shield Vite plugin. See docs/vite.md.",
+  "type": "module",
+  "scripts": {
+    "build:basic": "vite build",
+    "build:ci": "vite build --config vite.config.ci.mjs",
+    "build:budget": "vite build --config vite.config.budget.mjs"
+  },
+  "devDependencies": {
+    "@framework-shield/vite": "workspace:*",
+    "vite": "8.4.4"
+  }
+}

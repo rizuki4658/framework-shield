@@ -3,8 +3,9 @@ import { ConfigValidationError } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import { version as viteVersion } from 'vite'
 import type { Plugin, ResolvedConfig as ViteResolvedConfig } from 'vite'
-import { auditOutput, skipReason } from './audit.js'
+import { auditOutput, skipMessage } from './audit.js'
 import { assertCompatible } from './compatibility.js'
+import { MESSAGES } from './messages.js'
 import { resolveOptions } from './options.js'
 import type { ReportOptions } from './options.js'
 import { reportFilePath, unsafeReason } from './report-file.js'
@@ -15,10 +16,6 @@ export interface FrameworkShieldViteOptions extends FrameworkShieldConfig {
   /** Adapter only. Never passed to Core. */
   readonly report?: ReportOptions
 }
-
-const OPTIMIZE_WARNING =
-  'optimize is enabled, but Framework Shield has no built-in optimizer, so it performs no ' +
-  'built-in optimization. The build output is not modified by this option.'
 
 /** The parts of a build configuration the audit reads. */
 interface BuildConfig {
@@ -77,7 +74,7 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
         }
       }
       if (config.optimize) {
-        resolved.logger.warn(`[framework-shield] ${OPTIMIZE_WARNING}`)
+        resolved.logger.warn(MESSAGES.optimizeWarning)
       }
     },
     async closeBundle(error?: unknown) {
@@ -86,17 +83,16 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
       if (build === undefined) {
         return
       }
-      const reason = skipReason({
+      const skipped = skipMessage({
         error,
         consumer: environment?.config.consumer,
         ssr: build.build.ssr as boolean | string | undefined,
         write: build.build.write,
         audit: config.audit,
       })
-      if (reason !== undefined) {
+      if (skipped !== undefined) {
         build.logger.info(
-          `[framework-shield] Audit skipped: ${reason}` +
-            (reportJson === undefined ? '' : ' The JSON report was not updated.'),
+          reportJson === undefined ? skipped : `${skipped} ${MESSAGES.reportNotUpdated}`,
         )
         return
       }

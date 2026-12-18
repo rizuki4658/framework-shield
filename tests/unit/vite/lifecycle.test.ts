@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   createDefaultRegistry,
   failureMessage,
-  skipReason,
+  skipMessage,
 } from '../../../packages/vite/src/audit.js'
 import { CLEAN, run as runIn, useTempRoot, write as writeIn } from './harness.js'
 import type { Build, Environment } from './harness.js'
@@ -194,12 +194,12 @@ describe('skipped builds', () => {
   })
 })
 
-describe('skipReason', () => {
+describe('skipMessage', () => {
   const base = { error: undefined, consumer: undefined, ssr: false, write: true, audit: true }
 
   it('checks the build error first, then the target, then write, then audit', () => {
     expect(
-      skipReason({
+      skipMessage({
         ...base,
         error: new Error('x'),
         consumer: 'server',
@@ -207,12 +207,12 @@ describe('skipReason', () => {
         audit: false,
       }),
     ).toMatch(/build failed/)
-    expect(skipReason({ ...base, consumer: 'server', write: false, audit: false })).toMatch(
+    expect(skipMessage({ ...base, consumer: 'server', write: false, audit: false })).toMatch(
       /"server" build/,
     )
-    expect(skipReason({ ...base, write: false, audit: false })).toMatch(/build\.write/)
-    expect(skipReason({ ...base, audit: false })).toMatch(/audit is disabled/)
-    expect(skipReason(base)).toBeUndefined()
+    expect(skipMessage({ ...base, write: false, audit: false })).toMatch(/build\.write/)
+    expect(skipMessage({ ...base, audit: false })).toMatch(/audit is disabled/)
+    expect(skipMessage(base)).toBeUndefined()
   })
 })
 

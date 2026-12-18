@@ -15,6 +15,7 @@ import {
   runAudit,
 } from '@framework-shield/core'
 import type { AnalyzerRegistry, ReportOutcome, ResolvedConfig } from '@framework-shield/core'
+import { formatMessage, MESSAGES } from './messages.js'
 import { displayPath, unsafeReason, writeReportFile } from './report-file.js'
 import type { Protected } from './report-file.js'
 
@@ -45,22 +46,22 @@ export interface BuildState {
   readonly audit: boolean
 }
 
-/** Why the output of this build is not audited, or `undefined` when it is. */
-export function skipReason(state: BuildState): string | undefined {
+/** The message that says why the output of this build is not audited, or `undefined` when it is. */
+export function skipMessage(state: BuildState): string | undefined {
   if (state.error !== undefined) {
-    return 'the build failed, so its output is not audited and the build error is kept.'
+    return MESSAGES.skippedBuildError
   }
   if (state.consumer !== undefined && state.consumer !== 'client') {
-    return `this is a "${state.consumer}" build; only the client output is audited.`
+    return formatMessage(MESSAGES.skippedServerEnvironment, { consumer: state.consumer })
   }
   if (state.consumer === undefined && state.ssr !== undefined && state.ssr !== false) {
-    return 'this is a server (SSR) build; only the client output is audited.'
+    return MESSAGES.skippedSsr
   }
   if (!state.write) {
-    return 'build.write is false, so no output was written to disk.'
+    return MESSAGES.skippedNoWrite
   }
   if (!state.audit) {
-    return 'audit is disabled in the Framework Shield options.'
+    return MESSAGES.skippedAuditDisabled
   }
   return undefined
 }
@@ -76,9 +77,9 @@ export function failureMessage(
   const reasons = outcome.failBuild
     ? outcome.reasons.length > 0
       ? outcome.reasons.map((reason) => reason.message)
-      : ['the Framework Shield report requires the build to fail.']
+      : [MESSAGES.failBuildWithoutReasons]
     : []
-  return `[framework-shield] Build failed: ${[...reasons, ...adapterReasons].join(' ')}`
+  return formatMessage(MESSAGES.buildFailed, { reasons: [...reasons, ...adapterReasons].join(' ') })
 }
 
 export interface AuditLogger {
@@ -127,13 +128,13 @@ export async function auditOutput(options: {
       try {
         await writeReportFile(target.root, target.file, formatJsonReport(report))
         options.logger.info(
-          `[framework-shield] Report written to ${displayPath(target.root, target.file)}`,
+          formatMessage(MESSAGES.reportWritten, { path: displayPath(target.root, target.file) }),
         )
       } catch (error) {
         adapterReasons.push((error as Error).message)
       }
     } else {
-      adapterReasons.push(`The JSON report was not written: ${unsafe}`)
+      adapterReasons.push(formatMessage(MESSAGES.reportNotWritten, { reason: unsafe }))
     }
   }
 

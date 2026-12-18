@@ -1,11 +1,10 @@
 // Version checks for the Vite plugin, as pure functions so they can be tested
 // with any version. See docs/compatibility.md.
 
-export const SUPPORTED_NODE_RANGE = '^20.19.0 || >=22.12.0'
-/** Majors that passed the compatibility tests. Extended only after testing. */
-export const SUPPORTED_VITE_MAJORS: readonly number[] = [5, 6, 7, 8]
+import { formatMessage, MESSAGES } from './messages.js'
+import { SUPPORTED_VITE_MAJORS } from './support.js'
 
-const CLI_HINT = 'Use the Framework Shield CLI to audit the build output instead.'
+export { SUPPORTED_NODE_RANGE, SUPPORTED_VITE_MAJORS } from './support.js'
 
 function parseVersion(version: string): [number, number, number] | undefined {
   const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(version.trim())
@@ -23,32 +22,22 @@ export function nodeVersionProblem(version: string): string | undefined {
     ((parsed[0] === 20 && parsed[1] >= 19) ||
       (parsed[0] === 22 && parsed[1] >= 12) ||
       parsed[0] > 22)
-  return supported
-    ? undefined
-    : `The Framework Shield Vite plugin requires Node.js ${SUPPORTED_NODE_RANGE}, but this is ` +
-        `Node.js ${version}. ${CLI_HINT}`
+  return supported ? undefined : formatMessage(MESSAGES.nodeUnsupported, { version })
 }
 
 /** Why this Vite version is not supported, or `undefined` when it is. */
 export function viteVersionProblem(version: string): string | undefined {
   const parsed = parseVersion(version)
-  if (parsed !== undefined && SUPPORTED_VITE_MAJORS.includes(parsed[0])) {
+  if (parsed === undefined) {
+    return formatMessage(MESSAGES.viteUnreadable, { version })
+  }
+  const [major] = parsed
+  if (SUPPORTED_VITE_MAJORS.includes(major)) {
     return undefined
   }
-  const supported = `Vite ${SUPPORTED_VITE_MAJORS.join(', ')}`
-  if (parsed === undefined) {
-    return (
-      `The Framework Shield Vite plugin supports ${supported}, but the Vite version ` +
-      `"${version}" could not be read. ${CLI_HINT}`
-    )
-  }
-  const newer = parsed[0] > Math.max(...SUPPORTED_VITE_MAJORS)
-  return (
-    `The Framework Shield Vite plugin supports ${supported}, but this is Vite ${version}. ` +
-    (newer
-      ? `Vite ${String(parsed[0])} has not been tested with the plugin yet. ${CLI_HINT}`
-      : CLI_HINT)
-  )
+  return major > Math.max(...SUPPORTED_VITE_MAJORS)
+    ? formatMessage(MESSAGES.viteUntested, { version, major: String(major) })
+    : formatMessage(MESSAGES.viteUnsupported, { version })
 }
 
 /**

@@ -33,3 +33,5 @@ coverage/
 # OS / editor
 .DS_Store
 .idea/
+# JSON report of the Vite example (examples/vite/vite.config.ci.mjs)
+examples/vite/reports/

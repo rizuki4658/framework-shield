@@ -33,6 +33,15 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
 
+  examples/vite:
+    devDependencies:
+      '@framework-shield/vite':
+        specifier: workspace:*
+        version: link:../../packages/vite
+      vite:
+        specifier: 8.4.4
+        version: 8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)
+
   packages/cli:
     dependencies:
       '@framework-shield/core':

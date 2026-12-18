@@ -4,6 +4,7 @@ import { randomBytes } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { formatMessage, MESSAGES } from './messages.js'
 
 /** Whether `path` is `dir` or inside it, by path segments, not string prefix. */
 export function isInside(dir: string, path: string): boolean {
@@ -60,10 +61,11 @@ export function unsafeReason(
       continue
     }
     if (isInside(dir, file) || isInside(realPath(dir), realFile)) {
-      return (
-        `"${displayPath(root, file)}" is inside ${name} ("${displayPath(root, dir)}"), ` +
-        'which is deployed. Choose a path outside of it.'
-      )
+      return formatMessage(MESSAGES.reportInsideDeployed, {
+        path: displayPath(root, file),
+        option: name,
+        dir: displayPath(root, dir),
+      })
     }
   }
   return undefined
@@ -92,7 +94,10 @@ export async function writeReportFile(root: string, file: string, content: strin
     // The cause is left out on purpose: its message contains absolute paths.
     // eslint-disable-next-line preserve-caught-error
     throw new Error(
-      `The JSON report could not be written to "${displayPath(root, file)}" (${errorCode(error)}).`,
+      formatMessage(MESSAGES.reportWriteFailed, {
+        path: displayPath(root, file),
+        code: errorCode(error),
+      }),
     )
   }
 }

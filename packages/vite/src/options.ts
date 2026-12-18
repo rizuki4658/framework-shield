@@ -3,6 +3,7 @@
 
 import { ConfigValidationError, validateConfig } from '@framework-shield/core'
 import type { ConfigIssue, ResolvedConfig } from '@framework-shield/core'
+import { formatMessage, MESSAGES } from './messages.js'
 
 /** Adapter-only options of the JSON report. */
 export interface ReportOptions {
@@ -35,14 +36,17 @@ function describe(value: unknown): string {
 
 function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
   if (!isPlainObject(report)) {
-    issues.push({ path: 'report', message: `expected an object, received ${describe(report)}.` })
+    issues.push({
+      path: 'report',
+      message: formatMessage(MESSAGES.reportNotObject, { received: describe(report) }),
+    })
     return undefined
   }
   for (const key of Object.keys(report)) {
     if (!REPORT_KEYS.includes(key)) {
       issues.push({
         path: 'report',
-        message: `unknown option ${JSON.stringify(key)}. Valid options: "json".`,
+        message: formatMessage(MESSAGES.reportUnknownOption, { key }),
       })
     }
   }
@@ -51,11 +55,14 @@ function readReport(report: unknown, issues: ConfigIssue[]): string | undefined 
     return undefined
   }
   if (typeof json !== 'string') {
-    issues.push({ path: 'report.json', message: `expected a string, received ${describe(json)}.` })
+    issues.push({
+      path: 'report.json',
+      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(json) }),
+    })
     return undefined
   }
   if (json.trim() === '') {
-    issues.push({ path: 'report.json', message: 'expected a non-empty path.' })
+    issues.push({ path: 'report.json', message: MESSAGES.reportJsonEmpty })
     return undefined
   }
   return json

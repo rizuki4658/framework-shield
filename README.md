@@ -3,8 +3,8 @@
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
 > **Status: early development (Phase 5 — Vite Adapter).** See [Roadmap](#roadmap).
-> No features are usable yet. Packages are not published to npm.
-> The adapter and CLI examples below are **design targets**, not available APIs.
+> The Vite plugin is usable for local development and testing. Packages are not published to npm.
+> The Nuxt module and the CLI are **design targets**, not available APIs.
 
 ## Goals
 
@@ -42,36 +42,39 @@ All packages are published as ESM-only.
 
 ## Compatibility
 
-Compatibility targets (not yet verified by integration tests):
-
 - **Vue:** Vue 3.
-- **Vite adapter:** Vite 5, 6, 7, and 8.
-- **Nuxt adapter:** Nuxt 3 and 4.
-- **Legacy projects** (Node.js 14, Vite 2–4, Nuxt ≤ 3.14): via the CLI. The CLI audits build artifacts, so projects do not need to upgrade Node.js first.
+- **Vite adapter:** tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and 22.24.0,
+  with the packed packages and the real Vite CLI (`pnpm test:compat`). Vite 4.5.14 is rejected with
+  an error pointing to the CLI. Other releases, Node.js versions, and Windows are not tested yet.
+- **Nuxt adapter (target, not tested yet):** Nuxt 3 and 4.
+- **Legacy projects (target):** Node.js 14, Vite 2–4, and Nuxt ≤ 3.14 via the CLI, which audits build
+  artifacts, so projects do not need to upgrade Node.js first.
 
 See [docs/compatibility.md](docs/compatibility.md) for details, including per-version test status.
 
-## Target API
+## Usage
 
-> The adapters and CLI are not available yet. The configuration shape is implemented in
-> `@framework-shield/core`; see [docs/configuration.md](docs/configuration.md).
+### Vite (available)
 
-Vite:
+> Not published to npm yet: usable for local development and testing only.
 
-```ts
-import { defineConfig } from 'vite'
+<!-- example-file: vite.config.mjs -->
+
+```js
 import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
 
 export default defineConfig({
-  plugins: [
-    frameworkShield({
-      audit: true,
-      sourceMaps: 'forbid',
-      failOn: 'high',
-    }),
-  ],
+  plugins: [frameworkShield()],
 })
 ```
+
+`vite build` audits the client output and fails according to `failOn`. Options, recipes (CI gating
+with a JSON report, source map policies, budgets, SSR), and every message are explained in
+[docs/vite.md](docs/vite.md); runnable configurations are in [examples/vite](examples/vite). The
+configuration shape is shared with Core: see [docs/configuration.md](docs/configuration.md).
+
+### Nuxt and CLI (targets, not available yet)
 
 Nuxt:
 
@@ -113,20 +116,21 @@ pnpm install
 
 ### Scripts
 
-| Command                 | Description                                                                 |
-| ----------------------- | --------------------------------------------------------------------------- |
-| `pnpm build`            | Remove stale output, then build all packages.                               |
-| `pnpm dev`              | Rebuild all packages in watch mode.                                         |
-| `pnpm clean`            | Remove all build output.                                                    |
-| `pnpm typecheck`        | Typecheck all packages and tests.                                           |
-| `pnpm lint`             | Lint all packages and tests.                                                |
-| `pnpm test`             | Build the packages, then run the unit and integration tests.                |
-| `pnpm format`           | Format all files with Prettier.                                             |
-| `pnpm format:check`     | Check formatting without writing changes.                                   |
-| `pnpm fixtures:update`  | Rebuild the playgrounds and regenerate the fingerprint fixtures.            |
-| `pnpm evidence:verify`  | Check the source evidence of the fingerprint catalog against GitHub.        |
-| `pnpm measure:baseline` | Measure candidate minifiers on the fixtures and write `measurements/`.      |
-| `pnpm measure:check`    | Recompute the measurement and compare it with `measurements/baseline.json`. |
+| Command                 | Description                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `pnpm build`            | Remove stale output, then build all packages.                                                                          |
+| `pnpm dev`              | Rebuild all packages in watch mode.                                                                                    |
+| `pnpm clean`            | Remove all build output.                                                                                               |
+| `pnpm typecheck`        | Typecheck all packages and tests.                                                                                      |
+| `pnpm lint`             | Lint all packages and tests.                                                                                           |
+| `pnpm test`             | Build the packages, then run the unit and integration tests.                                                           |
+| `pnpm test:compat`      | Test the packed packages against real Vite 4–8 installs on Node.js 20 and 22 (registry access or pnpm store required). |
+| `pnpm format`           | Format all files with Prettier.                                                                                        |
+| `pnpm format:check`     | Check formatting without writing changes.                                                                              |
+| `pnpm fixtures:update`  | Rebuild the playgrounds and regenerate the fingerprint fixtures.                                                       |
+| `pnpm evidence:verify`  | Check the source evidence of the fingerprint catalog against GitHub.                                                   |
+| `pnpm measure:baseline` | Measure candidate minifiers on the fixtures and write `measurements/`.                                                 |
+| `pnpm measure:check`    | Recompute the measurement and compare it with `measurements/baseline.json`.                                            |
 
 ### Runtime smoke test
 
@@ -148,6 +152,7 @@ framework-shield/
 │   ├── vite/          # @framework-shield/vite
 │   └── nuxt/          # @framework-shield/nuxt
 ├── playground/        # Vue standalone, Vite, and Nuxt projects that produce the fixtures
+├── examples/vite/     # Runnable Vite plugin configurations, built by the tests
 ├── tests/             # Unit, integration, fingerprint, and smoke tests
 ├── tools/measure/     # Private measurement tooling (never published)
 ├── measurements/      # Committed measurement results
@@ -219,8 +224,8 @@ pipeline, and Framework Shield does not optimize those assets.
 | 1    | Plugin contract and version checks ([docs](docs/vite.md)) | ✅ Done   |
 | 2    | Build lifecycle integration: audit of the client output   | ✅ Done   |
 | 3    | JSON report output, never inside the deployed output      | ✅ Done   |
-| 4    | Compatibility tests on Vite 5, 6, 7, and 8                | 🚧 Review |
-| 5    | Documentation and examples                                | ⏳        |
+| 4    | Compatibility tests on Vite 5, 6, 7, and 8                | ✅ Done   |
+| 5    | Documentation and examples                                | 🚧 Review |
 
 ## License
 

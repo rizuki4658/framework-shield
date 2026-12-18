@@ -1,122 +1,301 @@
 # Vite plugin
 
-> **In development (Phase 5).** The plugin audits the client output of `vite build` and can write a
-> JSON report. It is tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and 22.24.0
-> ([compatibility tests](#compatibility-tests)).
+`@framework-shield/vite` audits the client output of `vite build`: source map policy, development
+builds of Vue, performance budgets, metadata comments, and framework fingerprints. It never changes
+the build output. It is tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and
+22.24.0 ([Compatibility](#compatibility)).
 
-```ts
-// vite.config.ts
+> **Not published to npm yet.** Framework Shield is currently available for local development and
+> testing only.
+
+Every configuration on this page is built with the real Vite CLI by the tests (`pnpm test`); the
+three in [`examples/vite`](../examples/vite) are those files, unchanged.
+
+## Installation and quick start
+
+```bash
+pnpm add -D @framework-shield/vite
+```
+
+Add the plugin to the Vite configuration:
+
+<!-- example-file: vite.config.mjs -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  plugins: [frameworkShield()],
+})
+```
+
+`vite build` then prints a summary after the output is written:
+
+```text
+Framework Shield
+Audit: passed (fail on: critical)
+Findings: 0 (critical 0, high 0, medium 0, low 0, informational 0)
+Optimization: not run
+Result: pass
+```
+
+The plugin only runs for `vite build`; the development server is unaffected. Requirements: Node.js
+`^20.19.0 || >=22.12.0` and Vite 5, 6, 7, or 8. Older projects use the CLI (not available yet).
+
+## Configuration reference
+
+`frameworkShield(options)` takes the Framework Shield configuration plus `report`:
+
+| Option        | Default      | Description                                                                                                 |
+| ------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `audit`       | `true`       | Run the audit. `false` skips it.                                                                            |
+| `sourceMaps`  | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                 |
+| `failOn`      | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                         |
+| `rules`       | `{}`         | Rule id to `'off'` or a severity.                                                                           |
+| `budgets`     | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                               |
+| `optimize`    | `false`      | Has no effect in the plugin: there is no built-in optimizer ([optimization.md](optimization.md)). It warns. |
+| `report.json` | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).             |
+
+The Core options are described in [configuration.md](configuration.md). `report` is read by the
+plugin only: it is removed before Core validates the rest, and is not part of the configuration or
+of the report.
+
+Problems are reported when `vite.config` is loaded, before the build starts, as one
+`ConfigValidationError` that lists every problem: Core's first, then `report`'s.
+
+### Analyzers
+
+Every audit runs five analyzers, each with Core's default `required`. A required analyzer that fails
+(for example, cannot read an artifact) makes the audit incomplete, which fails the build. The plugin
+has no option to change `required`.
+
+| Analyzer                                                                     | `required` |
+| ---------------------------------------------------------------------------- | ---------- |
+| Framework fingerprints ([fingerprint.md](fingerprint.md))                    | `false`    |
+| Source maps ([source-maps.md](source-maps.md))                               | `true`     |
+| Development artifacts ([development-artifacts.md](development-artifacts.md)) | `true`     |
+| Budgets ([budgets.md](budgets.md))                                           | `true`     |
+| Metadata comments ([metadata.md](metadata.md))                               | `false`    |
+
+Turning a rule `off` in `rules` drops its findings. It does not disable its analyzer or change
+whether the analyzer is required.
+
+## Recipes
+
+### Basic integration
+
+The [quick start](#installation-and-quick-start) configuration: every finding is reported, and only
+`critical` findings fail the build.
+
+### CI gating with a JSON report
+
+<!-- example-file: vite.config.ci.mjs -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+// Fails the build on medium or more severe findings, such as a source map left
+// in the output, and writes the report for the CI job to keep.
+export default defineConfig({
+  plugins: [
+    frameworkShield({
+      sourceMaps: 'forbid',
+      failOn: 'medium',
+      report: { json: 'reports/framework-shield.json' },
+    }),
+  ],
+})
+```
+
+<!-- example-run: exit=0 -->
+
+```bash
+vite build --config vite.config.ci.mjs
+```
+
+The build exits with code 1 when the audit fails, for example with `--sourcemap`, and the report is
+written before that, so the CI job can keep it as an artifact either way. Keep the report outside of
+the deployed output: paths inside `build.outDir` or `publicDir` are rejected.
+
+### Source map policies
+
+`forbid` is shown in the [CI recipe](#ci-gating-with-a-json-report). For an error monitoring service,
+`hidden` lets Vite write source maps that the bundle does not reference:
+
+<!-- example-build: exit=0 -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+// Source maps for an error monitoring service: written, but not referenced by
+// the bundle. Upload them, then remove them from the deployed output.
+export default defineConfig({
+  build: { sourcemap: 'hidden' },
+  plugins: [frameworkShield({ sourceMaps: 'hidden', failOn: 'medium' })],
+})
+```
+
+`hidden` is not a protection on its own: deployed `.map` files can still be downloaded by anyone who
+guesses their URL. To deploy source maps on purpose, use `allow`; they are still reported, as
+informational findings:
+
+<!-- example-build: exit=0 -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+// Source maps deployed on purpose. Their presence is still reported.
+export default defineConfig({
+  build: { sourcemap: true },
+  plugins: [frameworkShield({ sourceMaps: 'allow', failOn: 'medium' })],
+})
+```
+
+### Performance budgets
+
+<!-- example-file: vite.config.budget.mjs -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+// Fails the build when the gzip size of the scripts or of the whole output is
+// over budget. Budget findings are medium, so failOn must be medium or lower.
+export default defineConfig({
+  plugins: [
+    frameworkShield({
+      failOn: 'medium',
+      budgets: {
+        compression: 'gzip',
+        script: { total: 10_000 },
+        all: { total: 20_000 },
+      },
+    }),
+  ],
+})
+```
+
+Sizes are measured on the build output, not on what a server sends. Source maps are never counted.
+
+### SSR builds and `--app`
+
+Only the client output is audited. A server build is skipped with a log line, with the same plugin
+configuration:
+
+<!-- example-run: exit=0 -->
+
+```bash
+vite build
+vite build --ssr src/server.js --outDir dist-server
+```
+
+With Vite 6 to 8, `vite build --app` builds every environment; the client environment is audited and
+the server environment skipped:
+
+<!-- example-build: args=build --app; exit=0 -->
+
+```js
+import { frameworkShield } from '@framework-shield/vite'
+import { defineConfig } from 'vite'
+
+// Vite 6 to 8: `vite build --app` builds both environments. The client output
+// is audited, the server environment is skipped.
+export default defineConfig({
+  builder: {},
+  environments: {
+    client: {},
+    ssr: { build: { outDir: 'dist-server', rollupOptions: { input: 'src/server.js' } } },
+  },
+  plugins: [frameworkShield()],
+})
+```
+
+### Watching rebuilds
+
+```bash
+vite build --watch
+```
+
+Every rebuild is audited. A failure is printed as an error, and the watcher keeps running (see
+[Watch mode](#watch-mode)). Gate deployments with a normal `vite build`, which exits with code 1.
+
+### Turning rules off or changing their severity
+
+<!-- example-build: exit=0 -->
+
+```js
 import { frameworkShield } from '@framework-shield/vite'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [
-    frameworkShield({ sourceMaps: 'forbid', report: { json: 'reports/framework-shield.json' } }),
+    frameworkShield({
+      failOn: 'high',
+      rules: {
+        // Not reported. The metadata analyzer still runs.
+        'hardening/metadata-comment': 'off',
+        // A source map policy violation now fails the build with failOn: 'high'.
+        'hardening/source-map-policy': 'high',
+      },
+    }),
   ],
 })
 ```
 
-## API
+## Behavior
 
-```ts
-export interface FrameworkShieldViteOptions extends FrameworkShieldConfig {
-  /** Adapter only. Never passed to Core. */
-  readonly report?: {
-    /** Path of the JSON report, relative to the Vite root. Opt-in. */
-    readonly json?: string
-  }
-}
-export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin
-```
+After Vite has written the output, the plugin audits it in `closeBundle`.
 
-The options are the Framework Shield configuration ([configuration.md](configuration.md)) plus
-`report`, which only the plugin reads: it is removed before the rest is validated by Core, and is
-not part of the configuration or of the report.
+### What is audited
 
-Analyzers use Core's defaults for `required` (see [The audit](#the-audit)); the plugin has no
-option to change them. A shared Core option would be considered in Phase 9 if real use cases need
-one.
+The plugin scans `build.outDir`, resolved against `root`, of the build environment (Vite 6 to 8) or
+of the resolved configuration (Vite 5). The audit is skipped, with a log line, and no analyzer runs
+and no report is created, when:
 
-| Property  | Value              | Meaning                                                  |
-| --------- | ------------------ | -------------------------------------------------------- |
-| `name`    | `framework-shield` |                                                          |
-| `apply`   | `build`            | Only `vite build`; the development server is unaffected. |
-| `enforce` | `post`             | Runs after the other plugins.                            |
+| Skip reason          | How it is detected                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| The build failed     | `closeBundle` received an error. The original error is kept.                                                     |
+| A server build       | Vite 6 to 8: the environment's `consumer` is not `client` (unknown values included). Vite 5: `build.ssr` is set. |
+| `build.write: false` | No output was written to disk.                                                                                   |
+| `audit: false`       | The audit is disabled in the options.                                                                            |
 
-## Checks when the plugin is created
-
-`frameworkShield()` runs these checks when `vite.config` is loaded, so problems surface before the
-build starts:
-
-| Check         | Requirement                                 | When it fails                                                                              |
-| ------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| Node.js       | `^20.19.0 \|\| >=22.12.0`                   | Error naming the detected version and pointing to the CLI.                                 |
-| Vite          | Major 5, 6, 7, or 8                         | Error; Vite 4 and older point to the CLI, Vite 9 and newer are reported as not tested yet. |
-| Configuration | Valid Framework Shield options and `report` | `ConfigValidationError` from Core, listing every problem: Core's first, then `report`'s.   |
-
-The Vite version comes from `import { version } from 'vite'`, which Vite 5 to 8 all export
-(`this.meta.viteVersion` only exists from Vite 7). Untested majors are rejected rather than allowed
-silently; the range is extended only after compatibility tests.
-
-`optimize: true` logs a warning through Vite's logger: Framework Shield has no built-in optimizer, so
-it performs no built-in optimization and does not modify the build output.
-
-## The audit
-
-After Vite has written the output, the plugin audits it in `closeBundle`:
-
-1. It skips the audit, with an informational log line, when:
-
-   | Skip reason          | How it is detected                                                                                               |
-   | -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-   | The build failed     | `closeBundle` received an error.                                                                                 |
-   | A server build       | Vite 6 to 8: the environment's `consumer` is not `client` (unknown values included). Vite 5: `build.ssr` is set. |
-   | `build.write: false` | No output was written to disk.                                                                                   |
-   | `audit: false`       | The audit is disabled in the options.                                                                            |
-
-   A skipped build runs no analyzer and creates no report.
-
-2. Otherwise it scans `build.outDir`, resolved against `root`, from the configuration of the build
-   environment (Vite 6 to 8) or the resolved configuration (Vite 5).
-3. It runs five analyzers, each with its default `required`:
-
-   | Analyzer                                                 | `required` |
-   | -------------------------------------------------------- | ---------- |
-   | Framework fingerprints                                   | `false`    |
-   | Source maps ([docs](source-maps.md))                     | `true`     |
-   | Development artifacts ([docs](development-artifacts.md)) | `true`     |
-   | Budgets ([docs](budgets.md))                             | `true`     |
-   | Metadata comments ([docs](metadata.md))                  | `false`    |
-
-   Turning a rule `off` in `rules` drops its findings, but does not disable its analyzer or change
-   whether the analyzer is required.
-
-4. It prints the text summary through Vite's logger.
-5. It writes the JSON report, when `report.json` is set (see [JSON report](#json-report)).
-6. When `report.outcome.failBuild` is `true`, or the requested JSON report could not be written, it
-   throws `[framework-shield] Build failed: <reasons>`, which fails `vite build`. The reasons are the
-   report's, then the report-writing failure. The plugin has no audit failure logic of its own. In
-   watch mode it prints the same message as an error instead (see [Watch mode](#watch-mode)).
-
-Never throwing after a build error matters: on Vite 8, an error thrown in `closeBundle` replaces the
+Not throwing after a build error matters: on Vite 8, an error thrown in `closeBundle` replaces the
 original build error in the output.
 
-## Watch mode
+With `build.emptyOutDir: false`, files left by earlier builds are still in `outDir` and are audited
+too. The plugin does not delete, ignore, or classify files as stale.
+
+### When the build fails
+
+The plugin prints the text summary, writes the JSON report when requested, and then throws
+`[framework-shield] Build failed: <reasons>` when:
+
+- `report.outcome.failBuild` of the report is `true`: a finding at or above `failOn`, or a required
+  analyzer that failed. The reasons are the report's. The plugin has no failure logic of its own.
+- The requested JSON report could not be written. This reason comes after the report's.
+
+`vite build` then exits with code 1. Vite prints the stack trace of the error, as for every plugin
+error; the stack trace contains absolute paths, the messages of the plugin do not.
+
+### Watch mode
 
 With `vite build --watch` (`this.meta.watchMode` is `true`), a failure is printed through Vite's
 `logger.error` instead of thrown. The watcher keeps running and audits every rebuild. The JSON report
-is written first and keeps `outcome.failBuild: true`: the audit does not pass, the watcher just
-survives it.
+is written first and keeps `outcome.failBuild: true`: the audit does not pass, the watcher survives
+it. A JSON report that cannot be written is printed as an error too.
 
-This replaces the Phase 5 STEP 2 decision to fail the same way in every mode. Tests with real watch
+This replaced the earlier decision (Phase 5 STEP 2) to fail the same way in every mode. Real watch
 builds on Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 showed that an error thrown in `closeBundle`, or
 reported with `this.error()`, ends the watch process with an uncaught exception, and that Vite 8 then
 shows `plugin threw an error` without the message. A build error in the application does not end the
-watcher, and a watched build has no exit code to fail.
+watcher, and a watched build has no exit code to fail. Anything that watches only the exit code does
+not see a failure in watch mode.
 
-A JSON report that cannot be written is printed as an error in watch mode too, for the same reason.
-
-## JSON report
+### JSON report
 
 `report: { json: 'reports/framework-shield.json' }` writes the report, `formatJsonReport` of
 [report schema v1](reporting.md), to that path, resolved against the Vite root. It is opt-in.
@@ -130,9 +309,183 @@ A JSON report that cannot be written is printed as an error in watch mode too, f
 | Order               | After the text summary and before the build fails, so a failed build still leaves its report.                                                                                                                                          |
 | Write failure       | Fails the build, naming the path relative to the root and the error code (`EACCES`, `ENOSPC`, …). It is an adapter failure: `report.outcome` is not changed.                                                                           |
 | Skipped builds      | Nothing is written or deleted; the skip message says the report was not updated, so a previous report stays.                                                                                                                           |
-| Messages            | Paths are shown relative to the Vite root, never absolute: `[framework-shield] Report written to reports/framework-shield.json`.                                                                                                       |
+| Messages            | Paths are shown relative to the Vite root, never absolute.                                                                                                                                                                             |
 
-## Compatibility tests
+Several client environments in one build write the same `report.json`: the last one to finish
+replaces the others. Reports are not merged or named per environment. Only one file is written
+atomically; nothing is atomic across several files.
+
+## Troubleshooting
+
+Every message the plugin shows, exactly as it appears. `{name}` stands for a value: a version, a path
+relative to the Vite root, an error code, or the reasons of the report.
+
+### Unsupported Node.js version
+
+```text
+The Framework Shield Vite plugin requires Node.js ^20.19.0 || >=22.12.0, but this is Node.js {version}. Use the Framework Shield CLI to audit the build output instead.
+```
+
+Thrown when `vite.config` is loaded. Upgrade Node.js to a supported version, or audit the output
+with the CLI.
+
+### Unsupported Vite version
+
+```text
+The Framework Shield Vite plugin supports Vite 5, 6, 7, 8, but this is Vite {version}. Use the Framework Shield CLI to audit the build output instead.
+```
+
+```text
+The Framework Shield Vite plugin supports Vite 5, 6, 7, 8, but this is Vite {version}. Vite {major} has not been tested with the plugin yet. Use the Framework Shield CLI to audit the build output instead.
+```
+
+```text
+The Framework Shield Vite plugin supports Vite 5, 6, 7, 8, but the Vite version "{version}" could not be read. Use the Framework Shield CLI to audit the build output instead.
+```
+
+The plugin reads the version of the Vite that it resolves, which must be the project's. Vite 4 and
+older are not supported; newer majors are rejected until they are tested. Use a supported Vite or
+the CLI. The last message means that the installed `vite` package reports an unexpected version:
+reinstall it.
+
+### Invalid `report` option
+
+These follow `report:` or `report.json:` in a `ConfigValidationError`
+(`Invalid Framework Shield configuration:`), next to Core's own problems:
+
+```text
+expected an object, received {received}.
+```
+
+```text
+unknown option "{key}". Valid options: "json".
+```
+
+```text
+expected a string, received {received}.
+```
+
+```text
+expected a non-empty path.
+```
+
+Set `report` to an object with only `json`, a non-empty path: `report: { json: 'reports/fs.json' }`.
+
+```text
+"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.
+```
+
+`{option}` is `build.outDir` or `publicDir`. Write the report outside of both, for example to
+`reports/`. Symlinks are followed: a link into `outDir` is rejected too.
+
+### `optimize` has no effect
+
+```text
+[framework-shield] optimize is enabled, but Framework Shield has no built-in optimizer, so it performs no built-in optimization. The build output is not modified by this option.
+```
+
+A warning. Remove `optimize: true`; nothing is optimized either way.
+
+### Audit skipped
+
+Informational. No analyzer runs, and no report is written.
+
+```text
+[framework-shield] Audit skipped: the build failed, so its output is not audited and the build error is kept.
+```
+
+Fix the build error shown by Vite.
+
+```text
+[framework-shield] Audit skipped: this is a "{consumer}" build; only the client output is audited.
+```
+
+```text
+[framework-shield] Audit skipped: this is a server (SSR) build; only the client output is audited.
+```
+
+Expected for server builds: the first on Vite 6 to 8, the second on Vite 5. Run the client build to
+audit the output that is served to browsers.
+
+```text
+[framework-shield] Audit skipped: build.write is false, so no output was written to disk.
+```
+
+Expected when `build.write` is `false`: there is no output on disk to audit.
+
+```text
+[framework-shield] Audit skipped: audit is disabled in the Framework Shield options.
+```
+
+Expected with `audit: false`.
+
+When `report.json` is set, a skip message ends with:
+
+```text
+The JSON report was not updated.
+```
+
+A report from an earlier build is kept as it was. Check its contents before relying on it.
+
+### JSON report
+
+```text
+[framework-shield] Report written to {path}
+```
+
+Informational.
+
+### Build failed
+
+```text
+[framework-shield] Build failed: {reasons}
+```
+
+Thrown at the end of `vite build` (exit code 1), or printed as an error in watch mode. The reasons
+are the report's (for example `The audit found 1 finding at or above "medium".`), then the plugin's
+own, below. Read the findings in the summary or the JSON report, fix them, or adjust `failOn` and
+`rules`.
+
+```text
+the Framework Shield report requires the build to fail.
+```
+
+Only if the report fails the build without giving a reason. Read the JSON report.
+
+```text
+The JSON report could not be written to "{path}" ({code}).
+```
+
+`{code}` is the file system error code, such as `EACCES` (no permission), `ENOSPC` (disk full), or
+`ENOTDIR` (a parent is a file). Fix the destination; a previous report there is left intact.
+
+```text
+The JSON report was not written: {reason}
+```
+
+A build environment writes to `build.outDir` or `publicDir` that the main configuration did not, so
+the check before the build could not catch it. `{reason}` is the `"{path}" is inside …` message
+above. Move the report outside of the environment's output.
+
+## Compatibility
+
+| Vite  | Tested version | Node.js tested   | Status                                     |
+| ----- | -------------- | ---------------- | ------------------------------------------ |
+| 5.x   | 5.4.21         | 20.19.1, 22.24.0 | ✅ Tested                                  |
+| 6.x   | 6.4.6          | 20.19.1, 22.24.0 | ✅ Tested                                  |
+| 7.x   | 7.3.8          | 20.19.1, 22.24.0 | ✅ Tested                                  |
+| 8.x   | 8.4.4          | 20.19.1, 22.24.0 | ✅ Tested                                  |
+| 4.x   | 4.5.14         | 20.19.1, 22.24.0 | ❌ Rejected, verified with a real build    |
+| ≤ 3.x | –              | –                | ❌ Rejected, verified by unit tests only   |
+| ≥ 9.x | –              | –                | ❌ Rejected as not tested yet (unit tests) |
+
+Supported means: within the peer range `^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0` and Node.js
+`^20.19.0 || >=22.12.0`. Tested means: the exact versions above passed every compatibility test.
+Not tested: other Vite releases of the same majors (expected to work, not verified), Node.js versions
+other than 20.19.1 and 22.24.0 (Node.js 24 included), Windows, and projects with more than one
+client environment. See [compatibility.md](compatibility.md) for every package.
+
+### Compatibility tests
 
 `pnpm test:compat` packs `@framework-shield/core` and `@framework-shield/vite` with `pnpm pack`,
 installs the tarballs and a pinned Vite into temporary vanilla projects (`index.html`,
@@ -161,31 +514,16 @@ Every check runs for Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4, each on Node.js 20.19
 | `vite build --app` (Vite 6 to 8)         | The client environment is audited once, the SSR environment skipped; not applicable to Vite 5                                                                                     |
 | Watch mode                               | Initial audit passes; a rebuild over a budget prints the failure, keeps the watcher alive, and writes a failing report; the next rebuild is audited again and replaces the report |
 
-Vite 4.5.14 is rejected on both Node.js versions with `The Framework Shield Vite plugin supports
-Vite 5, 6, 7, 8, but this is Vite 4.5.14. Use the Framework Shield CLI …`.
+Vite 4.5.14 is rejected on both Node.js versions with the unsupported Vite version message above.
 
-### Limitations
+## Limitations
 
-- With `build.emptyOutDir: false`, files left by earlier builds are in `outDir` and are audited
-  too. The plugin does not delete, ignore, or classify files as stale.
-- In watch mode, a failure does not end the process: anything watching only the exit code does not
-  see it. Use a normal `vite build` to gate a deployment.
-- Not tested: Windows, Node.js 24, Vite releases other than the tested versions, and projects with
-  more than one client environment (the `--app` test has one client and one SSR environment).
-- Vite prints the stack trace of the build failure error, as it does for every plugin error. The
-  stack trace contains absolute paths; the messages of the plugin do not.
-- Several client environments in one build write the same `report.json`: the last one to finish
-  replaces the others. Reports are not merged or named per environment.
-- Only one file is written atomically; nothing is atomic across several files.
-- The path checks cover symlinks that exist when the check runs. A symlink created between the check
-  and the write, or a destination on a network or case-insensitive file system that names `outDir`
-  differently, is not detected.
-
-## Status
-
-| Part                                   | State                |
-| -------------------------------------- | -------------------- |
-| Plugin contract and version checks     | Implemented (STEP 1) |
-| Audit of the client output             | Implemented (STEP 2) |
-| JSON report                            | Implemented (STEP 3) |
-| Compatibility tests on Vite 5, 6, 7, 8 | Implemented (STEP 4) |
+- With `build.emptyOutDir: false`, leftover files of earlier builds are audited too.
+- In watch mode, a failure does not end the process; gate deployments with a normal `vite build`.
+- Several client environments write the same `report.json`; the last one wins.
+- The report path checks cover symlinks that exist when the check runs. A symlink created between the
+  check and the write, or a destination on a network or case-insensitive file system that names
+  `outDir` differently, is not detected.
+- Vite prints the stack trace of a build failure, with absolute paths.
+- Not tested: Windows, Node.js 24, Vite releases other than the tested versions, and more than one
+  client environment.
