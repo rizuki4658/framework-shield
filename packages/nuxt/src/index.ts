@@ -1,6 +1,8 @@
 import { resolveConfig } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import type { NuxtModule } from 'nuxt/schema'
+import { auditPublicOutput } from './audit.js'
+import type { NitroLike } from './audit.js'
 import { assertCompatible } from './compatibility.js'
 import { MESSAGES } from './messages.js'
 
@@ -9,6 +11,9 @@ export type FrameworkShieldNuxtOptions = FrameworkShieldConfig
 
 const META = { name: '@framework-shield/nuxt', configKey: 'frameworkShield' } as const
 
+/** Nuxt instances the module is set up for, so it runs at most once per build. */
+const setUp = new WeakSet<object>()
+
 /**
  * The Framework Shield Nuxt module. A plain Nuxt module function, without
  * `@nuxt/kit`: Nuxt calls it with the inline module options and the Nuxt
@@ -16,24 +21,42 @@ const META = { name: '@framework-shield/nuxt', configKey: 'frameworkShield' } as
  *
  * When Nuxt sets it up, it checks the Node.js and Nuxt versions and validates
  * the `frameworkShield` options, so problems surface before the build starts.
- * It does nothing in `nuxt dev`.
+ * In `nuxt build` and `nuxt generate`, it audits the public output of Nitro at
+ * Nitro's `compiled` hook, once the output is complete. It does nothing in
+ * `nuxt dev` and `nuxi prepare`, or with `frameworkShield: false`.
  *
  * @throws {Error} when the Node.js or Nuxt version is not supported, or the
  *   options are passed as module options instead of under `frameworkShield`.
  * @throws {ConfigValidationError} when the options are invalid.
  */
 const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, nuxt) => {
+  const options = (nuxt.options as { frameworkShield?: unknown }).frameworkShield
+  // `false` disables the module. Nuxt 4 does not call the module then; Nuxt 3 does.
+  if (options === false || setUp.has(nuxt)) {
+    return
+  }
+  setUp.add(nuxt)
   assertCompatible({ node: process.versions.node, nuxt: nuxt._version })
   // Nuxt passes the options of `modules: [[module, options]]` here, `{}` without
   // them. Only the config key is read, so inline options are not ignored silently.
   if (Object.keys(inlineOptions).length > 0) {
     throw new Error(MESSAGES.inlineOptions)
   }
-  resolveConfig((nuxt.options as { frameworkShield?: unknown }).frameworkShield)
-  if (nuxt.options.dev) {
+  const config = resolveConfig(options)
+  if (nuxt.options.dev || nuxt.options._prepare) {
     return
   }
-  // The audit of the build output is added in Phase 6 STEP 2.
+  nuxt.hook('nitro:init', (instance) => {
+    const nitro = instance as unknown as NitroLike & {
+      hooks: { hook(name: 'compiled', handler: () => Promise<void>): void }
+    }
+    if (config.optimize) {
+      nitro.logger.warn(MESSAGES.optimizeWarning)
+    }
+    // Public assets, prerendered pages, and compressed variants are complete
+    // at `compiled`; at `prerender:done`, only the prerendered pages exist.
+    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro))
+  })
 }
 
 frameworkShield.getMeta = () => Promise.resolve(META)

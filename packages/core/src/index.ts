@@ -70,6 +70,7 @@ export type { BuildContext, BuildMetadata, CreateBuildContextOptions } from './b
 
 export type { Analyzer, AnalyzerContext, AnalyzerOutput } from './analysis/analyzer.js'
 export { createAnalyzerRegistry } from './analysis/registry.js'
+export { createDefaultAnalyzerRegistry } from './analysis/default-registry.js'
 export type { AnalyzerRegistry } from './analysis/registry.js'
 export { runAudit } from './analysis/audit.js'
 export type {

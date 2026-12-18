@@ -3,11 +3,7 @@ import { join } from 'node:path'
 import type { FrameworkShieldConfig, ReportOutcome } from '@framework-shield/core'
 import { beforeEach, describe, expect, it } from 'vitest'
 // Internal: tested directly for cases a real report cannot produce.
-import {
-  createDefaultRegistry,
-  failureMessage,
-  skipMessage,
-} from '../../../packages/vite/src/audit.js'
+import { failureMessage, skipMessage } from '../../../packages/vite/src/audit.js'
 import { CLEAN, run as runIn, useTempRoot, write as writeIn } from './harness.js'
 import type { Build, Environment } from './harness.js'
 
@@ -233,17 +229,5 @@ describe('failureMessage', () => {
     expect(failureMessage({ failBuild: true, reasons: [] })).toBe(
       '[framework-shield] Build failed: the Framework Shield report requires the build to fail.',
     )
-  })
-})
-
-describe('createDefaultRegistry', () => {
-  it('registers the five analyzers with their default required', () => {
-    expect(createDefaultRegistry().analyzers.map((a) => [a.id, a.required])).toEqual([
-      ['framework-fingerprint', false],
-      ['source-maps', true],
-      ['development-artifacts', true],
-      ['budgets', true],
-      ['metadata', false],
-    ])
   })
 })

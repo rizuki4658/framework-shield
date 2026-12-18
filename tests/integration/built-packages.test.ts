@@ -57,6 +57,7 @@ describe('built packages', () => {
       'createAnalyzerRegistry',
       'createBudgetAnalyzer',
       'createBuildContext',
+      'createDefaultAnalyzerRegistry',
       'createDevelopmentArtifactAnalyzer',
       'createDiskWriter',
       'createFingerprintAnalyzer',

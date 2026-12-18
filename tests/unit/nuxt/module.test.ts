@@ -143,16 +143,6 @@ describe('the Nuxt module', () => {
     expect(dev.hooks.hook).not.toHaveBeenCalled()
   })
 
-  // STEP 1 only: no hook audits the build output yet.
-  it('registers no hook in a build yet', async () => {
-    const build = fakeNuxt()
-
-    await setup(build)
-
-    expect(build.hook).not.toHaveBeenCalled()
-    expect(build.hooks.hook).not.toHaveBeenCalled()
-  })
-
   it('does not modify the Nuxt options or the user options', async () => {
     const options = Object.freeze({
       failOn: 'high',

@@ -2,33 +2,17 @@
 // decisions and the failure message can be tested without running Vite.
 
 import {
-  createAnalyzerRegistry,
-  createBudgetAnalyzer,
   createBuildContext,
-  createDevelopmentArtifactAnalyzer,
-  createFrameworkFingerprintAnalyzer,
-  createMetadataAnalyzer,
+  createDefaultAnalyzerRegistry,
   createReport,
-  createSourceMapAnalyzer,
   formatJsonReport,
   formatTextSummary,
   runAudit,
 } from '@framework-shield/core'
-import type { AnalyzerRegistry, ReportOutcome, ResolvedConfig } from '@framework-shield/core'
+import type { ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
 import { displayPath, unsafeReason, writeReportFile } from './report-file.js'
 import type { Protected } from './report-file.js'
-
-/** The analyzers of every audit, each with its default `required`. */
-export function createDefaultRegistry(): AnalyzerRegistry {
-  return createAnalyzerRegistry([
-    createFrameworkFingerprintAnalyzer(),
-    createSourceMapAnalyzer(),
-    createDevelopmentArtifactAnalyzer(),
-    createBudgetAnalyzer(),
-    createMetadataAnalyzer(),
-  ])
-}
 
 export interface BuildState {
   /** The error `closeBundle` received, when the build itself failed. */
@@ -116,7 +100,11 @@ export async function auditOutput(options: {
   readonly watchMode: boolean
 }): Promise<void> {
   const build = await createBuildContext({ rootDir: options.outDir })
-  const audit = await runAudit({ registry: createDefaultRegistry(), build, config: options.config })
+  const audit = await runAudit({
+    registry: createDefaultAnalyzerRegistry(),
+    build,
+    config: options.config,
+  })
   const report = createReport({ build, audit })
   options.logger.info(formatTextSummary(report).trimEnd())
 

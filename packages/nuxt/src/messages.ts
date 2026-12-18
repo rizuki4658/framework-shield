@@ -3,6 +3,7 @@
 
 import { SUPPORTED_NODE_RANGE, SUPPORTED_NUXT_RANGE } from './support.js'
 
+const PREFIX = '[framework-shield]'
 const MODULE = 'The Framework Shield Nuxt module'
 const CLI_HINT = 'Use the Framework Shield CLI to audit the build output instead.'
 
@@ -12,6 +13,16 @@ export const MESSAGES = {
   nuxtUnsupported: `${MODULE} supports Nuxt ${SUPPORTED_NUXT_RANGE}, but this is Nuxt {version}. ${CLI_HINT}`,
   nuxtUntested: `${MODULE} supports Nuxt ${SUPPORTED_NUXT_RANGE}, but this is Nuxt {version}. Nuxt {major} has not been tested with the module yet. ${CLI_HINT}`,
   nuxtUnreadable: `${MODULE} supports Nuxt ${SUPPORTED_NUXT_RANGE}, but the Nuxt version could not be read. ${CLI_HINT}`,
+  // Logged through Nitro's logger during `nuxt build` and `nuxt generate`.
+  optimizeWarning: `${PREFIX} optimize is enabled, but Framework Shield has no built-in optimizer, so the Nuxt module performs no optimization and does not modify the build output. Custom optimizers run only through Core's runOptimization, which the module does not call.`,
+  skippedAuditDisabled: `${PREFIX} Audit skipped: audit is disabled in the Framework Shield options.`,
+  skippedNoPublicDir: `${PREFIX} Audit skipped: Nitro writes no public directory (nitro.noPublicDir is true), so there is no public output to audit.`,
+
+  // The build failure, thrown from Nitro's compiled hook.
+  buildFailed: `${PREFIX} Build failed: {reasons}`,
+  failBuildWithoutReasons: 'the Framework Shield report requires the build to fail.',
+  publicDirUnreadable: 'The public output directory "{path}" could not be read ({problem}).',
+
   // Thrown when options are passed in `modules` instead of the config key.
   inlineOptions: `${MODULE} reads its options from the frameworkShield key of nuxt.config, not from module options in modules. Move them to frameworkShield.`,
 } as const

@@ -66,7 +66,8 @@ Problems are reported when `vite.config` is loaded, before the build starts, as 
 
 ### Analyzers
 
-Every audit runs five analyzers, each with Core's default `required`. A required analyzer that fails
+Every audit runs Core's default analyzers (`createDefaultAnalyzerRegistry()`), each with its default
+`required`. A required analyzer that fails
 (for example, cannot read an artifact) makes the audit incomplete, which fails the build. The plugin
 has no option to change `required`.
 

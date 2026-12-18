@@ -355,6 +355,18 @@ await check('core: metadata analyzer', async () => {
   }
 })
 
+await check('core: default analyzer registry', async () => {
+  const { createDefaultAnalyzerRegistry } = await import('@framework-shield/core')
+  const analyzers = createDefaultAnalyzerRegistry()
+    .analyzers.map((a) => `${a.id}:${String(a.required)}`)
+    .join(',')
+  const expected =
+    'framework-fingerprint:false,source-maps:true,development-artifacts:true,budgets:true,metadata:false'
+  if (analyzers !== expected) {
+    throw new Error(`unexpected analyzers: ${analyzers}`)
+  }
+})
+
 await check('cli: run built bin', () => {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)
