@@ -216,8 +216,8 @@ pipeline, and Framework Shield does not optimize those assets.
 
 | Step | Scope                                                     | Status    |
 | ---- | --------------------------------------------------------- | --------- |
-| 1    | Plugin contract and version checks ([docs](docs/vite.md)) | 🚧 Review |
-| 2    | Build lifecycle integration: audit of the client output   | ⏳        |
+| 1    | Plugin contract and version checks ([docs](docs/vite.md)) | ✅ Done   |
+| 2    | Build lifecycle integration: audit of the client output   | 🚧 Review |
 | 3    | JSON report output, never inside the deployed output      | ⏳        |
 | 4    | Compatibility tests on Vite 5, 6, 7, and 8                | ⏳        |
 | 5    | Documentation and examples                                | ⏳        |

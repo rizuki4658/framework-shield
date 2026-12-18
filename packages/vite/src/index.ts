@@ -1,7 +1,9 @@
+import { resolve } from 'node:path'
 import { resolveConfig } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import { version as viteVersion } from 'vite'
-import type { Plugin } from 'vite'
+import type { Plugin, ResolvedConfig as ViteResolvedConfig } from 'vite'
+import { auditOutput, skipReason } from './audit.js'
 import { assertCompatible } from './compatibility.js'
 
 /** Options of the Vite plugin: the Framework Shield configuration. */
@@ -11,10 +13,23 @@ const OPTIMIZE_WARNING =
   'optimize is enabled, but Framework Shield has no built-in optimizer, so it performs no ' +
   'built-in optimization. The build output is not modified by this option.'
 
+/** The parts of a build configuration the audit reads. */
+interface BuildConfig {
+  readonly root: string
+  readonly build: { readonly outDir: string; readonly write: boolean; readonly ssr?: unknown }
+  readonly logger: { info(message: string): void }
+}
+
+/** Vite 6 and later run each build in an environment; Vite 5 has none. */
+interface EnvironmentContext {
+  readonly environment?: { readonly config: BuildConfig & { readonly consumer: string } }
+}
+
 /**
  * Creates the Framework Shield Vite plugin. It checks the Node.js and Vite
  * versions and validates the options when it is called, so problems surface
- * before the build starts. It only runs for `vite build`.
+ * before the build starts. It only runs for `vite build`, and audits the
+ * client output after Vite has written it.
  *
  * @throws {Error} when the Node.js or Vite version is not supported.
  * @throws {ConfigValidationError} when the options are invalid.
@@ -22,15 +37,40 @@ const OPTIMIZE_WARNING =
 export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
   assertCompatible({ node: process.versions.node, vite: viteVersion })
   const config = resolveConfig(options)
+  let viteConfig: ViteResolvedConfig | undefined
 
   return {
     name: 'framework-shield',
     apply: 'build',
     enforce: 'post',
     configResolved(resolved) {
+      viteConfig = resolved
       if (config.optimize) {
         resolved.logger.warn(`[framework-shield] ${OPTIMIZE_WARNING}`)
       }
+    },
+    async closeBundle(error?: unknown) {
+      const environment = (this as EnvironmentContext).environment
+      const build: BuildConfig | undefined = environment?.config ?? viteConfig
+      if (build === undefined) {
+        return
+      }
+      const reason = skipReason({
+        error,
+        consumer: environment?.config.consumer,
+        ssr: build.build.ssr as boolean | string | undefined,
+        write: build.build.write,
+        audit: config.audit,
+      })
+      if (reason !== undefined) {
+        build.logger.info(`[framework-shield] Audit skipped: ${reason}`)
+        return
+      }
+      await auditOutput({
+        outDir: resolve(build.root, build.build.outDir),
+        config,
+        logger: build.logger,
+      })
     },
   }
 }

@@ -90,10 +90,10 @@ describe('frameworkShield', () => {
     expect(plugin).toMatchObject({ name: 'framework-shield', apply: 'build', enforce: 'post' })
   })
 
-  // STEP 1 only: no hook audits the build output yet.
-  it('has no build output hooks yet', () => {
+  it('audits the build output only in closeBundle', () => {
     expect(Object.keys(frameworkShield()).sort()).toEqual([
       'apply',
+      'closeBundle',
       'configResolved',
       'enforce',
       'name',
