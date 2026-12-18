@@ -12,6 +12,11 @@ import {
 import type { BuildContext, ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
 
+export interface Logger {
+  info(message: string): void
+  warn(message: string): void
+}
+
 /** The parts of Nitro the audit reads. */
 export interface NitroLike {
   readonly options: {
@@ -19,9 +24,12 @@ export interface NitroLike {
     readonly noPublicDir?: boolean
     readonly output: { readonly publicDir: string }
   }
-  readonly logger: {
-    info(message: string): void
-    warn(message: string): void
+  readonly logger: Logger & {
+    /**
+     * A new consola instance with these options; Nitro's logger is unchanged.
+     * consola reads log level names such as `'info'` and `'silent'`.
+     */
+    create(options: { readonly level: string | number }): Logger
   }
 }
 
@@ -76,21 +84,25 @@ async function publicOutput(nitro: NitroLike): Promise<BuildContext> {
 
 /**
  * Audits the public output of Nitro, unless it is skipped, and prints the text
- * summary through Nitro's logger.
+ * summary through `logger`.
  *
  * @throws {Error} when the report outcome fails the build, or the public
  *   directory cannot be read.
  */
-export async function auditPublicOutput(config: ResolvedConfig, nitro: NitroLike): Promise<void> {
+export async function auditPublicOutput(
+  config: ResolvedConfig,
+  nitro: NitroLike,
+  logger: Logger,
+): Promise<void> {
   const skipped = skipMessage(config, nitro)
   if (skipped !== undefined) {
-    nitro.logger.info(skipped)
+    logger.info(skipped)
     return
   }
   const build = await publicOutput(nitro)
   const audit = await runAudit({ registry: createDefaultAnalyzerRegistry(), build, config })
   const report = createReport({ build, audit })
-  nitro.logger.info(formatTextSummary(report).trimEnd())
+  logger.info(formatTextSummary(report).trimEnd())
   if (report.outcome.failBuild) {
     throw new Error(failureMessage(report.outcome))
   }

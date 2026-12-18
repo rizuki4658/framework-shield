@@ -50,12 +50,16 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
     const nitro = instance as unknown as NitroLike & {
       hooks: { hook(name: 'compiled', handler: () => Promise<void>): void }
     }
+    // Nuxt 4 sets Nitro's logger to warnings only during builds, which would hide
+    // the summary. A derived logger follows the Nuxt log level instead, without
+    // changing Nitro's.
+    const logger = nitro.logger.create({ level: nuxt.options.logLevel })
     if (config.optimize) {
-      nitro.logger.warn(MESSAGES.optimizeWarning)
+      logger.warn(MESSAGES.optimizeWarning)
     }
     // Public assets, prerendered pages, and compressed variants are complete
     // at `compiled`; at `prerender:done`, only the prerendered pages exist.
-    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro))
+    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro, logger))
   })
 }
 

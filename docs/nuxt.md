@@ -91,12 +91,25 @@ relative to the Nitro root and the error code, never the absolute path.
 With `optimize: true`, the module warns at `nitro:init`, in builds only: there is no built-in
 optimizer, so nothing is optimized or modified.
 
+## Logging
+
+The module prints through a logger derived from Nitro's, `nitro.logger.create({ level:
+nuxt.options.logLevel })`: the summary and the skip messages as `info`, the `optimize` warning as
+`warn`. Nuxt 4 sets Nitro's own logger to warnings only during builds (`logLevel: 1` for Nitro in
+`@nuxt/nitro-server` 4.7.1; Nuxt 3 keeps 3), which would hide the summary. The derived logger
+follows the Nuxt log level instead and does not change Nitro's logger:
+
+| `logLevel` (Nuxt) | Summary and skip messages | `optimize` warning | A failing audit                |
+| ----------------- | ------------------------- | ------------------ | ------------------------------ |
+| `info` (default)  | shown                     | shown              | fails the build, message shown |
+| `verbose`         | shown                     | shown              | fails the build, message shown |
+| `silent`          | hidden                    | hidden             | fails the build, message shown |
+
+Checked with real builds of Nuxt 3.15.4, 3.21.11, and 4.7.1 (consola 3.4.2). The failure is thrown,
+not logged, so it does not depend on the log level.
+
 ## Limitations
 
-- **Nuxt 4 hides the summary and the skip messages.** Nuxt 4.7.1 sets Nitro's logger to the warning
-  level during builds (`nitro.logger.level` is 1; 3 on Nuxt 3), so messages printed with
-  `nitro.logger.info` do not appear. The audit still runs and a failure still fails the build with
-  its message. Under review (Phase 6 STEP 2).
 - Compressed variants (`.gz`, `.br`) are deployed artifacts and are audited like any other file: a
   file and its compressed variants all count toward budget totals, including `all.total`.
 - Only Nitro's default presets are observed: `node-server` for `nuxt build` and `static` for
