@@ -1,0 +1,274 @@
+import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { ConfigValidationError, REPORT_SCHEMA } from '@framework-shield/core'
+import { Ajv } from 'ajv'
+import { describe, expect, it } from 'vitest'
+// Internal: the messages of both adapters, which must not drift apart.
+import { MESSAGES as NUXT } from '../../../packages/nuxt/src/messages.js'
+import { MESSAGES as VITE } from '../../../packages/vite/src/messages.js'
+import { build as buildIn, CLEAN, COMMENTED, useTempRoot, write as writeIn } from './harness.js'
+import type { Run } from './harness.js'
+
+const root = useTempRoot()
+const write = (dir: string, files: Record<string, string>) => {
+  writeIn(root(), dir, files)
+}
+const build = (run: Run = {}) => buildIn(root(), run)
+const validate = new Ajv({ strict: true, allErrors: true }).compile(REPORT_SCHEMA)
+
+function readReport(path: string): { schemaVersion: number; outcome: { failBuild: boolean } } {
+  return JSON.parse(readFileSync(join(root(), path), 'utf8')) as {
+    schemaVersion: number
+    outcome: { failBuild: boolean }
+  }
+}
+
+async function issues(run: Run): Promise<unknown> {
+  const error: unknown = await build(run).catch((e: unknown) => e)
+  expect(error).toBeInstanceOf(ConfigValidationError)
+  return (error as ConfigValidationError).issues
+}
+
+describe('report options', () => {
+  it('uses the same messages as the Vite plugin', () => {
+    for (const key of [
+      'reportNotObject',
+      'reportUnknownOption',
+      'reportJsonNotString',
+      'reportJsonEmpty',
+      'reportInsideDeployed',
+      'reportNotUpdated',
+      'reportWritten',
+      'reportWriteFailed',
+      'reportNotWritten',
+    ] as const) {
+      expect(NUXT[key]).toBe(VITE[key])
+    }
+  })
+
+  it.each([
+    ['a string', 'r.json', 'report', 'expected an object, received a value of type string.'],
+    ['an array', ['r.json'], 'report', 'expected an object, received an array.'],
+    ['null', null, 'report', 'expected an object, received null.'],
+  ])('rejects report as %s', async (_case, report, path, message) => {
+    expect(await issues({ options: { report } as never })).toEqual([{ path, message }])
+  })
+
+  it.each([
+    ['empty', '', 'expected a non-empty path.'],
+    ['whitespace only', ' \t', 'expected a non-empty path.'],
+    ['a number', 1, 'expected a string, received 1.'],
+  ])('rejects report.json that is %s', async (_case, json, message) => {
+    expect(await issues({ options: { report: { json } } as never })).toEqual([
+      { path: 'report.json', message },
+    ])
+  })
+
+  it('rejects unknown keys, after Core problems', async () => {
+    expect(
+      await issues({
+        options: { failOn: 'urgent', report: { json: 'r.json', html: 'x' } } as never,
+      }),
+    ).toEqual([
+      expect.objectContaining({ path: 'failOn' }),
+      { path: 'report', message: 'unknown option "html". Valid options: "json".' },
+    ])
+  })
+
+  it('does not modify the options', async () => {
+    write('.output/public', CLEAN)
+    const options = Object.freeze({ report: Object.freeze({ json: 'r.json' }) })
+
+    await (
+      await build({ options })
+    ).compiled
+
+    expect(options).toEqual({ report: { json: 'r.json' } })
+  })
+})
+
+describe('the JSON report', () => {
+  it('is written relative to the root, valid against schema v1', async () => {
+    write('.output/public', CLEAN)
+    const { printed, compiled } = await build({ options: { report: { json: 'reports/fs.json' } } })
+
+    await expect(compiled).resolves.toBeUndefined()
+    expect(validate(readReport('reports/fs.json'))).toBe(true)
+    expect(readReport('reports/fs.json')).toMatchObject({
+      schemaVersion: 1,
+      outcome: { failBuild: false },
+    })
+    expect(readFileSync(join(root(), 'reports/fs.json'), 'utf8')).not.toContain('reports/fs.json')
+    expect(printed.at(-1)).toEqual({
+      type: 'info',
+      message: '[framework-shield] Report written to reports/fs.json',
+    })
+  })
+
+  it('is written before the audit fails the build', async () => {
+    write('.output/public', COMMENTED)
+    const { compiled } = await build({
+      options: { failOn: 'informational', report: { json: 'r.json' } },
+    })
+
+    await expect(compiled).rejects.toThrow(
+      '[framework-shield] Build failed: The audit found 1 finding at or above "informational".',
+    )
+    expect(readReport('r.json').outcome.failBuild).toBe(true)
+  })
+
+  it('fails a passing build when it cannot be written', async () => {
+    write('.output/public', CLEAN)
+    write('.', { blocker: 'a file' })
+    const { printed, compiled } = await build({ options: { report: { json: 'blocker/r.json' } } })
+
+    await expect(compiled).rejects.toThrow(
+      /^\[framework-shield\] Build failed: The JSON report could not be written to "blocker\/r\.json" \(E[A-Z]+\)\.$/,
+    )
+    expect(printed.map((p) => p.message).join('\n')).not.toContain('Report written')
+  })
+
+  it('keeps both reasons, the audit first', async () => {
+    write('.output/public', COMMENTED)
+    write('.', { blocker: 'a file' })
+    const { compiled } = await build({
+      options: { failOn: 'informational', report: { json: 'blocker/r.json' } },
+    })
+
+    await expect(compiled).rejects.toThrow(
+      /^\[framework-shield\] Build failed: The audit found 1 finding at or above "informational"\. The JSON report could not be written to "blocker\/r\.json" \(E[A-Z]+\)\.$/,
+    )
+  })
+
+  it('never shows absolute paths in logs or errors', async () => {
+    write('.output/public', COMMENTED)
+    write('.', { blocker: 'a file' })
+    const failed = await build({
+      options: { failOn: 'informational', report: { json: 'blocker/r.json' } },
+    })
+    const error = await failed.compiled.then(
+      () => '',
+      (e: unknown) => (e as Error).message,
+    )
+    const rejected = await build({ options: { report: { json: '.output/r.json' } } }).then(
+      () => '',
+      (e: unknown) => (e as Error).message,
+    )
+    const output = [...failed.printed.map((p) => p.message), error, rejected].join('\n')
+
+    expect(output).toContain('blocker/r.json')
+    expect(output).toContain('.output/r.json')
+    expect(output).not.toContain(root())
+    expect(output).not.toContain(tmpdir())
+  })
+})
+
+describe('report destinations', () => {
+  it.each([
+    ['.output/r.json', '"nitro.output.dir" ', '".output"'],
+    ['.output/nitro.json', '"nitro.output.dir" ', '".output"'],
+    ['.output/public/r.json', '"nitro.output.dir" ', '".output"'],
+    ['.output/server/chunks/r.json', '"nitro.output.dir" ', '".output"'],
+    ['.output', '"nitro.output.dir" ', '".output"'],
+    ['public/r.json', '"dir.public" ', '"public"'],
+    ['public/nested/r.json', '"dir.public" ', '"public"'],
+    ['.nuxt/dist/client/_nuxt/r.json', '"nitro.publicAssets" ', '".nuxt/dist/client/_nuxt"'],
+  ])('rejects %s at nitro:init, before the build', async (json, option, dir) => {
+    const shown = json === '.output' ? '.output' : json
+    expect(await issues({ options: { report: { json } } })).toEqual([
+      {
+        path: 'report.json',
+        message: `"${shown}" is inside ${option.slice(1, -2)} (${dir}), which is deployed. Choose a path outside of it.`,
+      },
+    ])
+  })
+
+  it('names the source public directory on Nuxt 4, where dir.public is absolute', async () => {
+    const result = await issues({
+      dirPublic: join(root(), 'public'),
+      options: { report: { json: 'public/r.json' } },
+    })
+
+    expect(JSON.stringify(result)).toContain('is inside dir.public (\\"public\\")')
+  })
+
+  it.each([
+    '.output-reports/r.json',
+    '.outputs/r.json',
+    'public-report/r.json',
+    'publication/r.json',
+    'reports/r.json',
+    '.nuxt/r.json',
+    '../r.json',
+  ])('accepts %s', async (json) => {
+    write('.output/public', CLEAN)
+    const { compiled } = await build({ options: { report: { json } } })
+
+    await expect(compiled).resolves.toBeUndefined()
+  })
+
+  it.skipIf(process.platform === 'win32')(
+    'rejects a path through a symlink into the output (POSIX only)',
+    async () => {
+      mkdirSync(join(root(), '.output'))
+      symlinkSync(join(root(), '.output'), join(root(), 'reports'))
+
+      expect(
+        JSON.stringify(await issues({ options: { report: { json: 'reports/r.json' } } })),
+      ).toContain('is inside nitro.output.dir')
+    },
+  )
+
+  it('checks again at compiled, before writing', async () => {
+    write('.output/public', CLEAN)
+    write('dist/public', CLEAN)
+    const { printed, compiled } = await build({
+      options: { report: { json: 'dist/r.json' } },
+      // A module that changes the output directory after nitro:init.
+      beforeCompiled: (nitro) => {
+        nitro.options.output.dir = join(root(), 'dist')
+      },
+    })
+
+    await expect(compiled).rejects.toThrow(
+      '[framework-shield] Build failed: The JSON report was not written: "dist/r.json" is ' +
+        'inside nitro.output.dir ("dist"), which is deployed. Choose a path outside of it.',
+    )
+    expect(printed[0]?.message).toContain('Framework Shield')
+    expect(existsSync(join(root(), 'dist', 'r.json'))).toBe(false)
+  })
+})
+
+describe('skipped audits and the report', () => {
+  it.each([
+    ['audit: false', { options: { audit: false, report: { json: 'r.json' } } }],
+    ['noPublicDir', { noPublicDir: true, options: { report: { json: 'r.json' } } }],
+  ] as const)('neither writes nor deletes the report with %s', async (_case, run) => {
+    write('.', { 'r.json': 'previous' })
+    const { printed, compiled } = await build(run)
+
+    await expect(compiled).resolves.toBeUndefined()
+    expect(readFileSync(join(root(), 'r.json'), 'utf8')).toBe('previous')
+    expect(printed).toEqual([
+      {
+        type: 'info',
+        message: expect.stringMatching(
+          /^\[framework-shield\] Audit skipped: .* The JSON report was not updated\.$/,
+        ) as unknown,
+      },
+    ])
+  })
+
+  it('keeps the report when the build fails before compiled', async () => {
+    write('.', { 'r.json': 'previous' })
+    const { printed, compiled } = await build({
+      options: { report: { json: 'r.json' } },
+      stopBeforeCompiled: true,
+    })
+
+    await compiled
+    expect(readFileSync(join(root(), 'r.json'), 'utf8')).toBe('previous')
+    expect(printed).toEqual([])
+  })
+})

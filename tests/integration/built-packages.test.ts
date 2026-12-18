@@ -50,6 +50,7 @@ describe('built packages', () => {
       'REMEDIATION_SAFETIES',
       'REPORT_SCHEMA',
       'REPORT_SCHEMA_VERSION',
+      'ReportWriteError',
       'SEVERITIES',
       'SEVERITY_DEFINITIONS',
       'SOURCE_MAP_POLICIES',
@@ -69,6 +70,7 @@ describe('built packages', () => {
       'formatJsonReport',
       'formatTextSummary',
       'isConfidence',
+      'isPathInside',
       'isPillar',
       'isRuleId',
       'isSeverity',
@@ -81,6 +83,7 @@ describe('built packages', () => {
       'runOptimization',
       'summarizeFrameworks',
       'validateConfig',
+      'writeReportFile',
     ])
   })
 

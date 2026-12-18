@@ -122,6 +122,7 @@ export type {
 } from './report/report.js'
 export { REPORT_SCHEMA } from './report/schema.js'
 export { formatJsonReport, formatTextSummary } from './report/format.js'
+export { isPathInside, ReportWriteError, writeReportFile } from './report/report-file.js'
 
 export { FINGERPRINT_CATALOG } from './fingerprint/catalog/catalog.js'
 export type { FingerprintCatalogEntry } from './fingerprint/catalog/catalog.js'

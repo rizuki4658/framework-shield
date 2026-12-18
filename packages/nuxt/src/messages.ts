@@ -22,6 +22,22 @@ export const MESSAGES = {
   buildFailed: `${PREFIX} Build failed: {reasons}`,
   failBuildWithoutReasons: 'the Framework Shield report requires the build to fail.',
   publicDirUnreadable: 'The public output directory "{path}" could not be read ({problem}).',
+  reportWriteFailed: 'The JSON report could not be written to "{path}" ({code}).',
+  reportNotWritten: 'The JSON report was not written: {reason}',
+
+  // The JSON report, logged through Nitro's logger.
+  reportWritten: `${PREFIX} Report written to {path}`,
+  /** Appended to a skip message when `report.json` is set. */
+  reportNotUpdated: 'The JSON report was not updated.',
+
+  // Issues of a ConfigValidationError, shown after `report:` or `report.json:`;
+  // the same as the Vite plugin's.
+  reportNotObject: 'expected an object, received {received}.',
+  reportUnknownOption: 'unknown option "{key}". Valid options: "json".',
+  reportJsonNotString: 'expected a string, received {received}.',
+  reportJsonEmpty: 'expected a non-empty path.',
+  reportInsideDeployed:
+    '"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.',
 
   // Thrown when options are passed in `modules` instead of the config key.
   inlineOptions: `${MODULE} reads its options from the frameworkShield key of nuxt.config, not from module options in modules. Move them to frameworkShield.`,

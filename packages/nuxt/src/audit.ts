@@ -6,8 +6,12 @@ import {
   createBuildContext,
   createDefaultAnalyzerRegistry,
   createReport,
+  formatJsonReport,
   formatTextSummary,
+  isPathInside,
+  ReportWriteError,
   runAudit,
+  writeReportFile,
 } from '@framework-shield/core'
 import type { BuildContext, ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
@@ -22,7 +26,9 @@ export interface NitroLike {
   readonly options: {
     readonly rootDir: string
     readonly noPublicDir?: boolean
-    readonly output: { readonly publicDir: string }
+    readonly output: { readonly dir: string; readonly publicDir: string }
+    /** Directories Nitro copies into the public output, `public/` among them. */
+    readonly publicAssets: readonly { readonly dir: string }[]
   }
   readonly logger: Logger & {
     /**
@@ -44,13 +50,86 @@ export function skipMessage(config: ResolvedConfig, nitro: NitroLike): string | 
   return undefined
 }
 
-/** The message of the error that fails the build, from the report outcome. */
-export function failureMessage(outcome: ReportOutcome): string {
-  const reasons =
-    outcome.reasons.length > 0
+/**
+ * The message of the error that fails the build: the reasons of the report
+ * outcome, then failures of the module itself, such as an unwritten report.
+ */
+export function failureMessage(
+  outcome: ReportOutcome,
+  adapterReasons: readonly string[] = [],
+): string {
+  const reasons = outcome.failBuild
+    ? outcome.reasons.length > 0
       ? outcome.reasons.map((reason) => reason.message)
       : [MESSAGES.failBuildWithoutReasons]
-  return formatMessage(MESSAGES.buildFailed, { reasons: reasons.join(' ') })
+    : []
+  return formatMessage(MESSAGES.buildFailed, { reasons: [...reasons, ...adapterReasons].join(' ') })
+}
+
+/** A path for messages: relative to the root, never absolute. */
+export function displayPath(root: string, path: string): string {
+  return relative(root, path).split(sep).join('/') || '.'
+}
+
+export interface ReportTarget {
+  /** The Nuxt root directory, which messages show paths relative to. */
+  readonly root: string
+  /** Absolute path of the JSON report. */
+  readonly file: string
+  /** The resolved source `public/` directory of Nuxt, to name it in messages. */
+  readonly sourcePublicDir: string
+}
+
+/**
+ * Why the report must not be written to `target.file`, or `undefined` when it
+ * may: the whole Nitro output directory is deployed, and every public asset
+ * directory, `public/` among them, is copied into it.
+ */
+export function unsafeReason(target: ReportTarget, nitro: NitroLike): string | undefined {
+  const directories = [
+    { option: 'nitro.output.dir', dir: nitro.options.output.dir },
+    ...nitro.options.publicAssets.map(({ dir }) => ({
+      option:
+        isPathInside(target.sourcePublicDir, dir) && isPathInside(dir, target.sourcePublicDir)
+          ? 'dir.public'
+          : 'nitro.publicAssets',
+      dir,
+    })),
+  ]
+  for (const { option, dir } of directories) {
+    if (isPathInside(dir, target.file)) {
+      return formatMessage(MESSAGES.reportInsideDeployed, {
+        path: displayPath(target.root, target.file),
+        option,
+        dir: displayPath(target.root, dir),
+      })
+    }
+  }
+  return undefined
+}
+
+/** Writes the JSON report, or returns why it was not written. */
+async function writeReport(
+  target: ReportTarget,
+  nitro: NitroLike,
+  content: string,
+  logger: Logger,
+): Promise<string | undefined> {
+  const unsafe = unsafeReason(target, nitro)
+  if (unsafe !== undefined) {
+    return formatMessage(MESSAGES.reportNotWritten, { reason: unsafe })
+  }
+  const path = displayPath(target.root, target.file)
+  try {
+    await writeReportFile(target.file, content)
+  } catch (error) {
+    return formatMessage(MESSAGES.reportWriteFailed, {
+      path,
+      code: error instanceof ReportWriteError ? error.code : 'UNKNOWN',
+    })
+  }
+  logger.info(formatMessage(MESSAGES.reportWritten, { path }))
+  return undefined
 }
 
 function errorCode(error: unknown): string | undefined {
@@ -83,27 +162,36 @@ async function publicOutput(nitro: NitroLike): Promise<BuildContext> {
 }
 
 /**
- * Audits the public output of Nitro, unless it is skipped, and prints the text
- * summary through `logger`.
+ * Audits the public output of Nitro, unless it is skipped, prints the text
+ * summary through `logger`, and writes the JSON report when one is requested,
+ * before the build can fail.
  *
- * @throws {Error} when the report outcome fails the build, or the public
- *   directory cannot be read.
+ * @throws {Error} when the report outcome fails the build, the public
+ *   directory cannot be read, or the requested JSON report cannot be written.
  */
 export async function auditPublicOutput(
   config: ResolvedConfig,
   nitro: NitroLike,
   logger: Logger,
+  report?: ReportTarget,
 ): Promise<void> {
   const skipped = skipMessage(config, nitro)
   if (skipped !== undefined) {
-    logger.info(skipped)
+    logger.info(report === undefined ? skipped : `${skipped} ${MESSAGES.reportNotUpdated}`)
     return
   }
   const build = await publicOutput(nitro)
   const audit = await runAudit({ registry: createDefaultAnalyzerRegistry(), build, config })
-  const report = createReport({ build, audit })
-  logger.info(formatTextSummary(report).trimEnd())
-  if (report.outcome.failBuild) {
-    throw new Error(failureMessage(report.outcome))
+  const result = createReport({ build, audit })
+  logger.info(formatTextSummary(result).trimEnd())
+  const adapterReasons: string[] = []
+  if (report !== undefined) {
+    const notWritten = await writeReport(report, nitro, formatJsonReport(result), logger)
+    if (notWritten !== undefined) {
+      adapterReasons.push(notWritten)
+    }
+  }
+  if (result.outcome.failBuild || adapterReasons.length > 0) {
+    throw new Error(failureMessage(result.outcome, adapterReasons))
   }
 }

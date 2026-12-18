@@ -5,7 +5,15 @@
 //   pnpm build
 //   nvm exec 14 node tests/smoke/runtime.mjs
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -364,6 +372,37 @@ await check('core: default analyzer registry', async () => {
     'framework-fingerprint:false,source-maps:true,development-artifacts:true,budgets:true,metadata:false'
   if (analyzers !== expected) {
     throw new Error(`unexpected analyzers: ${analyzers}`)
+  }
+})
+
+await check('core: writeReportFile and isPathInside', async () => {
+  const { isPathInside, ReportWriteError, writeReportFile } = await import('@framework-shield/core')
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    await writeReportFile(join(root, 'a', 'r.json'), 'one')
+    await writeReportFile(join(root, 'a', 'r.json'), 'two')
+    if (readFileSync(join(root, 'a', 'r.json'), 'utf8') !== 'two') {
+      throw new Error('report not replaced')
+    }
+    if (readdirSync(join(root, 'a')).join(',') !== 'r.json') {
+      throw new Error('temporary file left behind')
+    }
+    writeFileSync(join(root, 'blocker'), 'x')
+    const error = await writeReportFile(join(root, 'blocker', 'r.json'), 'x').catch((e) => e)
+    if (!(error instanceof ReportWriteError) || error.message.includes(root)) {
+      throw new Error(`unexpected error: ${String(error && error.message)}`)
+    }
+    symlinkSync(join(root, 'a'), join(root, 'link'))
+    const inside = [
+      isPathInside(join(root, 'a'), join(root, 'a', 'x.json')),
+      isPathInside(join(root, 'a'), join(root, 'a-report', 'x.json')),
+      isPathInside(join(root, 'a'), join(root, 'link', 'new', 'x.json')),
+    ].join(',')
+    if (inside !== 'true,false,true') {
+      throw new Error(`unexpected isPathInside results: ${inside}`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

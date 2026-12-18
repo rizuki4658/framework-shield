@@ -82,7 +82,13 @@ describe('Nuxt compatibility', () => {
 function fakeNuxt(options: { dev?: boolean; frameworkShield?: unknown; version?: string } = {}) {
   return {
     _version: options.version ?? '4.7.1',
-    options: { dev: options.dev ?? false, frameworkShield: options.frameworkShield },
+    options: {
+      rootDir: '/project',
+      srcDir: '/project',
+      dir: { public: 'public' },
+      dev: options.dev ?? false,
+      frameworkShield: options.frameworkShield,
+    },
     hook: vi.fn(),
     hooks: { hook: vi.fn() },
   }
@@ -110,7 +116,7 @@ describe('the Nuxt module', () => {
   it.each([
     [{ sourceMaps: 'none' }, /sourceMaps: expected one of/],
     [{ failOn: 'urgent' }, /failOn: expected one of/],
-    [{ report: { json: 'r.json' } }, /unknown option "report"/],
+    [{ reports: { json: 'r.json' } }, /unknown option "reports"/],
     ['forbid', /expected an object/],
   ])('rejects invalid options %j with Core validation', (options, message) => {
     const run = () => setup(fakeNuxt({ frameworkShield: options }))

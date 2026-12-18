@@ -232,8 +232,8 @@ pipeline, and Framework Shield does not optimize those assets.
 | Step | Scope                                                                                                | Status    |
 | ---- | ---------------------------------------------------------------------------------------------------- | --------- |
 | 1    | Module contract and version checks                                                                   | ✅ Done   |
-| 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | 🚧 Review |
-| 3    | JSON report, with shared Core report writing and path checks                                         | ⏳        |
+| 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | ✅ Done   |
+| 3    | JSON report, with shared Core report writing and path checks                                         | 🚧 Review |
 | 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | ⏳        |
 | 5    | Documentation and examples                                                                           | ⏳        |
 

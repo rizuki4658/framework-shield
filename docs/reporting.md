@@ -96,6 +96,22 @@ Result: fail
   - The audit found 1 finding at or above "high".
 ```
 
+## Writing a report file
+
+`writeReportFile(file, content)` writes a report, such as `formatJsonReport(report)`, to a file:
+it creates the parent directories, writes a temporary file in the same directory, and renames it onto
+`file`, so the file is either the previous version or the complete new one (on one file system). The
+temporary file is removed when writing fails. Failures throw `ReportWriteError` with the error code
+(`EACCES`, `ENOSPC`, …) and no path, since file system messages contain absolute paths.
+
+`isPathInside(dir, path)` tells whether a path is a directory or inside it: by path segments, not
+string prefixes, and also with symlinks resolved in the existing parts of both paths, so a link into
+`dir`, or a path below it that does not exist yet, counts as inside. Relative paths are resolved
+against the working directory; Windows paths are compared without regard to case, as Node.js does.
+
+Both work on Node.js 14.18. The Vite plugin and the Nuxt module use them to keep the JSON report out
+of the deployed output.
+
 ## Limitations
 
 - **Only listed secrets are masked.** The reporter does not detect secrets. A secret that no

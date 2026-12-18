@@ -1,13 +1,19 @@
-import { resolveConfig } from '@framework-shield/core'
+import { isAbsolute, resolve } from 'node:path'
+import { ConfigValidationError } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import type { NuxtModule } from 'nuxt/schema'
-import { auditPublicOutput } from './audit.js'
-import type { NitroLike } from './audit.js'
+import { auditPublicOutput, unsafeReason } from './audit.js'
+import type { NitroLike, ReportTarget } from './audit.js'
 import { assertCompatible } from './compatibility.js'
 import { MESSAGES } from './messages.js'
+import { resolveOptions } from './options.js'
+import type { ReportOptions } from './options.js'
 
 /** Options of the Nuxt module, under the `frameworkShield` key of nuxt.config. */
-export type FrameworkShieldNuxtOptions = FrameworkShieldConfig
+export interface FrameworkShieldNuxtOptions extends FrameworkShieldConfig {
+  /** Adapter only. Never passed to Core. */
+  readonly report?: ReportOptions
+}
 
 const META = { name: '@framework-shield/nuxt', configKey: 'frameworkShield' } as const
 
@@ -42,10 +48,21 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
   if (Object.keys(inlineOptions).length > 0) {
     throw new Error(MESSAGES.inlineOptions)
   }
-  const config = resolveConfig(options)
+  const { config, reportJson } = resolveOptions(options)
   if (nuxt.options.dev || nuxt.options._prepare) {
     return
   }
+  const { rootDir, srcDir } = nuxt.options
+  const publicDir = nuxt.options.dir.public
+  const report: ReportTarget | undefined =
+    reportJson === undefined
+      ? undefined
+      : {
+          root: rootDir,
+          file: resolve(rootDir, reportJson),
+          // Nuxt 3 keeps `dir.public` relative to the source directory; Nuxt 4 resolves it.
+          sourcePublicDir: isAbsolute(publicDir) ? publicDir : resolve(srcDir, publicDir),
+        }
   nuxt.hook('nitro:init', (instance) => {
     const nitro = instance as unknown as NitroLike & {
       hooks: { hook(name: 'compiled', handler: () => Promise<void>): void }
@@ -53,13 +70,19 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
     // Nuxt 4 sets Nitro's logger to warnings only during builds, which would hide
     // the summary. A derived logger follows the Nuxt log level instead, without
     // changing Nitro's.
+    // Checked before the build, when the Nitro output directories are known, and
+    // again before the report is written.
+    const unsafe = report === undefined ? undefined : unsafeReason(report, nitro)
+    if (unsafe !== undefined) {
+      throw new ConfigValidationError([{ path: 'report.json', message: unsafe }])
+    }
     const logger = nitro.logger.create({ level: nuxt.options.logLevel })
     if (config.optimize) {
       logger.warn(MESSAGES.optimizeWarning)
     }
     // Public assets, prerendered pages, and compressed variants are complete
     // at `compiled`; at `prerender:done`, only the prerendered pages exist.
-    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro, logger))
+    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro, logger, report))
   })
 }
 

@@ -1,8 +1,8 @@
 # Nuxt module
 
 > **In development (Phase 6).** The module audits the final public output of `nuxt build` and
-> `nuxt generate`. There is no JSON report yet (STEP 3), and the Nuxt versions are not
-> compatibility-tested yet (STEP 4). Not published to npm.
+> `nuxt generate` and can write a JSON report. The Nuxt versions are not compatibility-tested yet
+> (STEP 4). Not published to npm.
 
 ```ts
 export default defineNuxtConfig({
@@ -10,6 +10,7 @@ export default defineNuxtConfig({
   frameworkShield: {
     sourceMaps: 'forbid',
     failOn: 'high',
+    report: { json: 'reports/framework-shield.json' },
   },
 })
 ```
@@ -91,6 +92,30 @@ relative to the Nitro root and the error code, never the absolute path.
 With `optimize: true`, the module warns at `nitro:init`, in builds only: there is no built-in
 optimizer, so nothing is optimized or modified.
 
+## JSON report
+
+`report: { json: 'reports/framework-shield.json' }` under `frameworkShield` writes the report,
+`formatJsonReport` of [report schema v1](reporting.md), to that path, resolved against
+`nuxt.options.rootDir`. It is opt-in. `report` is read by the module only: it is removed before Core
+validates the rest, and its validation messages are the same as the Vite plugin's.
+
+| Rule                | Behavior                                                                                                                                                                                                                                                  |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Forbidden locations | The whole Nitro output directory (`nitro.options.output.dir`, `.output` by default: public, server, and `nitro.json`), and every directory Nitro copies into the public output (`nitro.options.publicAssets`): Nuxt's `public/` and its generated assets. |
+| When checked        | At `nitro:init`, before the build: a forbidden path fails it with exit code 1, before `.output` is written. Again at `compiled`, right before writing, in case another module changed the directories.                                                    |
+| Path checks         | Core's `isPathInside`: by path segments, and with symlinks resolved, so `.output-reports/` is allowed and a link into `.output` is not. Nuxt 3 keeps `dir.public` relative to the source directory and Nuxt 4 resolves it; both are covered.              |
+| Writing             | Core's `writeReportFile`: parent directories created, a temporary file renamed onto the report, the temporary file removed on failure.                                                                                                                    |
+| Order               | After the summary and before the build fails, so a failed audit still leaves its report.                                                                                                                                                                  |
+| Write failure       | Fails the build, naming the path relative to the root and the error code. It is a module failure: `report.outcome` is not changed. When the audit fails too, its reasons come first.                                                                      |
+| Skipped audits      | With `audit: false` or `noPublicDir`, nothing is written or deleted, and the skip message ends with `The JSON report was not updated.`                                                                                                                    |
+| Failed builds       | When the client build or prerendering fails, Nitro never reaches `compiled`: the previous report stays as it was, and no message says so.                                                                                                                 |
+
+Checked with real builds of Nuxt 3.15.4, 3.21.11, and 4.7.1, with the packed packages: the report is
+written for `nuxt build` and `nuxt generate`, and before a failing audit fails the build; paths in
+`.output` (including `.output/nitro.json`) and in `public/` are rejected before the build; a report
+that cannot be written fails the build; `audit: false` and a failed prerender keep the previous
+report.
+
 ## Logging
 
 The module prints through a logger derived from Nitro's, `nitro.logger.create({ level:
@@ -112,6 +137,8 @@ not logged, so it does not depend on the log level.
 
 - Compressed variants (`.gz`, `.br`) are deployed artifacts and are audited like any other file: a
   file and its compressed variants all count toward budget totals, including `all.total`.
+- When the build fails, Nuxt 3 prints the stack trace of the error, which contains absolute paths;
+  the messages of the module do not.
 - Only Nitro's default presets are observed: `node-server` for `nuxt build` and `static` for
   `nuxt generate`. Other presets resolve `publicDir` differently and are not tested. Only the Vite
   builder is tested.

@@ -1,154 +1,23 @@
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
+import { chmodSync } from 'node:fs'
 import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
-import frameworkShield from '@framework-shield/nuxt'
-import type { FrameworkShieldNuxtOptions } from '@framework-shield/nuxt'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 // Internal: tested directly for a case a real report cannot produce.
 import { failureMessage } from '../../../packages/nuxt/src/audit.js'
+import {
+  build as buildIn,
+  CLEAN,
+  COMMENTED,
+  SUMMARY_PASS,
+  useTempRoot,
+  write as writeIn,
+} from './harness.js'
+import type { Run } from './harness.js'
 
-// The consola that Nitro's logger is an instance of, resolved through the Nuxt
-// that the module is developed with (consola 3.4.2, as in Nuxt 3.15 to 4.7).
-const fromNuxt = createRequire(
-  createRequire(new URL('../../../packages/nuxt/package.json', import.meta.url)).resolve(
-    'nuxt/package.json',
-  ),
-)
-
-/** The parts of a consola instance the tests use. */
-interface Consola {
-  readonly level: number
-  create(options: { level: string | number }): Consola
-  setReporters(reporters: { log(entry: { type: string; args: unknown[] }): void }[]): void
+const root = useTempRoot()
+const write = (dir: string, files: Record<string, string>) => {
+  writeIn(root(), dir, files)
 }
-
-const { createConsola } = (await import(pathToFileURL(fromNuxt.resolve('consola')).href)) as {
-  createConsola: (options: { level: number }) => Consola
-}
-
-let root = ''
-
-beforeEach(() => {
-  root = realpathSync(mkdtempSync(join(tmpdir(), 'fs-nuxt-')))
-})
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true })
-})
-
-function write(dir: string, files: Record<string, string>): void {
-  for (const [path, content] of Object.entries(files)) {
-    mkdirSync(join(root, dir, path, '..'), { recursive: true })
-    writeFileSync(join(root, dir, path), content)
-  }
-}
-
-type Handler = (...args: unknown[]) => unknown
-
-/** A hook system like Nuxt's and Nitro's: `hook` registers, `call` runs in order. */
-function hooks() {
-  const handlers = new Map<string, Handler[]>()
-  return {
-    hook: vi.fn((name: string, handler: Handler) => {
-      handlers.set(name, [...(handlers.get(name) ?? []), handler])
-    }),
-    async call(name: string, ...args: unknown[]) {
-      for (const handler of handlers.get(name) ?? []) {
-        await handler(...args)
-      }
-    },
-    count: (name: string) => handlers.get(name)?.length ?? 0,
-  }
-}
-
-interface Run {
-  readonly options?: FrameworkShieldNuxtOptions | false
-  /** `nuxt.options.logLevel`. Default: `info`. */
-  readonly logLevel?: 'silent' | 'info' | 'verbose'
-  /** The level of Nitro's logger: Nuxt 4 builds use 1 (warnings), Nuxt 3 builds 3. */
-  readonly nitroLevel?: number
-  readonly dev?: boolean
-  readonly prepare?: boolean
-  readonly publicDir?: string
-  readonly noPublicDir?: boolean
-  /** Sets the module up this many times on the same Nuxt instance. */
-  readonly installs?: number
-}
-
-/** Sets the module up like Nuxt does, then runs nitro:init and compiled like a build. */
-async function build(run: Run = {}) {
-  const nuxtHooks = hooks()
-  const nitroHooks = hooks()
-  // Nitro's logger: a consola instance whose output is recorded, not printed.
-  const printed: { type: string; message: string }[] = []
-  const nitroLogger = createConsola({ level: run.nitroLevel ?? 1 })
-  nitroLogger.setReporters([
-    {
-      log: (entry) => {
-        printed.push({ type: entry.type, message: entry.args.map(String).join(' ') })
-      },
-    },
-  ])
-  const create = vi.spyOn(nitroLogger, 'create')
-  const messages = (type: string) => printed.filter((p) => p.type === type).map((p) => p.message)
-  const logger = {
-    info: {
-      mock: {
-        get calls() {
-          return messages('info').map((m) => [m])
-        },
-      },
-    },
-    warn: {
-      mock: {
-        get calls() {
-          return messages('warn').map((m) => [m])
-        },
-      },
-    },
-  }
-  const nuxt = {
-    _version: '4.7.1',
-    options: {
-      logLevel: run.logLevel ?? 'info',
-      dev: run.dev ?? false,
-      _prepare: run.prepare ?? false,
-      frameworkShield: run.options,
-    },
-    hook: nuxtHooks.hook,
-  }
-  const nitro = {
-    options: {
-      rootDir: root,
-      noPublicDir: run.noPublicDir,
-      output: { publicDir: join(root, run.publicDir ?? '.output/public') },
-    },
-    logger: nitroLogger,
-    hooks: { hook: nitroHooks.hook },
-  }
-  for (let i = 0; i < (run.installs ?? 1); i += 1) {
-    await frameworkShield({}, nuxt as never)
-  }
-  await nuxtHooks.call('nitro:init', nitro)
-  const compiled = nitroHooks.call('compiled', nitro)
-  return { logger, printed, nitroLogger, create, nuxtHooks, nitroHooks, compiled }
-}
-
-const CLEAN = {
-  'index.html': '<html><body></body></html>',
-  '_nuxt/entry.js': 'x()',
-  'robots.txt': 'User-agent: *',
-}
-const COMMENTED = { ...CLEAN, '_nuxt/entry.js': '/* note */\nx()' }
-const SUMMARY_PASS = [
-  'Framework Shield',
-  'Audit: passed (fail on: critical)',
-  'Findings: 0 (critical 0, high 0, medium 0, low 0, informational 0)',
-  'Optimization: not run',
-  'Result: pass',
-].join('\n')
+const build = (run: Run = {}) => buildIn(root(), run)
 
 describe('hook registration', () => {
   it('registers nitro:init, and compiled on Nitro, once each', async () => {
@@ -256,20 +125,20 @@ describe('the audit at compiled', () => {
       '[framework-shield] Build failed: The public output directory ".output/public" could not ' +
         'be read (missing or not a directory).',
     )
-    expect(error.message).not.toContain(root)
+    expect(error.message).not.toContain(root())
   })
 
   it.skipIf(process.getuid?.() === 0)(
     'fails the build when the public directory cannot be read (skipped as root)',
     async () => {
       write('.output/public', CLEAN)
-      chmodSync(join(root, '.output/public'), 0o000)
+      chmodSync(join(root(), '.output/public'), 0o000)
       try {
         const { compiled } = await build()
 
         await expect(compiled).rejects.toThrow(/could not be read \(EACCES\)|Build failed/)
       } finally {
-        chmodSync(join(root, '.output/public'), 0o755)
+        chmodSync(join(root(), '.output/public'), 0o755)
       }
     },
   )
