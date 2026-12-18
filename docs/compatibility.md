@@ -114,15 +114,28 @@ known limitations are listed in [vite.md](vite.md#compatibility-tests).
 Peer range: `nuxt ^3.15.0 || ^4.0.0`. The module also checks the version of the running Nuxt
 (`nuxt._version`) when Nuxt sets it up, so it does not rely on peer dependency warnings.
 
-| Nuxt                        | Node.js                                                                                                                     | Status                                        |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| 3.15 – 3.x                  | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines`                                                 | 🎯                                            |
-| 4.x                         | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines` (4.7.x: `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`) | 🎯                                            |
-| 3.0 – 3.14                  | –                                                                                                                           | ❌ Rejected with an error pointing to the CLI |
-| ≥ 5 (pre-releases included) | –                                                                                                                           | ❌ Rejected as not tested yet                 |
+| Nuxt                   | Tested version | Node.js tested            | Status                                                               |
+| ---------------------- | -------------- | ------------------------- | -------------------------------------------------------------------- |
+| 3.15.x                 | 3.15.4         | 20.19.1, 22.24.0, 24.24.0 | ✅ Tested (`generate` with unstorage 1.17.5, see below)              |
+| 3.21.x                 | 3.21.11        | 20.19.1, 22.24.0, 24.24.0 | ✅ Tested                                                            |
+| 4.7.x                  | 4.7.1          | 22.24.0, 24.24.0          | ✅ Tested (Nuxt 4.7 requires `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`) |
+| 3.16 – 3.20, 4.0 – 4.6 | –              | –                         | 🎯 Within the peer range, not tested                                 |
+| 3.0 – 3.14             | 3.14.1592      | 22.24.0                   | ❌ Rejected with an error pointing to the CLI, verified              |
+| ≥ 5                    | 5.0.0-alpha.0  | 22.24.0                   | ❌ Rejected as not tested yet, verified                              |
 
-The audit and the compatibility tests are added in Phase 6; until then every supported range stays a
-🎯 target.
+The module requires Node `^20.19.0 || >=22.12.0`; Node 20.18.3 is rejected (verified with Nuxt 3.15.4,
+whose own `engines` allow it).
+
+Scope of the tests: the Vite builder, `nuxi build` with Nitro's default `node-server` preset, and
+`nuxi generate` with the `static` preset. Not covered: `nuxt dev` (covered by unit tests and manual
+checks only), other Nitro presets, the Webpack and Rspack builders, and Windows.
+
+**Nuxt 3.15.4 and unstorage.** With unstorage 1.17.6 (October 2026), prerendering in Nuxt 3.15.4
+fails with `[unstorage] Invalid key: "/"`, also without Framework Shield, so `nuxi generate` fails.
+The compatibility test therefore pins unstorage 1.17.5 in its Nuxt 3.15.4 project only; `nuxi build`
+is not affected. Nuxt 3.21.11 and 4.7.1 are tested with unstorage 1.17.6.
+
+The scenarios are listed in [nuxt.md](nuxt.md#compatibility-tests).
 
 ### CLI (`@framework-shield/cli`)
 
@@ -135,13 +148,18 @@ The audit and the compatibility tests are added in Phase 6; until then every sup
 
 Filled in as integration tests are added (Phases 5, 6, 7, and 8). Run on macOS.
 
-| Framework Shield | Package                  | Node.js          | Framework / bundler | Status      |
-| ---------------- | ------------------------ | ---------------- | ------------------- | ----------- |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 5.4.21         | ✅ Tested   |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 6.4.6          | ✅ Tested   |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 7.3.8          | ✅ Tested   |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 8.4.4          | ✅ Tested   |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 4.5.14         | ❌ Rejected |
+| Framework Shield | Package                  | Node.js                   | Framework / bundler           | Status                |
+| ---------------- | ------------------------ | ------------------------- | ----------------------------- | --------------------- |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 5.4.21                   | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 6.4.6                    | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 7.3.8                    | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 8.4.4                    | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 4.5.14                   | ❌ Rejected           |
+| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0 | Nuxt 3.15.4 (Vite builder)    | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0 | Nuxt 3.21.11 (Vite builder)   | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 22.24.0, 24.24.0          | Nuxt 4.7.1 (Vite builder)     | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 22.24.0                   | Nuxt 3.14.1592, 5.0.0-alpha.0 | ❌ Rejected           |
+| 0.1.0            | `@framework-shield/nuxt` | 20.18.3                   | Nuxt 3.15.4                   | ❌ Rejected (Node.js) |
 
 ## Fingerprint fixture versions
 

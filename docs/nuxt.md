@@ -1,8 +1,8 @@
 # Nuxt module
 
 > **In development (Phase 6).** The module audits the final public output of `nuxt build` and
-> `nuxt generate` and can write a JSON report. The Nuxt versions are not compatibility-tested yet
-> (STEP 4). Not published to npm.
+> `nuxt generate` and can write a JSON report. It is tested with Nuxt 3.15.4, 3.21.11, and 4.7.1
+> ([compatibility tests](#compatibility-tests)). Not published to npm.
 
 ```ts
 export default defineNuxtConfig({
@@ -132,6 +132,45 @@ follows the Nuxt log level instead and does not change Nitro's logger:
 
 Checked with real builds of Nuxt 3.15.4, 3.21.11, and 4.7.1 (consola 3.4.2). The failure is thrown,
 not logged, so it does not depend on the log level.
+
+## Compatibility tests
+
+`pnpm test:compat:nuxt` (part of `pnpm test:compat`) packs `@framework-shield/core` and
+`@framework-shield/nuxt` with `pnpm pack`, installs the tarballs and a pinned Nuxt into temporary
+projects (two pages, `public/robots.txt`, the Vite builder), and runs the real `nuxi build`
+(`node-server`) and `nuxi generate` (`static`) with each Node.js version. The evidence of what is
+audited comes from the JSON reports, not from the terminal. The temporary projects are removed
+afterwards, also on failure or interruption, and the run exits with code 1 when a check fails.
+
+| Nuxt    | Node.js                   | Notes                                                      |
+| ------- | ------------------------- | ---------------------------------------------------------- |
+| 3.15.4  | 20.19.1, 22.24.0, 24.24.0 | unstorage pinned to 1.17.5 in the test project (see below) |
+| 3.21.11 | 20.19.1, 22.24.0, 24.24.0 |                                                            |
+| 4.7.1   | 22.24.0, 24.24.0          | Nuxt 4.7 does not support Node.js 20                       |
+
+Each combination runs these checks with `nuxi build` and `nuxi generate`:
+
+| Check                                 | Expected                                                                                                                                                                                |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Resolution                            | The module and Core resolve inside the project, never the workspace, and Nuxt is the pinned version.                                                                                    |
+| Public output scope                   | With `each: 1` budgets for HTML and scripts, the violations equal the `.html` and `.js` files in `.output/public`, prerendered pages included, and the report counts exactly its files. |
+| Server output excluded                | Server-only source maps with `sourceMaps: 'forbid'` and `failOn: 'medium'`: the build passes.                                                                                           |
+| Audit failure                         | A client source map: exit code 1, and the JSON report has `outcome.failBuild: true`.                                                                                                    |
+| Report locations                      | `.output/r.json` and `public/r.json` are rejected before the build.                                                                                                                     |
+| `audit: false`, `noPublicDir` (build) | Skipped; an existing report is kept.                                                                                                                                                    |
+
+Rejections: Nuxt 3.14.1592 and Nuxt 5.0.0-alpha.0 (with the `nitro` release candidate it needs), on
+Node.js 22.24.0, and Node.js 20.18.3 with Nuxt 3.15.4, whose own `engines` allow it.
+
+**Nuxt 3.15.4 and unstorage.** With unstorage 1.17.6, prerendering in Nuxt 3.15.4 fails with
+`[unstorage] Invalid key: "/"`, also without Framework Shield. The test project pins unstorage 1.17.5,
+with which `nuxi generate` works; the pin is not part of Framework Shield.
+
+Requirements: registry access or a pnpm store with the Nuxt versions, and Node.js 20.18.3, 20.19.1,
+22.24.0, and 24.24.0, from nvm or from `NODE_x_y_z` (paths of the binaries).
+
+Not covered: `nuxt dev` (unit tests and manual checks only), other Nitro presets, the Webpack and
+Rspack builders, and Windows.
 
 ## Limitations
 

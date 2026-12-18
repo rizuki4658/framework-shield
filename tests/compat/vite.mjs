@@ -9,84 +9,29 @@
 // dependencies, and the Node.js binaries below: through nvm (NVM_DIR), or
 // NODE_20_19_1 / NODE_22_24_0 with the path of each binary.
 
-import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import {
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
-import { homedir, tmpdir } from 'node:os'
-import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { stripVTControlCharacters } from 'node:util'
+import { join } from 'node:path'
+import {
+  expectations,
+  install,
+  nodeBinary,
+  outsideProject,
+  pack,
+  plain,
+  printTarballs,
+  readJson,
+  recorder,
+  run,
+  withWorkdir,
+} from './shared.mjs'
 
-const REPO = fileURLToPath(new URL('../..', import.meta.url))
 const SUPPORTED = ['5.4.21', '6.4.6', '7.3.8', '8.4.4']
 const REJECTED = ['4.5.14']
 const NODES = ['20.19.1', '22.24.0']
 const TIMEOUT = 120_000
-
-/** Strips colors, so output can be matched. */
-const plain = (text) => stripVTControlCharacters(text)
-const isInside = (dir, path) => {
-  const rel = relative(dir, path)
-  return rel === '' || (!rel.startsWith(`..${sep}`) && rel !== '..')
-}
-
-function nodeBinary(version) {
-  const path =
-    process.env[`NODE_${version.replaceAll('.', '_')}`] ??
-    join(
-      process.env.NVM_DIR ?? join(homedir(), '.nvm'),
-      'versions',
-      'node',
-      `v${version}`,
-      'bin',
-      'node',
-    )
-  if (!existsSync(path)) {
-    throw new Error(
-      `Node.js ${version} not found. Install it with nvm or set NODE_${version.replaceAll('.', '_')}.`,
-    )
-  }
-  const reported = execFileSync(path, ['--version'], { encoding: 'utf8' }).trim()
-  if (reported !== `v${version}`) {
-    throw new Error(`The Node.js binary for ${version} reports ${reported}.`)
-  }
-  return path
-}
-
-function pack(work) {
-  const packs = join(work, 'packs')
-  mkdirSync(packs)
-  execFileSync('pnpm', ['exec', 'turbo', 'build', '--filter=@framework-shield/vite...'], {
-    cwd: REPO,
-    stdio: 'ignore',
-  })
-  for (const name of ['core', 'vite']) {
-    execFileSync('pnpm', ['pack', '--pack-destination', packs], {
-      cwd: join(REPO, 'packages', name),
-      stdio: 'ignore',
-    })
-  }
-  return Object.fromEntries(
-    readdirSync(packs).map((file) => {
-      const name = file.startsWith('framework-shield-core-') ? 'core' : 'vite'
-      const sha256 = createHash('sha256')
-        .update(readFileSync(join(packs, file)))
-        .digest('hex')
-      return [name, { file, path: join(packs, file), sha256 }]
-    }),
-  )
-}
 
 const CONFIG = `import { frameworkShield } from '@framework-shield/vite'
 const e = process.env
@@ -150,19 +95,7 @@ function createProject(work, vite, packs) {
   writeFileSync(join(dir, 'src', 'main.js'), MAIN)
   writeFileSync(join(dir, 'src', 'server.js'), 'export const render = () => "ssr"\n')
   writeFileSync(join(dir, 'vite.config.mjs'), CONFIG)
-  const install = spawnSync(
-    'pnpm',
-    [
-      'install',
-      '--ignore-workspace',
-      '--config.strict-peer-dependencies=false',
-      '--config.update-notifier=false',
-    ],
-    { cwd: dir, encoding: 'utf8', timeout: 300_000 },
-  )
-  if (install.status !== 0) {
-    throw new Error(`pnpm install failed for Vite ${vite}:\n${install.stdout}${install.stderr}`)
-  }
+  install(dir, `Vite ${vite}`)
   return dir
 }
 
@@ -172,16 +105,7 @@ function checkResolution(dir, vite) {
   const fromAdapter = createRequire(join(adapter, 'package.json'))
   const vitePkg = realpathSync(fromAdapter.resolve('vite/package.json'))
   const corePkg = realpathSync(fromAdapter.resolve('@framework-shield/core/package.json'))
-  const problems = []
-  for (const [name, path] of [
-    ['adapter', adapter],
-    ['vite', vitePkg],
-    ['core', corePkg],
-  ]) {
-    if (!isInside(dir, path) || isInside(REPO, path)) {
-      problems.push(`${name} does not resolve inside the consumer project`)
-    }
-  }
+  const problems = outsideProject(dir, { adapter, vite: vitePkg, core: corePkg })
   const resolved = JSON.parse(readFileSync(vitePkg, 'utf8')).version
   if (resolved !== vite) {
     problems.push(`the adapter resolves Vite ${resolved}, expected ${vite}`)
@@ -190,47 +114,14 @@ function checkResolution(dir, vite) {
 }
 
 function viteCli(dir, node, args, env = {}) {
-  const result = spawnSync(node, [join(dir, 'node_modules', 'vite', 'bin', 'vite.js'), ...args], {
+  return run(node, join(dir, 'node_modules', 'vite', 'bin', 'vite.js'), args, {
     cwd: dir,
-    encoding: 'utf8',
+    env,
     timeout: TIMEOUT,
-    env: { ...process.env, FORCE_COLOR: '0', NO_COLOR: '1', ...env },
   })
-  return { status: result.status, out: plain(`${result.stdout}${result.stderr}`) }
 }
 
-/** Collects failed expectations of one scenario. */
-function expectations() {
-  const failed = []
-  return {
-    failed,
-    status: (run, status) => {
-      if (run.status !== status)
-        failed.push(`exit code ${String(run.status)}, expected ${String(status)}`)
-    },
-    has: (run, text) => {
-      if (!(typeof text === 'string' ? run.out.includes(text) : text.test(run.out))) {
-        failed.push(`output lacks ${String(text)}`)
-      }
-    },
-    lacks: (run, text) => {
-      if (typeof text === 'string' ? run.out.includes(text) : text.test(run.out)) {
-        failed.push(`output contains ${String(text)}`)
-      }
-    },
-    ok: (condition, message) => {
-      if (!condition) failed.push(message)
-    },
-  }
-}
-
-function readReport(dir, path) {
-  try {
-    return JSON.parse(readFileSync(join(dir, path), 'utf8'))
-  } catch {
-    return undefined
-  }
-}
+const readReport = readJson
 
 const AUDIT_FAILED =
   '[framework-shield] Build failed: The audit found 1 finding at or above "medium".'
@@ -429,26 +320,17 @@ const LIVE_SCENARIOS = {
 
 async function main() {
   const nodes = NODES.map((version) => [version, nodeBinary(version)])
-  const work = realpathSync(mkdtempSync(join(tmpdir(), 'fs-compat-')))
-  const results = []
-  const record = (vite, node, scenario, failed, note) => {
-    results.push({ vite, node, scenario, failed, note })
-    const mark = note !== undefined ? '–' : failed.length === 0 ? '✓' : '✗'
-    console.log(
-      `  ${mark} ${scenario}${note ? ` (${note})` : ''}${failed.length > 0 ? `: ${failed.join('; ')}` : ''}`,
-    )
-  }
-  try {
-    const packs = pack(work)
-    console.log('Tarballs:')
-    for (const { file, sha256 } of Object.values(packs)) console.log(`  ${file} sha256:${sha256}`)
+  const results = recorder()
+  await withWorkdir(async (work) => {
+    const packs = pack(work, 'vite')
+    printTarballs(packs)
 
     for (const vite of [...SUPPORTED, ...REJECTED]) {
       const dir = createProject(work, vite, packs)
       const resolution = checkResolution(dir, vite)
       for (const [nodeVersion, node] of nodes) {
         console.log(`Vite ${vite} on Node.js ${nodeVersion}`)
-        record(vite, nodeVersion, 'adapter resolves the project Vite', resolution)
+        results.record('adapter resolves the project Vite', resolution)
         if (REJECTED.includes(vite)) {
           const e = expectations()
           const run = viteCli(dir, node, ['build'])
@@ -458,7 +340,7 @@ async function main() {
             `The Framework Shield Vite plugin supports Vite 5, 6, 7, 8, but this is Vite ${vite}. ` +
               'Use the Framework Shield CLI to audit the build output instead.',
           )
-          record(vite, nodeVersion, 'rejected with a clear error', e.failed)
+          results.record('rejected with a clear error', e.failed)
           continue
         }
         for (const [name, scenario] of Object.entries({ ...BUILD_SCENARIOS, ...LIVE_SCENARIOS })) {
@@ -469,22 +351,12 @@ async function main() {
           } catch (error) {
             e.failed.push(`threw ${String(error)}`)
           }
-          record(vite, nodeVersion, name, e.failed, note)
+          results.record(name, e.failed, note)
         }
       }
     }
-  } finally {
-    rmSync(work, { recursive: true, force: true })
-  }
-  const failures = results.filter((r) => r.failed.length > 0)
-  const skipped = results.filter((r) => r.note !== undefined && r.failed.length === 0)
-  console.log(
-    `\n${String(results.length - failures.length - skipped.length)} passed, ` +
-      `${String(skipped.length)} not applicable, ${String(failures.length)} failed.`,
-  )
-  if (failures.length > 0) {
-    process.exitCode = 1
-  }
+  })
+  results.summary()
 }
 
 main().catch((error) => {

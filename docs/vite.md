@@ -488,7 +488,8 @@ client environment. See [compatibility.md](compatibility.md) for every package.
 
 ### Compatibility tests
 
-`pnpm test:compat` packs `@framework-shield/core` and `@framework-shield/vite` with `pnpm pack`,
+`pnpm test:compat:vite` (part of `pnpm test:compat`) packs `@framework-shield/core` and
+`@framework-shield/vite` with `pnpm pack`,
 installs the tarballs and a pinned Vite into temporary vanilla projects (`index.html`,
 `src/main.js`, `src/server.js`, no Vue), and runs the real Vite CLI with each Node.js version. It
 removes the temporary projects afterwards, also on failure, and exits with code 1 when a check fails.

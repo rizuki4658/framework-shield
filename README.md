@@ -44,9 +44,11 @@ All packages are published as ESM-only.
 
 - **Vue:** Vue 3.
 - **Vite adapter:** tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and 22.24.0,
-  with the packed packages and the real Vite CLI (`pnpm test:compat`). Vite 4.5.14 is rejected with
+  with the packed packages and the real Vite CLI (`pnpm test:compat:vite`). Vite 4.5.14 is rejected with
   an error pointing to the CLI. Other releases, Node.js versions, and Windows are not tested yet.
-- **Nuxt adapter (target, not tested yet):** Nuxt 3.15+ and 4.
+- **Nuxt adapter:** tested with Nuxt 3.15.4, 3.21.11, and 4.7.1 (Vite builder, `nuxi build` and
+  `nuxi generate`) on Node.js 20.19.1 (Nuxt 3), 22.24.0, and 24.24.0. Nuxt 3.14 and older and Nuxt 5
+  are rejected. Other Nuxt releases, Nitro presets, and builders are not tested.
 - **Legacy projects (target):** Node.js 14, Vite 2–4, and Nuxt ≤ 3.14 via the CLI, which audits build
   artifacts, so projects do not need to upgrade Node.js first.
 
@@ -116,21 +118,23 @@ pnpm install
 
 ### Scripts
 
-| Command                 | Description                                                                                                            |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `pnpm build`            | Remove stale output, then build all packages.                                                                          |
-| `pnpm dev`              | Rebuild all packages in watch mode.                                                                                    |
-| `pnpm clean`            | Remove all build output.                                                                                               |
-| `pnpm typecheck`        | Typecheck all packages and tests.                                                                                      |
-| `pnpm lint`             | Lint all packages and tests.                                                                                           |
-| `pnpm test`             | Build the packages, then run the unit and integration tests.                                                           |
-| `pnpm test:compat`      | Test the packed packages against real Vite 4–8 installs on Node.js 20 and 22 (registry access or pnpm store required). |
-| `pnpm format`           | Format all files with Prettier.                                                                                        |
-| `pnpm format:check`     | Check formatting without writing changes.                                                                              |
-| `pnpm fixtures:update`  | Rebuild the playgrounds and regenerate the fingerprint fixtures.                                                       |
-| `pnpm evidence:verify`  | Check the source evidence of the fingerprint catalog against GitHub.                                                   |
-| `pnpm measure:baseline` | Measure candidate minifiers on the fixtures and write `measurements/`.                                                 |
-| `pnpm measure:check`    | Recompute the measurement and compare it with `measurements/baseline.json`.                                            |
+| Command                 | Description                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------------- |
+| `pnpm build`            | Remove stale output, then build all packages.                                         |
+| `pnpm dev`              | Rebuild all packages in watch mode.                                                   |
+| `pnpm clean`            | Remove all build output.                                                              |
+| `pnpm typecheck`        | Typecheck all packages and tests.                                                     |
+| `pnpm lint`             | Lint all packages and tests.                                                          |
+| `pnpm test`             | Build the packages, then run the unit and integration tests.                          |
+| `pnpm test:compat`      | Run both compatibility matrices below (registry access or pnpm store required).       |
+| `pnpm test:compat:vite` | Test the packed packages against real Vite 4–8 installs on Node.js 20 and 22.         |
+| `pnpm test:compat:nuxt` | Test the packed packages against real Nuxt 3.14–5 installs on Node.js 20, 22, and 24. |
+| `pnpm format`           | Format all files with Prettier.                                                       |
+| `pnpm format:check`     | Check formatting without writing changes.                                             |
+| `pnpm fixtures:update`  | Rebuild the playgrounds and regenerate the fingerprint fixtures.                      |
+| `pnpm evidence:verify`  | Check the source evidence of the fingerprint catalog against GitHub.                  |
+| `pnpm measure:baseline` | Measure candidate minifiers on the fixtures and write `measurements/`.                |
+| `pnpm measure:check`    | Recompute the measurement and compare it with `measurements/baseline.json`.           |
 
 ### Runtime smoke test
 
@@ -233,8 +237,8 @@ pipeline, and Framework Shield does not optimize those assets.
 | ---- | ---------------------------------------------------------------------------------------------------- | --------- |
 | 1    | Module contract and version checks                                                                   | ✅ Done   |
 | 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | ✅ Done   |
-| 3    | JSON report, with shared Core report writing and path checks                                         | 🚧 Review |
-| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | ⏳        |
+| 3    | JSON report, with shared Core report writing and path checks                                         | ✅ Done   |
+| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | 🚧 Review |
 | 5    | Documentation and examples                                                                           | ⏳        |
 
 ## License

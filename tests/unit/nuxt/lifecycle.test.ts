@@ -106,14 +106,15 @@ describe('the audit at compiled', () => {
       '_nuxt/entry.js.br': script,
     })
     const all = 26 + script.length * 3 + 13
+    // One build at a time: a second audit running meanwhile could reject before
+    // its assertion is attached.
     const passes = await build({
       options: { failOn: 'medium', budgets: { compression: 'none', all: { total: all } } },
     })
+    await expect(passes.compiled).resolves.toBeUndefined()
     const fails = await build({
       options: { failOn: 'medium', budgets: { compression: 'none', all: { total: all - 1 } } },
     })
-
-    await expect(passes.compiled).resolves.toBeUndefined()
     await expect(fails.compiled).rejects.toThrow(/Build failed/)
   })
 
