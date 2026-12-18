@@ -3,8 +3,8 @@
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
 > **Status: early development (Phase 6 — Nuxt Adapter).** See [Roadmap](#roadmap).
-> The Vite plugin is usable for local development and testing. Packages are not published to npm.
-> The Nuxt module and the CLI are **design targets**, not available APIs.
+> The Vite plugin and the Nuxt module are usable for local development and testing. Packages are not
+> published to npm. The CLI is a **design target**, not an available API.
 
 ## Goals
 
@@ -76,12 +76,15 @@ with a JSON report, source map policies, budgets, SSR), and every message are ex
 [docs/vite.md](docs/vite.md); runnable configurations are in [examples/vite](examples/vite). The
 configuration shape is shared with Core: see [docs/configuration.md](docs/configuration.md).
 
-### Nuxt and CLI (targets, not available yet)
+### Nuxt (available)
 
-Nuxt:
+> Not published to npm yet: usable for local development and testing only.
+
+<!-- example-build: exit=0; check=summary -->
 
 ```ts
 export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
   modules: ['@framework-shield/nuxt'],
 
   frameworkShield: {
@@ -92,7 +95,12 @@ export default defineNuxtConfig({
 })
 ```
 
-CLI:
+`nuxi build` and `nuxi generate` audit the final public output once Nitro has written it, and fail
+according to `failOn`. Tested with Nuxt 3.15.4, 3.21.11, and 4.7.1 and the Vite builder; options,
+recipes, and every message are explained in [docs/nuxt.md](docs/nuxt.md), and the example project is
+[examples/nuxt](examples/nuxt).
+
+### CLI (target, not available yet)
 
 ```bash
 npx framework-shield audit ./dist
@@ -157,6 +165,7 @@ framework-shield/
 │   └── nuxt/          # @framework-shield/nuxt
 ├── playground/        # Vue standalone, Vite, and Nuxt projects that produce the fixtures
 ├── examples/vite/     # Runnable Vite plugin configurations, built by the tests
+├── examples/nuxt/     # Runnable Nuxt module configurations, built by the tests
 ├── tests/             # Unit, integration, fingerprint, and smoke tests
 ├── tools/measure/     # Private measurement tooling (never published)
 ├── measurements/      # Committed measurement results
@@ -238,8 +247,8 @@ pipeline, and Framework Shield does not optimize those assets.
 | 1    | Module contract and version checks                                                                   | ✅ Done   |
 | 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | ✅ Done   |
 | 3    | JSON report, with shared Core report writing and path checks                                         | ✅ Done   |
-| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | 🚧 Review |
-| 5    | Documentation and examples                                                                           | ⏳        |
+| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | ✅ Done   |
+| 5    | Documentation and examples                                                                           | 🚧 Review |
 
 ## License
 

@@ -35,3 +35,8 @@ coverage/
 .idea/
 # JSON report of the Vite example (examples/vite/vite.config.ci.mjs)
 examples/vite/reports/
+# Generated output of the Nuxt example; `nuxt generate` links dist -> .output/public
+examples/nuxt/reports/
+examples/nuxt/dist
+# Temporary copies the example tests build in (tests/integration/examples-nuxt.test.ts)
+examples/nuxt/.fs-test-*/

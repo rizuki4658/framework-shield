@@ -140,15 +140,18 @@ interface Snippet {
 const SNIPPET =
   /<!-- (example-file|example-build|example-run): ([^>]*?) -->\n\n```(\w+)\n([\s\S]*?)```/g
 
+/** Marked JavaScript blocks: Vite configurations. TypeScript blocks are Nuxt's (nuxt.test.ts). */
 function snippets(): Snippet[] {
   return DOCUMENTS.flatMap((document) =>
-    [...readFileSync(join(REPO, document), 'utf8').matchAll(SNIPPET)].map((match) => ({
-      document,
-      directive: match[1] as Snippet['directive'],
-      argument: match[2] ?? '',
-      language: match[3] ?? '',
-      code: match[4] ?? '',
-    })),
+    [...readFileSync(join(REPO, document), 'utf8').matchAll(SNIPPET)]
+      .filter((match) => match[3] === 'js')
+      .map((match) => ({
+        document,
+        directive: match[1] as Snippet['directive'],
+        argument: match[2] ?? '',
+        language: match[3] ?? '',
+        code: match[4] ?? '',
+      })),
   )
 }
 

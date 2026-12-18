@@ -33,6 +33,19 @@ importers:
         specifier: ^8.76.0
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@5.9.3)
 
+  examples/nuxt:
+    dependencies:
+      nuxt:
+        specifier: 4.7.1
+        version: 4.7.1(@babel/plugin-syntax-jsx@7.29.17(@babel/core@7.29.20))(@babel/plugin-syntax-typescript@7.29.17(@babel/core@7.29.20))(@oxc-project/types@0.163.0)(@types/node@22.20.8)(@vue/compiler-sfc@3.5.47)(acorn@8.19.2)(bare-buffer@3.7.4)(confbox@0.3.2)(db0@0.3.4)(dotenv@17.4.2)(esbuild@0.28.2)(eslint@10.17.0(jiti@2.7.0))(giget@3.3.2)(lightningcss@1.33.0)(mlly@1.8.2)(optionator@0.9.4)(rolldown@1.5.1)(rollup-plugin-visualizer@7.3.0(rolldown@1.5.1)(rollup@4.71.1))(rollup@4.71.1)(srvx@1.0.10)(terser@5.51.4)(typescript@5.9.3)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4))
+      vue:
+        specifier: 3.5.47
+        version: 3.5.47(typescript@5.9.3)
+    devDependencies:
+      '@framework-shield/nuxt':
+        specifier: workspace:*
+        version: link:../../packages/nuxt
+
   examples/vite:
     devDependencies:
       '@framework-shield/vite':

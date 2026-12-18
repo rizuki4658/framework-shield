@@ -34,6 +34,11 @@ export default defineConfig({
       {
         test: { name: 'integration', include: ['integration/**/*.test.ts'] },
       },
+      {
+        // Real Vite and Nuxt builds of the examples and of the documentation's
+        // configurations, against the built packages of the workspace.
+        test: { name: 'examples', include: ['examples/**/*.test.ts'] },
+      },
     ],
   },
 })
