@@ -1,77 +1,27 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { chmodSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { FrameworkShieldConfig, ReportOutcome } from '@framework-shield/core'
-import { frameworkShield } from '@framework-shield/vite'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 // Internal: tested directly for cases a real report cannot produce.
 import {
   createDefaultRegistry,
   failureMessage,
   skipReason,
 } from '../../../packages/vite/src/audit.js'
+import { CLEAN, run as runIn, useTempRoot, write as writeIn } from './harness.js'
+import type { Build, Environment } from './harness.js'
 
-let root: string
-
-beforeEach(() => {
-  root = mkdtempSync(join(tmpdir(), 'fs-vite-'))
-})
-
-afterEach(() => {
-  rmSync(root, { recursive: true, force: true })
-})
-
-function write(dir: string, files: Record<string, string>): void {
-  for (const [path, content] of Object.entries(files)) {
-    mkdirSync(join(root, dir, path, '..'), { recursive: true })
-    writeFileSync(join(root, dir, path), content)
-  }
+const tempRoot = useTempRoot()
+const write = (dir: string, files: Record<string, string>) => {
+  writeIn(tempRoot(), dir, files)
 }
-
-interface Build {
-  readonly outDir?: string
-  readonly write?: boolean
-  readonly ssr?: boolean | string
-}
-
-function buildConfig(build: Build, info: (message: string) => void) {
-  return {
-    root,
-    build: { outDir: build.outDir ?? 'dist', write: build.write ?? true, ssr: build.ssr ?? false },
-    logger: { info, warn: vi.fn() },
-  }
-}
-
-/**
- * Runs the plugin hooks the way Vite does: configResolved, then closeBundle.
- * Without `consumer`, the closeBundle context has no environment, like Vite 5.
- */
-async function run(
+const run = (
   options: FrameworkShieldConfig | undefined,
-  build: Build & { readonly consumer?: string | undefined; readonly environment?: Build } = {},
+  build: Environment & { readonly environment?: Build } = {},
   error?: Error,
-) {
-  const info = vi.fn<(message: string) => void>()
-  const plugin = frameworkShield(options)
-  const configResolved = plugin.configResolved
-  const closeBundle = plugin.closeBundle
-  if (typeof configResolved !== 'function' || typeof closeBundle !== 'function') {
-    throw new Error('expected function hooks')
-  }
-  await configResolved.call(undefined as never, buildConfig(build, info) as never)
-  const context =
-    build.consumer === undefined
-      ? {}
-      : {
-          environment: {
-            config: { ...buildConfig(build.environment ?? build, info), consumer: build.consumer },
-          },
-        }
-  const result = closeBundle.call(context as never, error as never)
-  return { info, result: Promise.resolve(result) }
-}
-
-const CLEAN = { 'index.html': '<html><body></body></html>', 'assets/a.js': 'x()' }
+) => runIn(tempRoot(), options, build, error)
+// Root can read a file with mode 000, so the unreadable artifact is not unreadable.
+const isRoot = process.getuid?.() === 0
 
 describe('the audit of a client build', () => {
   it.each([
@@ -114,17 +64,19 @@ describe('the audit of a client build', () => {
     )
   })
 
-  it('fails the build when a required analyzer fails', async () => {
-    write('dist', CLEAN)
-    // Measuring an unreadable artifact fails the required budget analyzer.
-    writeFileSync(join(root, 'dist', 'assets', 'b.js'), 'x')
-    const { chmodSync } = await import('node:fs')
-    chmodSync(join(root, 'dist', 'assets', 'b.js'), 0o000)
+  it.skipIf(isRoot)(
+    'fails the build when a required analyzer fails (skipped as root)',
+    async () => {
+      write('dist', CLEAN)
+      // Measuring an unreadable artifact fails the required budget analyzer.
+      writeFileSync(join(tempRoot(), 'dist', 'assets', 'b.js'), 'x')
+      chmodSync(join(tempRoot(), 'dist', 'assets', 'b.js'), 0o000)
 
-    const { result } = await run({ budgets: { script: { total: 1_000_000 } } })
+      const { result } = await run({ budgets: { script: { total: 1_000_000 } } })
 
-    await expect(result).rejects.toThrow(/^\[framework-shield\] Build failed: .*required/i)
-  })
+      await expect(result).rejects.toThrow(/^\[framework-shield\] Build failed: .*required/i)
+    },
+  )
 })
 
 describe('the output directory', () => {
@@ -140,7 +92,10 @@ describe('the output directory', () => {
   it('accepts an absolute build.outDir', async () => {
     write('elsewhere', { ...CLEAN, 'assets/a.js': '/* note */\nx()' })
 
-    const { result } = await run({ failOn: 'informational' }, { outDir: join(root, 'elsewhere') })
+    const { result } = await run(
+      { failOn: 'informational' },
+      { outDir: join(tempRoot(), 'elsewhere') },
+    )
 
     await expect(result).rejects.toThrow(/Build failed/)
   })
@@ -232,7 +187,7 @@ describe('skipped builds', () => {
   })
 
   it('does not read a missing output directory when it skips', async () => {
-    rmSync(join(root, 'dist'), { recursive: true })
+    rmSync(join(tempRoot(), 'dist'), { recursive: true })
 
     await expect((await run(undefined, { write: false })).result).resolves.toBeUndefined()
     await expect((await run(undefined)).result).rejects.toThrow(/not found/)

@@ -1,13 +1,20 @@
 import { resolve } from 'node:path'
-import { resolveConfig } from '@framework-shield/core'
+import { ConfigValidationError } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import { version as viteVersion } from 'vite'
 import type { Plugin, ResolvedConfig as ViteResolvedConfig } from 'vite'
 import { auditOutput, skipReason } from './audit.js'
 import { assertCompatible } from './compatibility.js'
+import { resolveOptions } from './options.js'
+import type { ReportOptions } from './options.js'
+import { reportFilePath, unsafeReason } from './report-file.js'
+import type { Protected } from './report-file.js'
 
-/** Options of the Vite plugin: the Framework Shield configuration. */
-export type FrameworkShieldViteOptions = FrameworkShieldConfig
+/** Options of the Vite plugin: the Framework Shield configuration and the report. */
+export interface FrameworkShieldViteOptions extends FrameworkShieldConfig {
+  /** Adapter only. Never passed to Core. */
+  readonly report?: ReportOptions
+}
 
 const OPTIMIZE_WARNING =
   'optimize is enabled, but Framework Shield has no built-in optimizer, so it performs no ' +
@@ -16,6 +23,7 @@ const OPTIMIZE_WARNING =
 /** The parts of a build configuration the audit reads. */
 interface BuildConfig {
   readonly root: string
+  readonly publicDir: string
   readonly build: { readonly outDir: string; readonly write: boolean; readonly ssr?: unknown }
   readonly logger: { info(message: string): void }
 }
@@ -23,6 +31,17 @@ interface BuildConfig {
 /** Vite 6 and later run each build in an environment; Vite 5 has none. */
 interface EnvironmentContext {
   readonly environment?: { readonly config: BuildConfig & { readonly consumer: string } }
+}
+
+/** Directories the report must not be written into: both end up deployed. */
+function protectedDirs(config: BuildConfig): Protected[] {
+  return [
+    { name: 'build.outDir', dir: resolve(config.root, config.build.outDir) },
+    {
+      name: 'publicDir',
+      dir: config.publicDir === '' ? '' : resolve(config.root, config.publicDir),
+    },
+  ]
 }
 
 /**
@@ -36,7 +55,7 @@ interface EnvironmentContext {
  */
 export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
   assertCompatible({ node: process.versions.node, vite: viteVersion })
-  const config = resolveConfig(options)
+  const { config, reportJson } = resolveOptions(options)
   let viteConfig: ViteResolvedConfig | undefined
 
   return {
@@ -45,6 +64,16 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
     enforce: 'post',
     configResolved(resolved) {
       viteConfig = resolved
+      if (reportJson !== undefined) {
+        const unsafe = unsafeReason(
+          resolved.root,
+          reportFilePath(resolved.root, reportJson),
+          protectedDirs(resolved),
+        )
+        if (unsafe !== undefined) {
+          throw new ConfigValidationError([{ path: 'report.json', message: unsafe }])
+        }
+      }
       if (config.optimize) {
         resolved.logger.warn(`[framework-shield] ${OPTIMIZE_WARNING}`)
       }
@@ -63,13 +92,24 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
         audit: config.audit,
       })
       if (reason !== undefined) {
-        build.logger.info(`[framework-shield] Audit skipped: ${reason}`)
+        build.logger.info(
+          `[framework-shield] Audit skipped: ${reason}` +
+            (reportJson === undefined ? '' : ' The JSON report was not updated.'),
+        )
         return
       }
       await auditOutput({
         outDir: resolve(build.root, build.build.outDir),
         config,
         logger: build.logger,
+        report:
+          reportJson === undefined
+            ? undefined
+            : {
+                root: build.root,
+                file: reportFilePath(build.root, reportJson),
+                protectedDirs: protectedDirs(build),
+              },
       })
     },
   }
