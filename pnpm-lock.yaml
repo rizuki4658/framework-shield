@@ -67,13 +67,13 @@ importers:
       '@framework-shield/core':
         specifier: workspace:*
         version: link:../core
-      vite:
-        specifier: ^5.0.0 || ^6.0.0 || ^7.0.0 || ^8.0.0
-        version: 8.4.4(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)
     devDependencies:
       '@types/node':
         specifier: ~20.19.43
         version: 20.19.43
+      vite:
+        specifier: 8.4.4
+        version: 8.4.4(@types/node@20.19.43)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)
 
   playground/nuxt:
     dependencies:
@@ -111,6 +111,9 @@ importers:
       '@framework-shield/core':
         specifier: workspace:*
         version: link:../packages/core
+      '@framework-shield/vite':
+        specifier: workspace:*
+        version: link:../packages/vite
       '@types/node':
         specifier: ~22.20.8
         version: 22.20.8

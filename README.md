@@ -2,7 +2,7 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 4 — Optimization Engine and Production Hardening).** See [Roadmap](#roadmap).
+> **Status: early development (Phase 5 — Vite Adapter).** See [Roadmap](#roadmap).
 > No features are usable yet. Packages are not published to npm.
 > The adapter and CLI examples below are **design targets**, not available APIs.
 
@@ -161,8 +161,8 @@ framework-shield/
 | 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done        |
 | 2     | Core Engine                                                         | ✅ Done        |
 | 3     | Fingerprint Detection                                               | ✅ Done        |
-| 4     | Optimization Engine, development artifact and source map auditing   | 🚧 In progress |
-| 5     | Vite Adapter                                                        | ⏳             |
+| 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done        |
+| 5     | Vite Adapter                                                        | 🚧 In progress |
 | 6     | Nuxt Adapter                                                        | ⏳             |
 | 7     | Standalone CLI                                                      | ⏳             |
 | 8     | Quality Assurance                                                   | ⏳             |
@@ -200,17 +200,27 @@ Every signature needs source evidence and build evidence from a committed produc
 Measure first, then optimize: an optimizer is built only when measurements on the fixtures show a
 meaningful gain; see [docs/measurements.md](docs/measurements.md).
 
-| Step | Scope                                                                                                                | Status    |
-| ---- | -------------------------------------------------------------------------------------------------------------------- | --------- |
-| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))                                             | ✅ Done   |
-| 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md))                                       | ✅ Done   |
-| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))                                                | ✅ Done   |
-| 4    | Bundle analysis and performance budgets ([docs](docs/budgets.md))                                                    | ✅ Done   |
-| 5    | JavaScript and CSS optimizers: none built, no measurable gain ([docs](docs/measurements.md#decision-phase-4-step-5)) | ✅ Done   |
-| 6    | Safe metadata handling, audit only ([docs](docs/metadata.md))                                                        | 🚧 Review |
+| Step | Scope                                                                                                                | Status  |
+| ---- | -------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Fixture variants and baseline measurement ([docs](docs/measurements.md))                                             | ✅ Done |
+| 2    | Source map analyzer and `sourceMaps` enforcement ([docs](docs/source-maps.md))                                       | ✅ Done |
+| 3    | Development artifact auditing ([docs](docs/development-artifacts.md))                                                | ✅ Done |
+| 4    | Bundle analysis and performance budgets ([docs](docs/budgets.md))                                                    | ✅ Done |
+| 5    | JavaScript and CSS optimizers: none built, no measurable gain ([docs](docs/measurements.md#decision-phase-4-step-5)) | ✅ Done |
+| 6    | Safe metadata handling, audit only ([docs](docs/metadata.md))                                                        | ✅ Done |
 
 Image and other binary asset optimization is out of scope: it belongs in the project's build
 pipeline, and Framework Shield does not optimize those assets.
+
+### Phase 5 — Vite Adapter
+
+| Step | Scope                                                     | Status    |
+| ---- | --------------------------------------------------------- | --------- |
+| 1    | Plugin contract and version checks ([docs](docs/vite.md)) | 🚧 Review |
+| 2    | Build lifecycle integration: audit of the client output   | ⏳        |
+| 3    | JSON report output, never inside the deployed output      | ⏳        |
+| 4    | Compatibility tests on Vite 5, 6, 7, and 8                | ⏳        |
+| 5    | Documentation and examples                                | ⏳        |
 
 ## License
 

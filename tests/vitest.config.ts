@@ -8,6 +8,7 @@ const fromRoot = (path: string) => fileURLToPath(new URL(`../${path}`, import.me
 // package.json `exports`, i.e. against the built dist/ that users receive.
 const sourceAliases = [
   { find: /^@framework-shield\/core$/, replacement: fromRoot('packages/core/src/index.ts') },
+  { find: /^@framework-shield\/vite$/, replacement: fromRoot('packages/vite/src/index.ts') },
 ]
 
 export default defineConfig({

@@ -83,6 +83,18 @@ describe('built packages', () => {
     ])
   })
 
+  // Public API contract of the Vite plugin.
+  it('exposes only frameworkShield from the built @framework-shield/vite', async () => {
+    const vite = await import('@framework-shield/vite')
+
+    expect(Object.keys(vite).sort()).toEqual(['frameworkShield'])
+    expect(vite.frameworkShield()).toMatchObject({
+      name: 'framework-shield',
+      apply: 'build',
+      enforce: 'post',
+    })
+  })
+
   it('scans a build output directory with the built createBuildContext', async () => {
     const { createBuildContext } = await import('@framework-shield/core')
     const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))
