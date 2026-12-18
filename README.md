@@ -2,7 +2,7 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 5 — Vite Adapter).** See [Roadmap](#roadmap).
+> **Status: early development (Phase 6 — Nuxt Adapter).** See [Roadmap](#roadmap).
 > The Vite plugin is usable for local development and testing. Packages are not published to npm.
 > The Nuxt module and the CLI are **design targets**, not available APIs.
 
@@ -46,7 +46,7 @@ All packages are published as ESM-only.
 - **Vite adapter:** tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and 22.24.0,
   with the packed packages and the real Vite CLI (`pnpm test:compat`). Vite 4.5.14 is rejected with
   an error pointing to the CLI. Other releases, Node.js versions, and Windows are not tested yet.
-- **Nuxt adapter (target, not tested yet):** Nuxt 3 and 4.
+- **Nuxt adapter (target, not tested yet):** Nuxt 3.15+ and 4.
 - **Legacy projects (target):** Node.js 14, Vite 2–4, and Nuxt ≤ 3.14 via the CLI, which audits build
   artifacts, so projects do not need to upgrade Node.js first.
 
@@ -167,8 +167,8 @@ framework-shield/
 | 2     | Core Engine                                                         | ✅ Done        |
 | 3     | Fingerprint Detection                                               | ✅ Done        |
 | 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done        |
-| 5     | Vite Adapter                                                        | 🚧 In progress |
-| 6     | Nuxt Adapter                                                        | ⏳             |
+| 5     | Vite Adapter                                                        | ✅ Done        |
+| 6     | Nuxt Adapter                                                        | 🚧 In progress |
 | 7     | Standalone CLI                                                      | ⏳             |
 | 8     | Quality Assurance                                                   | ⏳             |
 | 9     | Reporting                                                           | ⏳             |
@@ -219,13 +219,23 @@ pipeline, and Framework Shield does not optimize those assets.
 
 ### Phase 5 — Vite Adapter
 
-| Step | Scope                                                     | Status    |
-| ---- | --------------------------------------------------------- | --------- |
-| 1    | Plugin contract and version checks ([docs](docs/vite.md)) | ✅ Done   |
-| 2    | Build lifecycle integration: audit of the client output   | ✅ Done   |
-| 3    | JSON report output, never inside the deployed output      | ✅ Done   |
-| 4    | Compatibility tests on Vite 5, 6, 7, and 8                | ✅ Done   |
-| 5    | Documentation and examples                                | 🚧 Review |
+| Step | Scope                                                     | Status  |
+| ---- | --------------------------------------------------------- | ------- |
+| 1    | Plugin contract and version checks ([docs](docs/vite.md)) | ✅ Done |
+| 2    | Build lifecycle integration: audit of the client output   | ✅ Done |
+| 3    | JSON report output, never inside the deployed output      | ✅ Done |
+| 4    | Compatibility tests on Vite 5, 6, 7, and 8                | ✅ Done |
+| 5    | Documentation and examples                                | ✅ Done |
+
+### Phase 6 — Nuxt Adapter
+
+| Step | Scope                                                                         | Status    |
+| ---- | ----------------------------------------------------------------------------- | --------- |
+| 1    | Module contract and version checks                                            | 🚧 Review |
+| 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` | ⏳        |
+| 3    | JSON report, with shared Core report writing and path checks                  | ⏳        |
+| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                      | ⏳        |
+| 5    | Documentation and examples                                                    | ⏳        |
 
 ## License
 

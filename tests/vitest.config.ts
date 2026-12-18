@@ -9,6 +9,7 @@ const fromRoot = (path: string) => fileURLToPath(new URL(`../${path}`, import.me
 const sourceAliases = [
   { find: /^@framework-shield\/core$/, replacement: fromRoot('packages/core/src/index.ts') },
   { find: /^@framework-shield\/vite$/, replacement: fromRoot('packages/vite/src/index.ts') },
+  { find: /^@framework-shield\/nuxt$/, replacement: fromRoot('packages/nuxt/src/index.ts') },
 ]
 
 export default defineConfig({

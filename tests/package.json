@@ -14,6 +14,7 @@
   "devDependencies": {
     "@framework-shield/cli": "workspace:*",
     "@framework-shield/core": "workspace:*",
+    "@framework-shield/nuxt": "workspace:*",
     "@framework-shield/vite": "workspace:*",
     "@types/node": "~22.20.8",
     "ajv": "^8.20.0",

@@ -95,6 +95,18 @@ describe('built packages', () => {
     })
   })
 
+  // Public API contract of the Nuxt module: a default export only.
+  it('exposes only the default module from the built @framework-shield/nuxt', async () => {
+    const nuxt = await import('@framework-shield/nuxt')
+
+    expect(Object.keys(nuxt).sort()).toEqual(['default'])
+    expect(typeof nuxt.default).toBe('function')
+    expect(await nuxt.default.getMeta?.()).toEqual({
+      name: '@framework-shield/nuxt',
+      configKey: 'frameworkShield',
+    })
+  })
+
   it('scans a build output directory with the built createBuildContext', async () => {
     const { createBuildContext } = await import('@framework-shield/core')
     const root = await mkdtemp(join(tmpdir(), 'framework-shield-integration-'))

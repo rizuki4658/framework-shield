@@ -111,13 +111,18 @@ known limitations are listed in [vite.md](vite.md#compatibility-tests).
 
 ### Nuxt adapter (`@framework-shield/nuxt`)
 
-| Nuxt | Node.js                                                                                                                     | Status |
-| ---- | --------------------------------------------------------------------------------------------------------------------------- | ------ |
-| 3.x  | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines`                                                 | 🎯     |
-| 4.x  | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines` (4.7.x: `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`) | 🎯     |
+Peer range: `nuxt ^3.15.0 || ^4.0.0`. The module also checks the version of the running Nuxt
+(`nuxt._version`) when Nuxt sets it up, so it does not rely on peer dependency warnings.
 
-The Nuxt adapter is version-aware: the Nuxt version is detected at runtime and
-the matching code path is selected (Phase 6).
+| Nuxt                        | Node.js                                                                                                                     | Status                                        |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| 3.15 – 3.x                  | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines`                                                 | 🎯                                            |
+| 4.x                         | Intersection of `^20.19.0 \|\| >=22.12.0` and that Nuxt version's `engines` (4.7.x: `^22.22.3 \|\| ^24.15.0 \|\| >=26.0.0`) | 🎯                                            |
+| 3.0 – 3.14                  | –                                                                                                                           | ❌ Rejected with an error pointing to the CLI |
+| ≥ 5 (pre-releases included) | –                                                                                                                           | ❌ Rejected as not tested yet                 |
+
+The audit and the compatibility tests are added in Phase 6; until then every supported range stays a
+🎯 target.
 
 ### CLI (`@framework-shield/cli`)
 
