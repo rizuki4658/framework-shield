@@ -1,7 +1,8 @@
 # Vite plugin
 
 > **In development (Phase 5).** The plugin audits the client output of `vite build` and can write a
-> JSON report. The Vite majors are not compatibility-tested in CI yet (STEP 4).
+> JSON report. It is tested with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 20.19.1 and 22.24.0
+> ([compatibility tests](#compatibility-tests)).
 
 ```ts
 // vite.config.ts
@@ -94,10 +95,26 @@ After Vite has written the output, the plugin audits it in `closeBundle`:
 5. It writes the JSON report, when `report.json` is set (see [JSON report](#json-report)).
 6. When `report.outcome.failBuild` is `true`, or the requested JSON report could not be written, it
    throws `[framework-shield] Build failed: <reasons>`, which fails `vite build`. The reasons are the
-   report's, then the report-writing failure. The plugin has no audit failure logic of its own.
+   report's, then the report-writing failure. The plugin has no audit failure logic of its own. In
+   watch mode it prints the same message as an error instead (see [Watch mode](#watch-mode)).
 
 Never throwing after a build error matters: on Vite 8, an error thrown in `closeBundle` replaces the
 original build error in the output.
+
+## Watch mode
+
+With `vite build --watch` (`this.meta.watchMode` is `true`), a failure is printed through Vite's
+`logger.error` instead of thrown. The watcher keeps running and audits every rebuild. The JSON report
+is written first and keeps `outcome.failBuild: true`: the audit does not pass, the watcher just
+survives it.
+
+This replaces the Phase 5 STEP 2 decision to fail the same way in every mode. Tests with real watch
+builds on Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 showed that an error thrown in `closeBundle`, or
+reported with `this.error()`, ends the watch process with an uncaught exception, and that Vite 8 then
+shows `plugin threw an error` without the message. A build error in the application does not end the
+watcher, and a watched build has no exit code to fail.
+
+A JSON report that cannot be written is printed as an error in watch mode too, for the same reason.
 
 ## JSON report
 
@@ -115,29 +132,46 @@ original build error in the output.
 | Skipped builds      | Nothing is written or deleted; the skip message says the report was not updated, so a previous report stays.                                                                                                                           |
 | Messages            | Paths are shown relative to the Vite root, never absolute: `[framework-shield] Report written to reports/framework-shield.json`.                                                                                                       |
 
-### Verified behavior
+## Compatibility tests
 
-Checked with Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4 on Node.js 22, with the packed packages in a
-minimal project (not yet automated; STEP 4 adds the tests):
+`pnpm test:compat` packs `@framework-shield/core` and `@framework-shield/vite` with `pnpm pack`,
+installs the tarballs and a pinned Vite into temporary vanilla projects (`index.html`,
+`src/main.js`, `src/server.js`, no Vue), and runs the real Vite CLI with each Node.js version. It
+removes the temporary projects afterwards, also on failure, and exits with code 1 when a check fails.
+It is not part of `pnpm test`.
 
-| Scenario                                                   | Result on all four majors                                |
-| ---------------------------------------------------------- | -------------------------------------------------------- |
-| Clean client build                                         | Summary printed, exit code 0                             |
-| Source map with `sourceMaps: 'forbid'`, `failOn: 'medium'` | Summary, then `Build failed`, exit code 1                |
-| The same with the default `failOn`                         | Summary, exit code 0                                     |
-| `vite build --ssr`                                         | Skipped, exit code 0                                     |
-| `build.write: false`, `audit: false`                       | Skipped, exit code 0                                     |
-| Syntax error in the application                            | Skipped; the original error is shown, exit code 1        |
-| `report.json` outside the output                           | Written (schema v1), also when the audit fails the build |
-| `report.json` inside `outDir` or `publicDir`               | Rejected before the build, exit code 1                   |
-| `vite build --ssr` with an earlier report                  | Skipped; the report is kept, not updated                 |
+Requirements: registry access or a pnpm store that already has the Vite versions and their
+dependencies, and Node.js 20.19.1 and 22.24.0, from nvm or from `NODE_20_19_1` and `NODE_22_24_0`
+(paths of the binaries). Nothing falls back to the workspace: a failed install fails the run.
+
+Every check runs for Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4, each on Node.js 20.19.1 and 22.24.0:
+
+| Check                                    | Expected                                                                                                                                                                          |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Adapter resolves the project's Vite      | The installed adapter, its `vite`, and its core resolve inside the project, never the workspace, and `vite` is the pinned version                                                 |
+| Clean build                              | Summary with `Result: pass`, exit code 0                                                                                                                                          |
+| Audit failure                            | Source map with `sourceMaps: 'forbid'` and `failOn: 'medium'`: `Build failed`, exit code 1                                                                                        |
+| Default `failOn`                         | The same source map: a medium finding, exit code 0                                                                                                                                |
+| `vite build --ssr`                       | Skipped, no audit, exit code 0                                                                                                                                                    |
+| `build.write: false`, `audit: false`     | Skipped, exit code 0                                                                                                                                                              |
+| Syntax error in the application          | Skipped; the original error is shown, exit code 1                                                                                                                                 |
+| `report.json`                            | Written with schema version 1, for a passing and a failing build                                                                                                                  |
+| `report.json` in `outDir` or `publicDir` | Rejected before the build, exit code 1                                                                                                                                            |
+| Development server                       | Serves the page; the plugin prints nothing (with `optimize: true`, which it warns about in builds)                                                                                |
+| `vite build --app` (Vite 6 to 8)         | The client environment is audited once, the SSR environment skipped; not applicable to Vite 5                                                                                     |
+| Watch mode                               | Initial audit passes; a rebuild over a budget prints the failure, keeps the watcher alive, and writes a failing report; the next rebuild is audited again and replaces the report |
+
+Vite 4.5.14 is rejected on both Node.js versions with `The Framework Shield Vite plugin supports
+Vite 5, 6, 7, 8, but this is Vite 4.5.14. Use the Framework Shield CLI …`.
 
 ### Limitations
 
 - With `build.emptyOutDir: false`, files left by earlier builds are in `outDir` and are audited
   too. The plugin does not delete, ignore, or classify files as stale.
-- Watch mode (`vite build --watch`) audits every rebuild in the same way, but its behavior (whether
-  the watcher survives an audit error) is not verified yet.
+- In watch mode, a failure does not end the process: anything watching only the exit code does not
+  see it. Use a normal `vite build` to gate a deployment.
+- Not tested: Windows, Node.js 24, Vite releases other than the tested versions, and projects with
+  more than one client environment (the `--app` test has one client and one SSR environment).
 - Vite prints the stack trace of the build failure error, as it does for every plugin error. The
   stack trace contains absolute paths; the messages of the plugin do not.
 - Several client environments in one build write the same `report.json`: the last one to finish
@@ -149,9 +183,9 @@ minimal project (not yet automated; STEP 4 adds the tests):
 
 ## Status
 
-| Part                                   | State                                             |
-| -------------------------------------- | ------------------------------------------------- |
-| Plugin contract and version checks     | Implemented (STEP 1)                              |
-| Audit of the client output             | Implemented (STEP 2)                              |
-| JSON report                            | Implemented (STEP 3)                              |
-| Compatibility tests on Vite 5, 6, 7, 8 | Not yet (STEP 4); all majors are still 🎯 targets |
+| Part                                   | State                |
+| -------------------------------------- | -------------------- |
+| Plugin contract and version checks     | Implemented (STEP 1) |
+| Audit of the client output             | Implemented (STEP 2) |
+| JSON report                            | Implemented (STEP 3) |
+| Compatibility tests on Vite 5, 6, 7, 8 | Implemented (STEP 4) |

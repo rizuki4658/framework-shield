@@ -79,11 +79,11 @@ Declared by the maintainers, **not** the result of our own testing.
 
 Peer ranges in `package.json` are **targets**, not support claims.
 
-| Status          | Meaning                                                                                             |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| 🎯 Target       | Within the peer range, has not passed integration tests. Must not be claimed as supported.          |
-| ✅ Tested       | Passes integration tests in CI. Exact versions are recorded in the tested combinations table below. |
-| ❌ Out of scope | Not supported by the adapter. Use the CLI where relevant.                                           |
+| Status          | Meaning                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🎯 Target       | Within the peer range, has not passed integration tests. Must not be claimed as supported.                                                                                                        |
+| ✅ Tested       | Passes the compatibility tests with the exact versions recorded in the tested combinations table below. The tests run locally (`pnpm test:compat`) until a release workflow runs them (Phase 10). |
+| ❌ Out of scope | Not supported by the adapter, which rejects it with an error. Use the CLI where relevant.                                                                                                         |
 
 Release rule: before publishing (Phase 10), peer ranges are narrowed to the
 majors that have reached ✅.
@@ -92,16 +92,22 @@ majors that have reached ✅.
 
 ### Vite adapter (`@framework-shield/vite`)
 
-| Vite  | Node.js                   | Status         |
-| ----- | ------------------------- | -------------- |
-| 5.x   | `^20.19.0 \|\| >=22.12.0` | 🎯             |
-| 6.x   | `^20.19.0 \|\| >=22.12.0` | 🎯             |
-| 7.x   | `^20.19.0 \|\| >=22.12.0` | 🎯             |
-| 8.x   | `^20.19.0 \|\| >=22.12.0` | 🎯             |
-| ≤ 4.x | –                         | ❌ use the CLI |
+| Vite  | Tested version | Node.js tested   | Status                                                                    |
+| ----- | -------------- | ---------------- | ------------------------------------------------------------------------- |
+| 5.x   | 5.4.21         | 20.19.1, 22.24.0 | ✅ Tested                                                                 |
+| 6.x   | 6.4.6          | 20.19.1, 22.24.0 | ✅ Tested                                                                 |
+| 7.x   | 7.3.8          | 20.19.1, 22.24.0 | ✅ Tested                                                                 |
+| 8.x   | 8.4.4          | 20.19.1, 22.24.0 | ✅ Tested                                                                 |
+| 4.x   | 4.5.14         | 20.19.1, 22.24.0 | ❌ Rejected with an error pointing to the CLI, verified with a real build |
+| ≤ 3.x | –              | –                | ❌ Rejected; verified by unit tests only                                  |
+| ≥ 9.x | –              | –                | ❌ Rejected as not tested yet; verified by unit tests only                |
 
-Vite 5 and 6 themselves run on Node 18, but the adapter requires
-Node `^20.19.0 || >=22.12.0`. Vite 5/6 projects on Node 18 use the CLI.
+The adapter requires Node `^20.19.0 || >=22.12.0`. Vite 5 and 6 themselves run on Node 18; Vite 5/6
+projects on Node 18 use the CLI.
+
+Not tested: other releases of Vite 5 to 8 than the versions above (expected to work, not verified),
+Node.js versions other than 20.19.1 and 22.24.0 (Node 24 included), and Windows. The scenarios and
+known limitations are listed in [vite.md](vite.md#compatibility-tests).
 
 ### Nuxt adapter (`@framework-shield/nuxt`)
 
@@ -122,11 +128,15 @@ the matching code path is selected (Phase 6).
 
 ## Tested combinations
 
-None yet. This table is filled in once integration tests exist (Phases 5, 6, 7, and 8).
+Filled in as integration tests are added (Phases 5, 6, 7, and 8). Run on macOS.
 
-| Framework Shield | Package | Node.js | Framework / bundler | Status |
-| ---------------- | ------- | ------- | ------------------- | ------ |
-| –                | –       | –       | –                   | –      |
+| Framework Shield | Package                  | Node.js          | Framework / bundler | Status      |
+| ---------------- | ------------------------ | ---------------- | ------------------- | ----------- |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 5.4.21         | ✅ Tested   |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 6.4.6          | ✅ Tested   |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 7.3.8          | ✅ Tested   |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 8.4.4          | ✅ Tested   |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0 | Vite 4.5.14         | ❌ Rejected |
 
 ## Fingerprint fixture versions
 

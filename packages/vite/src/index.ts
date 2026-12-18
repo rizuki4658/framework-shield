@@ -25,12 +25,14 @@ interface BuildConfig {
   readonly root: string
   readonly publicDir: string
   readonly build: { readonly outDir: string; readonly write: boolean; readonly ssr?: unknown }
-  readonly logger: { info(message: string): void }
+  readonly logger: { info(message: string): void; error(message: string): void }
 }
 
 /** Vite 6 and later run each build in an environment; Vite 5 has none. */
-interface EnvironmentContext {
+interface HookContext {
   readonly environment?: { readonly config: BuildConfig & { readonly consumer: string } }
+  /** `watchMode` is set by Rollup (Vite 5 to 7) and Rolldown (Vite 8). */
+  readonly meta?: { readonly watchMode?: boolean }
 }
 
 /** Directories the report must not be written into: both end up deployed. */
@@ -79,7 +81,7 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
       }
     },
     async closeBundle(error?: unknown) {
-      const environment = (this as EnvironmentContext).environment
+      const { environment, meta } = this as HookContext
       const build: BuildConfig | undefined = environment?.config ?? viteConfig
       if (build === undefined) {
         return
@@ -102,6 +104,7 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
         outDir: resolve(build.root, build.build.outDir),
         config,
         logger: build.logger,
+        watchMode: meta?.watchMode === true,
         report:
           reportJson === undefined
             ? undefined

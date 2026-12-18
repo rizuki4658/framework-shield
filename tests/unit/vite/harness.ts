@@ -38,6 +38,8 @@ export interface Build {
 export interface Environment extends Build {
   /** The environment consumer; without it, the context has no environment, like Vite 5. */
   readonly consumer?: string | undefined
+  /** `this.meta.watchMode` of the hook context. */
+  readonly watchMode?: boolean | undefined
 }
 
 export const CLEAN = { 'index.html': '<html><body></body></html>', 'assets/a.js': 'x()' }
@@ -45,6 +47,7 @@ export const CLEAN = { 'index.html': '<html><body></body></html>', 'assets/a.js'
 /** Creates the plugin and returns its hooks, bound the way Vite calls them. */
 export function simulate(root: string, options?: FrameworkShieldViteOptions) {
   const info = vi.fn<(message: string) => void>()
+  const error = vi.fn<(message: string) => void>()
   const plugin = frameworkShield(options)
   const { configResolved, closeBundle } = plugin
   if (typeof configResolved !== 'function' || typeof closeBundle !== 'function') {
@@ -54,20 +57,23 @@ export function simulate(root: string, options?: FrameworkShieldViteOptions) {
     root,
     publicDir: build.publicDir === false ? '' : join(root, build.publicDir ?? 'public'),
     build: { outDir: build.outDir ?? 'dist', write: build.write ?? true, ssr: build.ssr ?? false },
-    logger: { info, warn: vi.fn() },
+    logger: { info, error, warn: vi.fn() },
   })
   return {
     info,
+    error,
     configResolved: async (build: Build = {}) => {
       await configResolved.call(undefined as never, config(build) as never)
     },
-    closeBundle: async (environment: Environment = {}, error?: Error) => {
-      const { consumer } = environment
-      const context =
-        consumer === undefined
+    closeBundle: async (environment: Environment = {}, buildError?: Error) => {
+      const { consumer, watchMode = false } = environment
+      const context = {
+        meta: { watchMode },
+        ...(consumer === undefined
           ? {}
-          : { environment: { config: { ...config(environment), consumer } } }
-      await closeBundle.call(context as never, error as never)
+          : { environment: { config: { ...config(environment), consumer } } }),
+      }
+      await closeBundle.call(context as never, buildError as never)
     },
   }
 }
@@ -85,8 +91,10 @@ export async function run(
   const vite = simulate(root, options)
   await vite.configResolved(build)
   const result = vite.closeBundle(
-    build.environment === undefined ? build : { ...build.environment, consumer: build.consumer },
+    build.environment === undefined
+      ? build
+      : { ...build.environment, consumer: build.consumer, watchMode: build.watchMode },
     error,
   )
-  return { info: vite.info, result }
+  return { info: vite.info, error: vite.error, result }
 }

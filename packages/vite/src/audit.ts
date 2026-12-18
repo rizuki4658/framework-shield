@@ -83,6 +83,7 @@ export function failureMessage(
 
 export interface AuditLogger {
   info(message: string): void
+  error(message: string): void
 }
 
 export interface ReportTarget {
@@ -98,14 +99,20 @@ export interface ReportTarget {
  * Audits the build output in `outDir`, prints the text summary, and writes
  * the JSON report when one is requested, before the build can fail.
  *
- * @throws {Error} when the report outcome fails the build, or the requested
- *   JSON report cannot be written.
+ * In watch mode, a failure is printed as an error instead of thrown: Vite
+ * ends the watcher when `closeBundle` throws (and Vite 8 loses the message),
+ * and a watched build has no exit code to fail. The report keeps the outcome.
+ *
+ * @throws {Error} outside of watch mode, when the report outcome fails the
+ *   build, or the requested JSON report cannot be written.
  */
 export async function auditOutput(options: {
   readonly outDir: string
   readonly config: ResolvedConfig
   readonly logger: AuditLogger
   readonly report?: ReportTarget | undefined
+  /** `this.meta.watchMode` of the build. */
+  readonly watchMode: boolean
 }): Promise<void> {
   const build = await createBuildContext({ rootDir: options.outDir })
   const audit = await runAudit({ registry: createDefaultRegistry(), build, config: options.config })
@@ -131,6 +138,11 @@ export async function auditOutput(options: {
   }
 
   if (report.outcome.failBuild || adapterReasons.length > 0) {
-    throw new Error(failureMessage(report.outcome, adapterReasons))
+    const message = failureMessage(report.outcome, adapterReasons)
+    if (options.watchMode) {
+      options.logger.error(message)
+      return
+    }
+    throw new Error(message)
   }
 }
