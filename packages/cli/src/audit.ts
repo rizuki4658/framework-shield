@@ -1,0 +1,74 @@
+// The audit of a finished build directory. Kept apart from run() so the Core
+// wiring, the summary and the JSON report can be tested without a process.
+
+import {
+  createBuildContext,
+  createDefaultAnalyzerRegistry,
+  createReport,
+  formatJsonReport,
+  formatTextSummary,
+  isPathInside,
+  ReportWriteError,
+  runAudit,
+  writeReportFile,
+} from '@framework-shield/core'
+import type { Report, ResolvedConfig } from '@framework-shield/core'
+import { formatMessage, MESSAGES } from './messages.js'
+
+export interface AuditDirectoryOptions {
+  /** Build output directory, resolved. */
+  readonly directory: string
+  /** Core configuration, already validated by run(). */
+  readonly config: ResolvedConfig
+  /** Optional JSON report path, resolved and checked to be outside `directory`. */
+  readonly reportJson?: string | undefined
+}
+
+export interface AuditDirectoryResult {
+  readonly report: Report
+  readonly summary: string
+  /** `true` when a JSON report was requested and written. */
+  readonly reportWritten?: boolean | undefined
+  /** A message to print on stderr when the JSON report could not be written. */
+  readonly reportError?: string | undefined
+}
+
+/**
+ * Why `--report-json` must not be used, or `undefined` when it may. Core's
+ * `isPathInside` compares path segments and resolves symlinks, so neither
+ * `../dist-report` nor a link into the output is accepted by a string prefix.
+ */
+export function reportPathProblem(directory: string, reportJson: string): string | undefined {
+  return isPathInside(directory, reportJson) ? MESSAGES.reportInsideDirectory : undefined
+}
+
+/**
+ * Scans `directory`, runs Core's default analyzers, and builds a report. The
+ * report decides the outcome; a JSON write failure is returned separately so
+ * run() can print it without changing the audit result.
+ */
+export async function auditDirectory(
+  options: AuditDirectoryOptions,
+): Promise<AuditDirectoryResult> {
+  const build = await createBuildContext({ rootDir: options.directory })
+  const audit = await runAudit({
+    registry: createDefaultAnalyzerRegistry(),
+    build,
+    config: options.config,
+  })
+  const report = createReport({ build, audit })
+  const summary = formatTextSummary(report)
+
+  const { reportJson } = options
+  if (reportJson === undefined) {
+    return { report, summary }
+  }
+  try {
+    await writeReportFile(reportJson, formatJsonReport(report))
+    return { report, summary, reportWritten: true }
+  } catch (error) {
+    // Core's error carries only the code: file system messages contain paths.
+    const code = error instanceof ReportWriteError ? error.code : 'UNKNOWN'
+    return { report, summary, reportError: formatMessage(MESSAGES.reportWriteFailed, { code }) }
+  }
+}

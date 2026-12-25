@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process'
+import { existsSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -560,11 +561,48 @@ describe('built packages', () => {
     }
   })
 
-  // Asserts the placeholder behavior until commands land in Phase 7.
-  it('runs the framework-shield bin', async () => {
-    await expect(execFileAsync(process.execPath, [resolveCliBin()])).rejects.toMatchObject({
-      code: 1,
-      stderr: expect.stringContaining('framework-shield:') as unknown,
-    })
+  it('runs the built framework-shield bin', async () => {
+    const bin = resolveCliBin()
+    const version = await execFileAsync(process.execPath, [bin, '--version'])
+    expect(version.stdout.trim()).toBe('0.1.0')
+
+    const help = await execFileAsync(process.execPath, [bin, '--help'])
+    expect(help.stdout).toContain('Usage: framework-shield <command> [options]')
+    expect(help.stdout).toContain('Exit codes:')
+  })
+
+  it('audits a build output directory with the built bin', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-bin-'))
+    try {
+      const output = join(root, 'out')
+      await mkdir(output)
+      await writeFile(join(output, 'app.js'), 'console.log("ok");\n')
+      const { stdout } = await execFileAsync(process.execPath, [resolveCliBin(), 'audit', output])
+      expect(stdout).toContain('Framework Shield\n')
+      expect(stdout).toContain('Result: pass')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('reads a configuration file with the built bin', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-bin-'))
+    try {
+      const output = join(root, 'out')
+      await mkdir(output)
+      await writeFile(join(output, 'app.js'), 'console.log("ok");\n')
+      await writeFile(
+        join(root, 'framework-shield.config.mjs'),
+        'export default { failOn: "high", report: { json: "reports/report.json" } }\n',
+      )
+      const { stdout } = await execFileAsync(process.execPath, [resolveCliBin(), 'audit', 'out'], {
+        cwd: root,
+      })
+      expect(stdout).toContain('Audit: passed (fail on: high)')
+      expect(stdout).toContain('JSON report written to reports/report.json.')
+      expect(existsSync(join(root, 'reports', 'report.json'))).toBe(true)
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

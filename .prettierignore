@@ -11,6 +11,7 @@ pnpm-lock.yaml
 # Notes maintained by hand
 prompt.md
 chat.md
+claude-context.md
 
 # Fingerprint fixtures are build output kept byte for byte
 tests/fingerprint/fixtures/

@@ -1,0 +1,198 @@
+// Loads the configuration file of the CLI: framework-shield.config.json or
+// framework-shield.config.mjs in the working directory, or the file given with
+// --config. The file holds the Framework Shield configuration plus `report`.
+
+import { readFileSync, statSync } from 'node:fs'
+import { dirname, extname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { DEFAULT_CONFIG, validateConfig } from '@framework-shield/core'
+import type { ConfigIssue, ResolvedConfig } from '@framework-shield/core'
+import { UsageError } from './args.js'
+import { formatMessage, MESSAGES } from './messages.js'
+
+export const CONFIG_FILES = ['framework-shield.config.json', 'framework-shield.config.mjs'] as const
+
+const EXTENSIONS: readonly string[] = ['.json', '.mjs']
+const REPORT_KEYS: readonly string[] = ['json']
+
+export interface CliConfig {
+  readonly config: ResolvedConfig
+  /** The file name, or the --config value as given; `undefined` without a file. */
+  readonly file: string | undefined
+  /** `report.json` of the file, as written there. */
+  readonly reportJson: string | undefined
+  /** `report.json` resolved against the folder of the file. */
+  readonly reportJsonPath: string | undefined
+}
+
+export interface LoadConfigOptions {
+  /** The working directory: where files are looked for and --config is resolved. */
+  readonly cwd: string
+  /** The --config value, when given. */
+  readonly configPath?: string | undefined
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null) {
+    return false
+  }
+  const prototype: unknown = Object.getPrototypeOf(value)
+  return prototype === Object.prototype || prototype === null
+}
+
+function describe(value: unknown): string {
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') {
+    return String(value)
+  }
+  return Array.isArray(value) ? 'an array' : `a value of type ${typeof value}`
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile()
+  } catch {
+    return false
+  }
+}
+
+/** The file to load, or `undefined` when there is none. */
+function findConfigFile(options: LoadConfigOptions): { path: string; file: string } | undefined {
+  const { cwd, configPath } = options
+  if (configPath !== undefined) {
+    const path = resolve(cwd, configPath)
+    if (!EXTENSIONS.includes(extname(path))) {
+      throw new UsageError(formatMessage(MESSAGES.configUnsupported, { file: configPath }))
+    }
+    let stats
+    try {
+      stats = statSync(path)
+    } catch {
+      throw new UsageError(formatMessage(MESSAGES.configNotFound, { file: configPath }))
+    }
+    if (!stats.isFile()) {
+      throw new UsageError(formatMessage(MESSAGES.configNotFile, { file: configPath }))
+    }
+    return { path, file: configPath }
+  }
+  const found = CONFIG_FILES.filter((name) => isFile(resolve(cwd, name)))
+  if (found.length > 1) {
+    throw new UsageError(MESSAGES.configAmbiguous)
+  }
+  const [name] = found
+  return name === undefined ? undefined : { path: resolve(cwd, name), file: name }
+}
+
+function errorParts(error: unknown): { name: string; message: string } {
+  return error instanceof Error
+    ? { name: error.name, message: error.message }
+    : { name: 'Error', message: String(error) }
+}
+
+/** The raw contents of the file: parsed JSON, or the default export of the module. */
+async function readConfigFile(path: string, file: string): Promise<unknown> {
+  if (extname(path) === '.json') {
+    let text: string
+    try {
+      text = readFileSync(path, 'utf8').replace(/^\uFEFF/, '')
+    } catch (error) {
+      throw new UsageError(formatMessage(MESSAGES.configLoadFailed, { file, ...errorParts(error) }))
+    }
+    try {
+      return JSON.parse(text) as unknown
+    } catch (error) {
+      throw new UsageError(
+        formatMessage(MESSAGES.configInvalidJson, { file, message: errorParts(error).message }),
+      )
+    }
+  }
+  let module: Record<string, unknown>
+  try {
+    module = (await import(pathToFileURL(path).href)) as Record<string, unknown>
+  } catch (error) {
+    throw new UsageError(formatMessage(MESSAGES.configLoadFailed, { file, ...errorParts(error) }))
+  }
+  if (!('default' in module)) {
+    throw new UsageError(formatMessage(MESSAGES.configNoDefault, { file }))
+  }
+  return module.default
+}
+
+function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
+  if (!isPlainObject(report)) {
+    issues.push({
+      path: 'report',
+      message: formatMessage(MESSAGES.reportNotObject, { received: describe(report) }),
+    })
+    return undefined
+  }
+  for (const key of Object.keys(report)) {
+    if (!REPORT_KEYS.includes(key)) {
+      issues.push({ path: 'report', message: formatMessage(MESSAGES.reportUnknownOption, { key }) })
+    }
+  }
+  const json = report.json
+  if (json === undefined) {
+    return undefined
+  }
+  if (typeof json !== 'string') {
+    issues.push({
+      path: 'report.json',
+      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(json) }),
+    })
+    return undefined
+  }
+  if (json.trim() === '') {
+    issues.push({ path: 'report.json', message: MESSAGES.reportJsonEmpty })
+    return undefined
+  }
+  return json
+}
+
+/** Validates the file contents: `report` here, everything else with Core. */
+function validateContents(contents: unknown, file: string): Omit<CliConfig, 'reportJsonPath'> {
+  const issues: ConfigIssue[] = []
+  let core = contents
+  let reportJson: string | undefined
+  if (isPlainObject(contents) && 'report' in contents) {
+    const { report, ...rest } = contents
+    core = rest
+    if (report !== undefined) {
+      reportJson = readReport(report, issues)
+    }
+  }
+  // An empty or missing file is an error, not the defaults.
+  const result = validateConfig(core === undefined ? null : core)
+  if (!result.ok) {
+    issues.unshift(...result.issues)
+  }
+  if (!result.ok || issues.length > 0) {
+    const text = issues.map((issue) => `  - ${issue.path}: ${issue.message}`).join('\n')
+    throw new UsageError(formatMessage(MESSAGES.invalidConfig, { file, issues: text }))
+  }
+  return { config: result.config, file, reportJson }
+}
+
+/**
+ * Finds, loads and validates the configuration file. Without a file, the
+ * result is Core's default configuration.
+ *
+ * @throws {UsageError} for a missing, ambiguous, unreadable or invalid file.
+ */
+export async function loadConfig(options: LoadConfigOptions): Promise<CliConfig> {
+  const found = findConfigFile(options)
+  if (found === undefined) {
+    return {
+      config: DEFAULT_CONFIG,
+      file: undefined,
+      reportJson: undefined,
+      reportJsonPath: undefined,
+    }
+  }
+  const contents = await readConfigFile(found.path, found.file)
+  const loaded = validateContents(contents, found.file)
+  return {
+    ...loaded,
+    reportJsonPath:
+      loaded.reportJson === undefined ? undefined : resolve(dirname(found.path), loaded.reportJson),
+  }
+}

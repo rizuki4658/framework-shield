@@ -6,6 +6,7 @@
 //   nvm exec 14 node tests/smoke/runtime.mjs
 import { spawnSync } from 'node:child_process'
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -406,21 +407,83 @@ await check('core: writeReportFile and isPathInside', async () => {
   }
 })
 
-await check('cli: run built bin', () => {
+function builtCliBin() {
   const packageJsonPath = require.resolve('@framework-shield/cli/package.json')
   const { bin } = require(packageJsonPath)
-  const result = spawnSync(
-    process.execPath,
-    [join(dirname(packageJsonPath), bin['framework-shield'])],
-    {
+  return join(dirname(packageJsonPath), bin['framework-shield'])
+}
+
+await check('cli: --version and --help on the built bin', () => {
+  const bin = builtCliBin()
+  const version = spawnSync(process.execPath, [bin, '--version'], { encoding: 'utf8' })
+  if (version.error) throw version.error
+  if (version.status !== 0 || !/^\d+\.\d+\.\d+\s*$/.test(version.stdout)) {
+    throw new Error(`unexpected --version: ${String(version.status)} ${version.stdout.trim()}`)
+  }
+  const help = spawnSync(process.execPath, [bin, '--help'], { encoding: 'utf8' })
+  if (help.error) throw help.error
+  if (help.status !== 0 || !help.stdout.includes('Usage: framework-shield')) {
+    throw new Error(`unexpected --help: ${String(help.status)} ${help.stdout.trim()}`)
+  }
+})
+
+await check('cli: audit a build directory', () => {
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    const output = join(root, 'out')
+    mkdirSync(output)
+    writeFileSync(join(output, 'app.js'), 'console.log("ok");\n')
+    const result = spawnSync(process.execPath, [builtCliBin(), 'audit', output], {
       encoding: 'utf8',
-    },
-  )
-  if (result.error) throw result.error
-  // The placeholder CLI exits with 1 and a message. Anything else, such as a
-  // SyntaxError from unsupported syntax, is a failure. Updated in Phase 7.
-  if (result.status !== 1 || !result.stderr.startsWith('framework-shield:')) {
-    throw new Error(`unexpected exit code ${String(result.status)}: ${result.stderr.trim()}`)
+    })
+    if (result.error) throw result.error
+    if (result.status !== 0 || !result.stdout.includes('Result: pass')) {
+      throw new Error(
+        `unexpected audit: ${String(result.status)} ${result.stdout.trim()} ${result.stderr.trim()}`,
+      )
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+await check('cli: configuration files (.json and .mjs)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
+  try {
+    const output = join(root, 'out')
+    mkdirSync(output)
+    writeFileSync(join(output, 'app.js'), 'console.log("ok");\n')
+    writeFileSync(
+      join(root, 'framework-shield.config.mjs'),
+      'export default { failOn: "high", report: { json: "report.json" } }\n',
+    )
+    const mjs = spawnSync(process.execPath, [builtCliBin(), 'audit', 'out'], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+    if (mjs.error) throw mjs.error
+    if (
+      mjs.status !== 0 ||
+      !mjs.stdout.includes('fail on: high') ||
+      !existsSync(join(root, 'report.json'))
+    ) {
+      throw new Error(`unexpected .mjs config: ${String(mjs.status)} ${mjs.stderr.trim()}`)
+    }
+    writeFileSync(join(root, 'bad.json'), '{ "failOn": "bogus" }')
+    const json = spawnSync(
+      process.execPath,
+      [builtCliBin(), 'audit', 'out', '--config', 'bad.json'],
+      {
+        cwd: root,
+        encoding: 'utf8',
+      },
+    )
+    if (json.error) throw json.error
+    if (json.status !== 2 || !json.stderr.includes('bad.json: Invalid configuration:')) {
+      throw new Error(`unexpected .json config: ${String(json.status)} ${json.stderr.trim()}`)
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true })
   }
 })
 

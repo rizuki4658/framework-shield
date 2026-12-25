@@ -1,0 +1,228 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DEFAULT_CONFIG } from '@framework-shield/core'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+// Internal: the loader is not a public export of the CLI package.
+import { UsageError } from '../../../packages/cli/src/args.js'
+import { loadConfig } from '../../../packages/cli/src/config.js'
+import type { Io } from '../../../packages/cli/src/run.js'
+import { EXIT, run } from '../../../packages/cli/src/run.js'
+
+interface Capture {
+  readonly io: Io
+  readonly out: () => string
+  readonly err: () => string
+}
+
+function capture(): Capture {
+  const stdout: string[] = []
+  const stderr: string[] = []
+  return {
+    io: {
+      stdout: { write: (text: string) => stdout.push(text) },
+      stderr: { write: (text: string) => stderr.push(text) },
+    },
+    out: () => stdout.join(''),
+    err: () => stderr.join(''),
+  }
+}
+
+let root: string
+
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), 'framework-shield-cli-config-'))
+  mkdirSync(join(root, 'out'))
+  writeFileSync(join(root, 'out', 'app.js'), 'console.log("ok");\n')
+})
+
+afterEach(() => {
+  rmSync(root, { recursive: true, force: true })
+})
+
+function write(name: string, text: string): string {
+  const path = join(root, name)
+  mkdirSync(join(path, '..'), { recursive: true })
+  writeFileSync(path, text)
+  return path
+}
+
+async function loadError(configPath?: string): Promise<string> {
+  try {
+    await loadConfig({ cwd: root, configPath })
+  } catch (error) {
+    expect(error).toBeInstanceOf(UsageError)
+    return (error as UsageError).message
+  }
+  throw new Error('loadConfig did not throw')
+}
+
+describe('CLI configuration files: discovery', () => {
+  it('uses Core defaults without a file', async () => {
+    expect(await loadConfig({ cwd: root })).toEqual({
+      config: DEFAULT_CONFIG,
+      file: undefined,
+      reportJson: undefined,
+      reportJsonPath: undefined,
+    })
+  })
+
+  it('finds framework-shield.config.json in the working directory', async () => {
+    write('framework-shield.config.json', '\uFEFF{ "failOn": "high" }')
+    const loaded = await loadConfig({ cwd: root })
+    expect(loaded.file).toBe('framework-shield.config.json')
+    expect(loaded.config.failOn).toBe('high')
+  })
+
+  it('finds framework-shield.config.mjs in the working directory', async () => {
+    write('framework-shield.config.mjs', 'export default { sourceMaps: "forbid" }\n')
+    const loaded = await loadConfig({ cwd: root })
+    expect(loaded.file).toBe('framework-shield.config.mjs')
+    expect(loaded.config.sourceMaps).toBe('forbid')
+  })
+
+  it('does not look in parent folders or the audited directory', async () => {
+    write('framework-shield.config.json', '{ "failOn": "high" }')
+    write('out/framework-shield.config.json', '{ "failOn": "high" }')
+    expect((await loadConfig({ cwd: join(root, 'out', '..', 'out') })).file).toBe(
+      'framework-shield.config.json',
+    )
+    mkdirSync(join(root, 'nested'))
+    expect((await loadConfig({ cwd: join(root, 'nested') })).file).toBeUndefined()
+  })
+
+  it('rejects both files at once', async () => {
+    write('framework-shield.config.json', '{}')
+    write('framework-shield.config.mjs', 'export default {}\n')
+    expect(await loadError()).toBe(
+      'Found both framework-shield.config.json and framework-shield.config.mjs. Keep one, or choose one with --config.',
+    )
+  })
+
+  it('loads only the --config file, relative to the working directory', async () => {
+    write('framework-shield.config.json', '{}')
+    write('framework-shield.config.mjs', 'export default {}\n')
+    write('ci/shield.json', '{ "failOn": "low" }')
+    const loaded = await loadConfig({ cwd: root, configPath: 'ci/shield.json' })
+    expect(loaded.file).toBe('ci/shield.json')
+    expect(loaded.config.failOn).toBe('low')
+  })
+
+  it('rejects a missing, non-file or unsupported --config', async () => {
+    expect(await loadError('missing.json')).toBe('Configuration file not found: missing.json.')
+    mkdirSync(join(root, 'folder.json'))
+    expect(await loadError('folder.json')).toBe('Configuration path is not a file: folder.json.')
+    write('shield.js', 'module.exports = {}\n')
+    expect(await loadError('shield.js')).toBe(
+      'Unsupported configuration file "shield.js": use a .json or .mjs file.',
+    )
+  })
+})
+
+describe('CLI configuration files: contents', () => {
+  it('reports invalid JSON with the file name', async () => {
+    write('framework-shield.config.json', '{ "failOn": }')
+    expect(await loadError()).toMatch(/^framework-shield\.config\.json: Invalid JSON: .+\.$/)
+  })
+
+  it('reports a module that throws or has no default export', async () => {
+    write('bad.mjs', 'throw new Error("boom")\n')
+    expect(await loadError('bad.mjs')).toBe(
+      'bad.mjs: The configuration file could not be loaded (Error: boom).',
+    )
+    write('named.mjs', 'export const config = {}\n')
+    expect(await loadError('named.mjs')).toBe(
+      'named.mjs: Expected a default export with the configuration object.',
+    )
+  })
+
+  it('rejects contents that are not a configuration object', async () => {
+    write('null.json', 'null')
+    expect(await loadError('null.json')).toBe(
+      'null.json: Invalid configuration:\n  - (root): expected an object, received null.',
+    )
+    write('function.mjs', 'export default () => ({})\n')
+    expect(await loadError('function.mjs')).toMatch(
+      /^function\.mjs: Invalid configuration:\n {2}- \(root\): expected an object/,
+    )
+  })
+
+  it('lists every Core and report issue', async () => {
+    write(
+      'framework-shield.config.json',
+      JSON.stringify({ failOn: 'bogus', report: { json: 1, html: 'x' } }),
+    )
+    const message = await loadError()
+    expect(message).toMatch(
+      /^framework-shield\.config\.json: Invalid configuration:\n {2}- failOn: /,
+    )
+    expect(message).toContain('\n  - report: unknown option "html". Valid options: "json".')
+    expect(message).toContain('\n  - report.json: expected a string, received 1.')
+  })
+
+  it('resolves report.json against the folder of the file', async () => {
+    write('ci/shield.json', '{ "report": { "json": "../reports/shield.json" } }')
+    const loaded = await loadConfig({ cwd: root, configPath: 'ci/shield.json' })
+    expect(loaded.reportJson).toBe('../reports/shield.json')
+    expect(loaded.reportJsonPath).toBe(join(root, 'reports', 'shield.json'))
+  })
+})
+
+describe('CLI configuration files: run', () => {
+  it('writes report.json of the file and prints it as written there', async () => {
+    write('ci/shield.json', '{ "report": { "json": "../reports/shield.json" } }')
+    const io = capture()
+    expect(await run(['audit', 'out', '--config', 'ci/shield.json'], io.io, { cwd: root })).toBe(
+      EXIT.passed,
+    )
+    expect(existsSync(join(root, 'reports', 'shield.json'))).toBe(true)
+    expect(io.out()).toContain('JSON report written to ../reports/shield.json.')
+  })
+
+  it('lets --report-json win over report.json, relative to the working directory', async () => {
+    write('framework-shield.config.json', '{ "report": { "json": "from-file.json" } }')
+    const io = capture()
+    expect(await run(['audit', 'out', '--report-json', 'flag.json'], io.io, { cwd: root })).toBe(
+      EXIT.passed,
+    )
+    expect(existsSync(join(root, 'flag.json'))).toBe(true)
+    expect(existsSync(join(root, 'from-file.json'))).toBe(false)
+  })
+
+  it('rejects report.json inside the audited directory, exit 2', async () => {
+    write('framework-shield.config.json', '{ "report": { "json": "out/report.json" } }')
+    const io = capture()
+    expect(await run(['audit', 'out'], io.io, { cwd: root })).toBe(EXIT.usage)
+    expect(io.err()).toContain('The JSON report path is inside the audited directory.')
+  })
+
+  it('reports configuration errors with exit 2 and no absolute path', async () => {
+    const absolute = write('ci/bad.json', '{ "failOn": "bogus" }')
+    const io = capture()
+    expect(await run(['audit', 'out', '--config', absolute], io.io, { cwd: root })).toBe(EXIT.usage)
+    expect(io.err()).toMatch(/^framework-shield: <path>: Invalid configuration:\n {2}- failOn: /)
+    expect(io.err()).not.toContain(root)
+  })
+
+  it('skips the audit when audit is false, exit 0 and no report', async () => {
+    write('framework-shield.config.json', '{ "audit": false, "report": { "json": "r.json" } }')
+    const io = capture()
+    expect(await run(['audit', 'out'], io.io, { cwd: root })).toBe(EXIT.passed)
+    expect(io.out()).toBe(
+      'framework-shield: Audit skipped: audit is disabled in framework-shield.config.json. No JSON report was written.\n',
+    )
+    expect(existsSync(join(root, 'r.json'))).toBe(false)
+  })
+
+  it('warns when optimize is enabled without changing the result', async () => {
+    write('framework-shield.config.mjs', 'export default { optimize: true }\n')
+    const before = readFileSync(join(root, 'out', 'app.js'), 'utf8')
+    const io = capture()
+    expect(await run(['audit', 'out'], io.io, { cwd: root })).toBe(EXIT.passed)
+    expect(io.err()).toBe(
+      'framework-shield: optimize is enabled in framework-shield.config.mjs, but the CLI performs no optimization and does not modify the build output.\n',
+    )
+    expect(io.out()).toContain('Result: pass')
+    expect(readFileSync(join(root, 'out', 'app.js'), 'utf8')).toBe(before)
+  })
+})

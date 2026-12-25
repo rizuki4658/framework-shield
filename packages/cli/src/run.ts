@@ -1,0 +1,140 @@
+// The CLI without process globals, so it can be tested with any arguments and
+// streams. bin.ts connects it to the process.
+
+import { readFileSync, statSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { parseArgs, UsageError } from './args.js'
+import { auditDirectory, reportPathProblem } from './audit.js'
+import { loadConfig } from './config.js'
+import { AUDIT_HELP, HELP } from './help.js'
+import { formatMessage, MESSAGES } from './messages.js'
+
+export const EXIT = { passed: 0, failed: 1, usage: 2, internal: 3 } as const
+
+export interface Output {
+  write(text: string): unknown
+}
+
+export interface Io {
+  readonly stdout: Output
+  readonly stderr: Output
+}
+
+export interface RunOptions {
+  /** The working directory for relative paths and the configuration file. Default: `process.cwd()`. */
+  readonly cwd?: string
+}
+
+/** The version of the installed package, read from its package.json. */
+export function packageVersion(): string {
+  const text = readFileSync(new URL('../package.json', import.meta.url), 'utf8')
+  return (JSON.parse(text) as { version: string }).version
+}
+
+/**
+ * Absolute paths (POSIX, Windows, and file: URLs) replaced, for messages. A
+ * path ends before white space, a quote or `)`, and punctuation right before
+ * those or before the end of the text stays in the message.
+ */
+export function withoutPaths(text: string): string {
+  return text
+    .replace(/file:\/\/\/?[^\s'"`)]+?(?=[.,;:]?(?:[\s'"`)]|$))/g, '<path>')
+    .replace(
+      /(^|[\s'"`(=])(?:[A-Za-z]:)?[\\/][^\s'"`)]*[\\/][^\s'"`)]*?(?=[.,;:]?(?:[\s'"`)]|$))/g,
+      '$1<path>',
+    )
+}
+
+function prefixed(message: string): string {
+  return `framework-shield: ${message}\n`
+}
+
+/** Turns a bad directory into a usage error before Core scans it. */
+function validateDirectory(path: string, directory: string): void {
+  let stats
+  try {
+    stats = statSync(path)
+  } catch (error) {
+    if ((error as { code?: unknown } | null)?.code === 'ENOENT') {
+      throw new UsageError(formatMessage(MESSAGES.directoryNotFound, { directory }))
+    }
+    throw error
+  }
+  if (!stats.isDirectory()) {
+    throw new UsageError(formatMessage(MESSAGES.directoryNotDirectory, { directory }))
+  }
+}
+
+/** Runs the CLI with `argv` (without the node and script paths); returns the exit code. */
+export async function run(
+  argv: readonly string[],
+  io: Io,
+  options: RunOptions = {},
+): Promise<number> {
+  try {
+    const args = parseArgs(argv)
+    if (args.kind === 'help') {
+      io.stdout.write(args.command === 'audit' ? AUDIT_HELP : HELP)
+      return EXIT.passed
+    }
+    if (args.kind === 'version') {
+      io.stdout.write(`${packageVersion()}\n`)
+      return EXIT.passed
+    }
+
+    const cwd = options.cwd ?? process.cwd()
+    const loaded = await loadConfig({ cwd, configPath: args.config })
+    const directory = resolve(cwd, args.directory)
+    validateDirectory(directory, args.directory)
+
+    // --report-json (relative to cwd) wins over report.json of the file
+    // (relative to the file).
+    const report =
+      args.reportJson !== undefined
+        ? { path: resolve(cwd, args.reportJson), shown: args.reportJson }
+        : loaded.reportJsonPath !== undefined && loaded.reportJson !== undefined
+          ? { path: loaded.reportJsonPath, shown: loaded.reportJson }
+          : undefined
+    if (report !== undefined) {
+      const problem = reportPathProblem(directory, report.path)
+      if (problem !== undefined) {
+        throw new UsageError(problem)
+      }
+    }
+
+    const file = loaded.file ?? ''
+    if (!loaded.config.audit) {
+      io.stdout.write(prefixed(withoutPaths(formatMessage(MESSAGES.auditDisabled, { file }))))
+      return EXIT.passed
+    }
+    if (loaded.config.optimize) {
+      io.stderr.write(prefixed(withoutPaths(formatMessage(MESSAGES.optimizeWarning, { file }))))
+    }
+
+    const result = await auditDirectory({
+      directory,
+      config: loaded.config,
+      ...(report === undefined ? {} : { reportJson: report.path }),
+    })
+    io.stdout.write(result.summary)
+    if (result.reportWritten === true && report !== undefined) {
+      io.stdout.write(`${formatMessage(MESSAGES.reportWritten, { path: report.shown })}\n`)
+    }
+    if (result.reportError !== undefined) {
+      io.stderr.write(prefixed(result.reportError))
+    }
+    return result.report.outcome.failBuild || result.reportError !== undefined
+      ? EXIT.failed
+      : EXIT.passed
+  } catch (error) {
+    if (error instanceof UsageError) {
+      io.stderr.write(prefixed(withoutPaths(error.message)) + prefixed(MESSAGES.helpHint))
+      return EXIT.usage
+    }
+    const { name, message } = error instanceof Error ? error : new Error(String(error))
+    io.stderr.write(
+      prefixed(formatMessage(MESSAGES.unexpectedError, { name, message: withoutPaths(message) })),
+    )
+    return EXIT.internal
+  }
+}

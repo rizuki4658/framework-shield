@@ -144,6 +144,10 @@ The scenarios are listed in [nuxt.md](nuxt.md#compatibility-tests).
 | Node.js running the CLI | `>=14.18.0`                                                | 🎯     |
 | Audited artifacts       | Vue 3 builds from Vite 2–8, Nuxt 3–4, and Vue 3 standalone | 🎯     |
 
+The `audit` command is implemented with Core's default analyzers over the files on disk. The
+Node.js 14 target is covered only by the plain smoke script; no automated Node.js 14 run is wired
+into CI yet. `optimize` and `report` are not implemented.
+
 ## Tested combinations
 
 Filled in as integration tests are added (Phases 5, 6, 7, and 8). Run on macOS.

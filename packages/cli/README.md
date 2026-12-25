@@ -1,0 +1,92 @@
+# @framework-shield/cli
+
+Command-line interface for [Framework Shield](https://github.com/rizuki4658/framework-shield). It
+audits a finished build output directory (source map policy, Vue development builds, performance
+budgets, metadata comments, and framework fingerprints), prints the same text summary as the Vite
+plugin and the Nuxt module, and can write a JSON report. It never changes the build output.
+
+> **Not published to npm yet.** Framework Shield is currently available for local development and
+> testing only.
+
+## Installation
+
+```bash
+pnpm add -D @framework-shield/cli
+```
+
+Requires Node.js `>=14.18.0`. The package is ESM-only.
+
+## Quick start
+
+```bash
+npx framework-shield audit ./dist
+npx framework-shield audit .output/public --report-json ./reports/framework-shield.json
+```
+
+`audit` scans the files on disk with Core's default analyzers. It prints a summary and fails when a
+finding is at or above `failOn` (default `'critical'`). Pages rendered by a server at runtime are not
+audited; only the artifacts in the directory are.
+
+## Commands and options
+
+| Command     | Argument                 | Description                            |
+| ----------- | ------------------------ | -------------------------------------- |
+| `audit`     | `<directory>` (required) | Build output directory to audit.       |
+| `--help`    | —                        | Show the main help, or `audit --help`. |
+| `--version` | —                        | Print the installed version.           |
+
+`audit` accepts `--report-json <path>` and `--config <path>` (also as `--option=<path>`). The report
+path must be outside the audited directory, otherwise the command exits `2`; paths are checked with
+Core's `isPathInside`, which compares path segments and resolves symlinks. The CLI has no `optimize`
+or `report` command.
+
+## Configuration file
+
+The CLI reads the shared Framework Shield configuration (`failOn`, `sourceMaps`, `rules`,
+`budgets`, `audit`, `optimize`) plus `report.json` from one file:
+
+- `--config <path>` (`.json` or `.mjs`, relative to the current directory), or otherwise
+- `framework-shield.config.json` or `framework-shield.config.mjs` in the current directory. Parent
+  folders and the audited directory are not searched. When both files exist, the command exits `2`.
+
+Without a file, Core's defaults apply. Values are applied in this order: defaults, then the file,
+then command-line options; `--report-json` replaces `report.json`.
+
+```json
+{
+  "failOn": "high",
+  "sourceMaps": "forbid",
+  "report": { "json": "reports/framework-shield.json" }
+}
+```
+
+An `.mjs` file exports the same object as its default export. It is a JavaScript module that the CLI
+runs, so only use files you trust; a JSON file runs no code.
+
+- `report.json` is relative to the folder of the configuration file; `--report-json` is relative to
+  the current directory.
+- An invalid file exits `2` and lists every problem.
+- `audit: false` skips the audit, writes no report, and exits `0`.
+- `optimize: true` prints a warning: the CLI never changes the build output.
+
+## Exit codes
+
+| Code | Meaning                                                              |
+| ---- | -------------------------------------------------------------------- |
+| `0`  | The report passed (also `--help` and `--version`).                   |
+| `1`  | A finding reached `failOn`, or the JSON report could not be written. |
+| `2`  | Invalid usage, configuration, directory, or report path.             |
+| `3`  | Unexpected error.                                                    |
+
+Error messages remove absolute paths so machine-specific locations do not leak into logs.
+
+## Compatibility
+
+The CLI runs on Node.js `>=14.18.0` and audits Vue 3 builds from Vite 2–8, Nuxt 3–4, and standalone
+Vue, because it reads only build artifacts. The plain smoke script covers the built packages on the
+available Node.js runtime; no automated Node.js 14 matrix run is wired into CI yet. See
+[docs/compatibility.md](https://github.com/rizuki4658/framework-shield/blob/main/docs/compatibility.md).
+
+## License
+
+MIT

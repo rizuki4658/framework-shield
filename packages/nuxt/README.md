@@ -15,6 +15,7 @@ pnpm add -D @framework-shield/nuxt
 ```
 
 Requires Node.js `^20.19.0 || >=22.12.0` and Nuxt 3.15+ or 4, within Nuxt's own Node.js range.
+Older projects can audit their build output with the CLI.
 
 ## Quick start
 

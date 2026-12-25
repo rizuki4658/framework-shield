@@ -14,7 +14,8 @@ write a JSON report. It never changes the build output.
 pnpm add -D @framework-shield/vite
 ```
 
-Requires Node.js `^20.19.0 || >=22.12.0` and Vite 5, 6, 7, or 8.
+Requires Node.js `^20.19.0 || >=22.12.0` and Vite 5, 6, 7, or 8. Older projects can audit their build
+output with the CLI.
 
 ## Quick start
 

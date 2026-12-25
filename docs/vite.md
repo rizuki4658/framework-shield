@@ -41,7 +41,8 @@ Result: pass
 ```
 
 The plugin only runs for `vite build`; the development server is unaffected. Requirements: Node.js
-`^20.19.0 || >=22.12.0` and Vite 5, 6, 7, or 8. Older projects use the CLI (not available yet).
+`^20.19.0 || >=22.12.0` and Vite 5, 6, 7, or 8. Older projects can audit their build output with
+the CLI.
 
 ## Configuration reference
 

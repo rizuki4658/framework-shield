@@ -2,9 +2,10 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 6 — Nuxt Adapter).** See [Roadmap](#roadmap).
-> The Vite plugin and the Nuxt module are usable for local development and testing. Packages are not
-> published to npm. The CLI is a **design target**, not an available API.
+> **Status: early development (Phase 7 — Standalone CLI).** See [Roadmap](#roadmap).
+> The Vite plugin and the Nuxt module are usable for local development and testing. The CLI's
+> `audit` command is available; `optimize` and `report` are not implemented yet. Packages are not
+> published to npm.
 
 ## Goals
 
@@ -34,7 +35,7 @@ What Framework Shield is **not**:
 | Package                                   | Purpose                                                                           | Node.js                   |
 | ----------------------------------------- | --------------------------------------------------------------------------------- | ------------------------- |
 | [`@framework-shield/core`](packages/core) | Analysis, optimization, and reporting engine. Independent of Vue, Vite, and Nuxt. | `>=14.18.0`               |
-| [`@framework-shield/cli`](packages/cli)   | Audits and optimizes build output directories, including from legacy projects.    | `>=14.18.0`               |
+| [`@framework-shield/cli`](packages/cli)   | Audits build output directories, including from legacy projects.                  | `>=14.18.0`               |
 | [`@framework-shield/vite`](packages/vite) | Vite plugin.                                                                      | `^20.19.0 \|\| >=22.12.0` |
 | [`@framework-shield/nuxt`](packages/nuxt) | Nuxt module.                                                                      | `^20.19.0 \|\| >=22.12.0` |
 
@@ -49,8 +50,8 @@ All packages are published as ESM-only.
 - **Nuxt adapter:** tested with Nuxt 3.15.4, 3.21.11, and 4.7.1 (Vite builder, `nuxi build` and
   `nuxi generate`) on Node.js 20.19.1 (Nuxt 3), 22.24.0, and 24.24.0. Nuxt 3.14 and older and Nuxt 5
   are rejected. Other Nuxt releases, Nitro presets, and builders are not tested.
-- **Legacy projects (target):** Node.js 14, Vite 2–4, and Nuxt ≤ 3.14 via the CLI, which audits build
-  artifacts, so projects do not need to upgrade Node.js first.
+- **Legacy projects:** Node.js 14, Vite 2–4, and Nuxt ≤ 3.14 can be audited with the CLI, which reads
+  build artifacts, so projects do not need to upgrade Node.js first.
 
 See [docs/compatibility.md](docs/compatibility.md) for details, including per-version test status.
 
@@ -100,13 +101,22 @@ according to `failOn`. Tested with Nuxt 3.15.4, 3.21.11, and 4.7.1 and the Vite 
 recipes, and every message are explained in [docs/nuxt.md](docs/nuxt.md), and the example project is
 [examples/nuxt](examples/nuxt).
 
-### CLI (target, not available yet)
+### CLI (available)
 
 ```bash
 npx framework-shield audit ./dist
-npx framework-shield optimize ./dist
-npx framework-shield report ./dist
+npx framework-shield audit .output/public --report-json ./reports/framework-shield.json
+npx framework-shield audit ./dist --config ./ci/framework-shield.config.json
 ```
+
+Configuration is read from `--config`, or from `framework-shield.config.json` or `.mjs` in the
+current directory; see [packages/cli](packages/cli/README.md#configuration-file).
+
+`audit` prints the same text summary as the adapters and exits `0` when the report passes, `1` when
+it fails or the JSON report cannot be written, `2` for invalid usage, configuration, or directory,
+and `3` on an unexpected error. The report path must be outside the audited directory. Only files
+on disk are audited; pages rendered by a server are not. `optimize` and `report` remain design
+targets and are not implemented yet.
 
 ## Development
 
@@ -181,8 +191,8 @@ framework-shield/
 | 3     | Fingerprint Detection                                               | ✅ Done        |
 | 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done        |
 | 5     | Vite Adapter                                                        | ✅ Done        |
-| 6     | Nuxt Adapter                                                        | 🚧 In progress |
-| 7     | Standalone CLI                                                      | ⏳             |
+| 6     | Nuxt Adapter                                                        | ✅ Done        |
+| 7     | Standalone CLI                                                      | 🚧 In progress |
 | 8     | Quality Assurance                                                   | ⏳             |
 | 9     | Reporting                                                           | ⏳             |
 | 10    | Release                                                             | ⏳             |
@@ -242,13 +252,26 @@ pipeline, and Framework Shield does not optimize those assets.
 
 ### Phase 6 — Nuxt Adapter
 
-| Step | Scope                                                                                                | Status    |
-| ---- | ---------------------------------------------------------------------------------------------------- | --------- |
-| 1    | Module contract and version checks                                                                   | ✅ Done   |
-| 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | ✅ Done   |
-| 3    | JSON report, with shared Core report writing and path checks                                         | ✅ Done   |
-| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | ✅ Done   |
-| 5    | Documentation and examples                                                                           | 🚧 Review |
+| Step | Scope                                                                                                | Status  |
+| ---- | ---------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Module contract and version checks                                                                   | ✅ Done |
+| 2    | Audit of the final Nitro public output after `nuxt build` and `nuxt generate` ([docs](docs/nuxt.md)) | ✅ Done |
+| 3    | JSON report, with shared Core report writing and path checks                                         | ✅ Done |
+| 4    | Compatibility tests with packed packages on Nuxt 3 and 4                                             | ✅ Done |
+| 5    | Documentation and examples                                                                           | ✅ Done |
+
+### Phase 7 — Standalone CLI
+
+The CLI has one command, `audit <directory>`. `optimize` and `report` commands are not part of this
+phase.
+
+| Step | Scope                                                                                                      | Status  |
+| ---- | ---------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | CLI shell: argument parsing, `--help`/`--version`, usage errors, and exit codes                            | ✅ Done |
+| 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done |
+| 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done |
+| 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | ⏳      |
+| 5    | Documentation and examples                                                                                 | ⏳      |
 
 ## License
 

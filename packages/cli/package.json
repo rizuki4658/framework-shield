@@ -1,7 +1,7 @@
 {
   "name": "@framework-shield/cli",
   "version": "0.1.0",
-  "description": "Command-line interface for auditing and optimizing production build output.",
+  "description": "Command-line interface for auditing production build output.",
   "license": "MIT",
   "repository": {
     "type": "git",
