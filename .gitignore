@@ -3,6 +3,8 @@ node_modules/
 
 # Build output
 dist/
+# Hand-written static output audited by the CLI example (see docs/cli.md)
+!examples/cli/dist/
 *.tsbuildinfo
 
 # Turborepo cache
@@ -38,5 +40,7 @@ examples/vite/reports/
 # Generated output of the Nuxt example; `nuxt generate` links dist -> .output/public
 examples/nuxt/reports/
 examples/nuxt/dist
+# JSON report of the CLI example (examples/cli/ci/framework-shield.config.json)
+examples/cli/reports/
 # Temporary copies the example tests build in (tests/integration/examples-nuxt.test.ts)
 examples/nuxt/.fs-test-*/

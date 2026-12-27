@@ -103,20 +103,24 @@ recipes, and every message are explained in [docs/nuxt.md](docs/nuxt.md), and th
 
 ### CLI (available)
 
+<!-- example-run: exit=0 -->
+
 ```bash
 npx framework-shield audit ./dist
-npx framework-shield audit .output/public --report-json ./reports/framework-shield.json
+npx framework-shield audit ./dist --report-json ./reports/framework-shield.json
 npx framework-shield audit ./dist --config ./ci/framework-shield.config.json
 ```
 
-Configuration is read from `--config`, or from `framework-shield.config.json` or `.mjs` in the
-current directory; see [packages/cli](packages/cli/README.md#configuration-file).
+Pass the deployed directory: `dist` for Vite, `.output/public` after `nuxi generate`. Configuration
+is read from `--config`, or from `framework-shield.config.json` or `.mjs` in the current directory.
+Options, recipes, and every message are explained in [docs/cli.md](docs/cli.md), and the example
+project is [examples/cli](examples/cli).
 
 `audit` prints the same text summary as the adapters and exits `0` when the report passes, `1` when
 it fails or the JSON report cannot be written, `2` for invalid usage, configuration, or directory,
 and `3` on an unexpected error. The report path must be outside the audited directory. Only files
-on disk are audited; pages rendered by a server are not. `optimize` and `report` remain design
-targets and are not implemented yet.
+on disk are audited; pages rendered by a server are not. Optimizing the output and a `report`
+command are not part of the CLI's scope: it only audits and never changes the build output.
 
 ## Development
 
@@ -176,6 +180,7 @@ framework-shield/
 ├── playground/        # Vue standalone, Vite, and Nuxt projects that produce the fixtures
 ├── examples/vite/     # Runnable Vite plugin configurations, built by the tests
 ├── examples/nuxt/     # Runnable Nuxt module configurations, built by the tests
+├── examples/cli/      # CLI configurations and a hand-written output, run by the tests
 ├── tests/             # Unit, integration, fingerprint, and smoke tests
 ├── tools/measure/     # Private measurement tooling (never published)
 ├── measurements/      # Committed measurement results
@@ -262,16 +267,16 @@ pipeline, and Framework Shield does not optimize those assets.
 
 ### Phase 7 — Standalone CLI
 
-The CLI has one command, `audit <directory>`. `optimize` and `report` commands are not part of this
-phase.
+The CLI has one command, `audit <directory>`. `optimize` and `report` commands are not part of the
+CLI's scope.
 
-| Step | Scope                                                                                                      | Status    |
-| ---- | ---------------------------------------------------------------------------------------------------------- | --------- |
-| 1    | CLI shell: argument parsing, `--help`/`--version`, usage errors, and exit codes                            | ✅ Done   |
-| 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done   |
-| 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done   |
-| 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | 🚧 Review |
-| 5    | Documentation and examples                                                                                 | ⏳        |
+| Step | Scope                                                                                                      | Status  |
+| ---- | ---------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | CLI shell: argument parsing, `--help`/`--version`, usage errors, and exit codes                            | ✅ Done |
+| 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done |
+| 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done |
+| 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | ✅ Done |
+| 5    | Documentation and examples                                                                                 | ⏳      |
 
 ## License
 

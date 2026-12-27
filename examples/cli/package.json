@@ -1,0 +1,15 @@
+{
+  "name": "@framework-shield/example-cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Hand-written static output audited with the Framework Shield CLI. See docs/cli.md.",
+  "type": "module",
+  "scripts": {
+    "audit:basic": "framework-shield audit dist",
+    "audit:ci": "framework-shield audit dist --config ci/framework-shield.config.json",
+    "audit:config": "framework-shield audit dist --config budget/framework-shield.config.mjs"
+  },
+  "devDependencies": {
+    "@framework-shield/cli": "workspace:*"
+  }
+}

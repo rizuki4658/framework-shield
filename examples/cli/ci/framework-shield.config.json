@@ -1,0 +1,5 @@
+{
+  "failOn": "medium",
+  "sourceMaps": "forbid",
+  "report": { "json": "../reports/framework-shield.json" }
+}
