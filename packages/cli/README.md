@@ -82,10 +82,13 @@ Error messages remove absolute paths so machine-specific locations do not leak i
 
 ## Compatibility
 
-The CLI runs on Node.js `>=14.18.0` and audits Vue 3 builds from Vite 2–8, Nuxt 3–4, and standalone
-Vue, because it reads only build artifacts. The plain smoke script covers the built packages on the
-available Node.js runtime; no automated Node.js 14 matrix run is wired into CI yet. See
-[docs/compatibility.md](https://github.com/rizuki4658/framework-shield/blob/main/docs/compatibility.md).
+The CLI requires Node.js `>=14.18.0`. The packed CLI is tested on Node.js 14.18.0, 16.20.2,
+20.19.1, 22.24.0, and 24.24.0 against 16 build outputs: the fingerprint fixtures, Vite 2.9, 3.2, and
+4.5 builds with and without source maps, and a Nuxt 3.14 `generate` output, with exit codes `0`
+(default `failOn`) and `1` (`failOn: 'medium'`). It reads only build
+artifacts, so passing on these outputs is not a test of other bundler or framework versions. The
+test runs on macOS and is not part of CI. See
+[docs/compatibility.md](https://github.com/rizuki4658/framework-shield/blob/main/docs/compatibility.md#cli-framework-shieldcli).
 
 ## License
 

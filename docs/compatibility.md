@@ -139,31 +139,74 @@ The scenarios are listed in [nuxt.md](nuxt.md#compatibility-tests).
 
 ### CLI (`@framework-shield/cli`)
 
-| Aspect                  | Scope                                                      | Status |
-| ----------------------- | ---------------------------------------------------------- | ------ |
-| Node.js running the CLI | `>=14.18.0`                                                | 🎯     |
-| Audited artifacts       | Vue 3 builds from Vite 2–8, Nuxt 3–4, and Vue 3 standalone | 🎯     |
+| Aspect                  | Scope                                                      | Status                                         |
+| ----------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| Node.js running the CLI | `>=14.18.0`                                                | ✅ 14.18.0, 16.20.2, 20.19.1, 22.24.0, 24.24.0 |
+| Audited artifacts       | Vue 3 builds from Vite 2–8, Nuxt 3–4, and Vue 3 standalone | ✅ The 16 outputs below                        |
 
-The `audit` command is implemented with Core's default analyzers over the files on disk. The
-Node.js 14 target is covered only by the plain smoke script; no automated Node.js 14 run is wired
-into CI yet. `optimize` and `report` are not implemented.
+`pnpm test:compat:cli` (`tests/compat/cli.mjs`) packs Core and the CLI with `pnpm pack`, installs
+the tarballs into a temporary project, and runs the built bin with each Node.js binary above against
+16 build outputs:
+
+| Outputs | Source                                                                                                                                     | Built with                                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| 9       | The Phase 3 fingerprint fixtures ([below](#fingerprint-fixture-versions)), audited as copies                                               | Committed (Vite 8.4.4, Nuxt 4, Vue 3.5 standalone) |
+| 6       | Vite 2.9.18, 3.2.11, and 4.5.14 projects (Vue 3.5.47, `@vitejs/plugin-vue` 2.3.4, 3.2.0, 4.6.2), each built with and without `--sourcemap` | Node.js 16.20.2, during the run                    |
+| 1       | `.output/public` of a Nuxt 3.14.1592 project after `nuxi generate` (Vite 5.4.21, Nitro 2.14.0)                                             | Node.js 20.19.1, during the run                    |
+
+For every output and every Node.js version, the test checks that:
+
+- the exit code with the default configuration is the expected one: `0` for all 16 outputs, because
+  none has a critical finding (the highest is medium);
+- the JSON report is identical to the one on Node.js 22.24.0 once `timings.*.durationMs` is removed,
+  and nothing else is removed (`timings.generatedAt` and the analyzer IDs are compared);
+- a `framework-shield.config.mjs` (`failOn: 'never'`, `report.json`) is imported by that Node.js
+  binary, writes its report, and gives the same findings;
+- the output directory is byte for byte unchanged (a SHA-256 over paths, link targets, and contents).
+
+The 7 outputs with a medium finding (production devtools, a Vue development build, and the
+source-map references of the `sourcemap` and `sourcemap-inline` fixtures and the 3 legacy
+`-sourcemap` builds) are also audited with a `framework-shield.config.json` that sets
+`failOn: 'medium'`. On every Node.js version each exits `1`, writes its JSON report with
+`outcome.failBuild: true` and the same findings as the default run, leaves the output unchanged, and
+gives the same report as on Node.js 22.24.0. The test also checks that exactly these 7 outputs have a
+medium finding.
+
+Each Node.js version also checks `--version`, `--help`, and that a report path inside the audited
+directory and an invalid `.json` configuration exit `2` without absolute paths.
+
+**What this does not claim.** The CLI audits files on disk. Passing here means the CLI handles these
+16 outputs on these Node.js versions; it does not test Vite 5–8, Nuxt 3.15+, or any other bundler or
+framework version, and outputs from other versions may contain artifacts the analyzers have not seen.
+The Vite 5–8 coverage in the fixtures is limited to the Vite 8.4.4 builds they were made with.
+
+**Node.js 14 on macOS arm64.** Node.js 14 has no arm64 build for macOS; the tested 14.18.0 is the
+x64 binary, run through Rosetta. The CLI and Core have no native dependencies. The legacy Vite
+projects are therefore built with Node.js 16.20.2, whose esbuild runs natively.
+
+**Nuxt 3.14.1592 and unstorage.** As with Nuxt 3.15.4 above, `nuxi generate` fails with unstorage
+1.17.6 (`[unstorage] Invalid key: "/"`), so the test pins unstorage 1.17.5 in that project only.
+
+Not covered: Windows, Node.js 18, and pages rendered by a server at runtime. `optimize` and `report`
+commands are not part of the CLI.
 
 ## Tested combinations
 
 Filled in as integration tests are added (Phases 5, 6, 7, and 8). Run on macOS.
 
-| Framework Shield | Package                  | Node.js                   | Framework / bundler           | Status                |
-| ---------------- | ------------------------ | ------------------------- | ----------------------------- | --------------------- |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 5.4.21                   | ✅ Tested             |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 6.4.6                    | ✅ Tested             |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 7.3.8                    | ✅ Tested             |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 8.4.4                    | ✅ Tested             |
-| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0          | Vite 4.5.14                   | ❌ Rejected           |
-| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0 | Nuxt 3.15.4 (Vite builder)    | ✅ Tested             |
-| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0 | Nuxt 3.21.11 (Vite builder)   | ✅ Tested             |
-| 0.1.0            | `@framework-shield/nuxt` | 22.24.0, 24.24.0          | Nuxt 4.7.1 (Vite builder)     | ✅ Tested             |
-| 0.1.0            | `@framework-shield/nuxt` | 22.24.0                   | Nuxt 3.14.1592, 5.0.0-alpha.0 | ❌ Rejected           |
-| 0.1.0            | `@framework-shield/nuxt` | 20.18.3                   | Nuxt 3.15.4                   | ❌ Rejected (Node.js) |
+| Framework Shield | Package                  | Node.js                                     | Framework / bundler                                    | Status                |
+| ---------------- | ------------------------ | ------------------------------------------- | ------------------------------------------------------ | --------------------- |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0                            | Vite 5.4.21                                            | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0                            | Vite 6.4.6                                             | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0                            | Vite 7.3.8                                             | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0                            | Vite 8.4.4                                             | ✅ Tested             |
+| 0.1.0            | `@framework-shield/vite` | 20.19.1, 22.24.0                            | Vite 4.5.14                                            | ❌ Rejected           |
+| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0                   | Nuxt 3.15.4 (Vite builder)                             | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 20.19.1, 22.24.0, 24.24.0                   | Nuxt 3.21.11 (Vite builder)                            | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 22.24.0, 24.24.0                            | Nuxt 4.7.1 (Vite builder)                              | ✅ Tested             |
+| 0.1.0            | `@framework-shield/nuxt` | 22.24.0                                     | Nuxt 3.14.1592, 5.0.0-alpha.0                          | ❌ Rejected           |
+| 0.1.0            | `@framework-shield/nuxt` | 20.18.3                                     | Nuxt 3.15.4                                            | ❌ Rejected (Node.js) |
+| 0.1.0            | `@framework-shield/cli`  | 14.18.0, 16.20.2, 20.19.1, 22.24.0, 24.24.0 | 16 build outputs (see [CLI](#cli-framework-shieldcli)) | ✅ Tested             |
 
 ## Fingerprint fixture versions
 

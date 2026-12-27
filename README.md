@@ -265,13 +265,13 @@ pipeline, and Framework Shield does not optimize those assets.
 The CLI has one command, `audit <directory>`. `optimize` and `report` commands are not part of this
 phase.
 
-| Step | Scope                                                                                                      | Status  |
-| ---- | ---------------------------------------------------------------------------------------------------------- | ------- |
-| 1    | CLI shell: argument parsing, `--help`/`--version`, usage errors, and exit codes                            | ✅ Done |
-| 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done |
-| 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done |
-| 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | ⏳      |
-| 5    | Documentation and examples                                                                                 | ⏳      |
+| Step | Scope                                                                                                      | Status    |
+| ---- | ---------------------------------------------------------------------------------------------------------- | --------- |
+| 1    | CLI shell: argument parsing, `--help`/`--version`, usage errors, and exit codes                            | ✅ Done   |
+| 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done   |
+| 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done   |
+| 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | 🚧 Review |
+| 5    | Documentation and examples                                                                                 | ⏳        |
 
 ## License
 
