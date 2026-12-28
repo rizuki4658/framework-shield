@@ -14,6 +14,16 @@ const sourceAliases = [
 
 export default defineConfig({
   test: {
+    // `pnpm test:coverage`: the package sources that the tests load in this
+    // process. Child processes (the CLI bin, Vite and Nuxt builds) and the
+    // built dist/ files are not measured. No thresholds yet (Phase 8 STEP 1).
+    coverage: {
+      provider: 'v8',
+      allowExternal: true,
+      include: [fromRoot('packages/*/src/**/*.ts')],
+      reporter: ['text', 'json-summary', 'html'],
+      reportsDirectory: 'coverage',
+    },
     projects: [
       {
         resolve: { alias: sourceAliases },

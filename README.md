@@ -2,10 +2,10 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 7 — Standalone CLI).** See [Roadmap](#roadmap).
-> The Vite plugin and the Nuxt module are usable for local development and testing. The CLI's
-> `audit` command is available; `optimize` and `report` are not implemented yet. Packages are not
-> published to npm.
+> **Status: early development (Phase 8 — Quality Assurance).** See [Roadmap](#roadmap).
+> The Vite plugin, the Nuxt module, and the CLI's `audit` command are usable for local development
+> and testing. The CLI only audits; `optimize` and `report` commands are not part of its scope.
+> Packages are not published to npm.
 
 ## Goals
 
@@ -197,8 +197,8 @@ framework-shield/
 | 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done        |
 | 5     | Vite Adapter                                                        | ✅ Done        |
 | 6     | Nuxt Adapter                                                        | ✅ Done        |
-| 7     | Standalone CLI                                                      | 🚧 In progress |
-| 8     | Quality Assurance                                                   | ⏳             |
+| 7     | Standalone CLI                                                      | ✅ Done        |
+| 8     | Quality Assurance                                                   | 🚧 In progress |
 | 9     | Reporting                                                           | ⏳             |
 | 10    | Release                                                             | ⏳             |
 
@@ -276,7 +276,7 @@ CLI's scope.
 | 2    | `audit <directory>`: Core audit wiring, text summary, JSON report output, path safety, and automated tests | ✅ Done |
 | 3    | Configuration files: `framework-shield.config.json` / `.mjs` and `--config`                                | ✅ Done |
 | 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | ✅ Done |
-| 5    | Documentation and examples                                                                                 | ⏳      |
+| 5    | Documentation and examples                                                                                 | ✅ Done |
 
 ## License
 
