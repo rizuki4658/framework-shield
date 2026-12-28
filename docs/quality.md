@@ -185,6 +185,98 @@ policy and reported as medium under `'forbid'`.
 The test was checked against deliberate changes: an edited summary, an edited JSON report, and a
 golden file containing a line of embedded source each failed it.
 
+## Security regression suite (Phase 8 STEP 3)
+
+`tests/security/` (Vitest project `security`, part of `pnpm test`) audits hostile build output and
+checks that nothing private leaks. Every test uses its own temporary root, removed afterwards, also
+when the test fails or made entries unreadable.
+
+**Private values** (`tests/security/hostile.ts`): the temporary root and the home directory (also
+without their leading separator), the user name (when it has 4 or more characters), a line of
+original source embedded in source maps, and the contents of a file outside the build output. A
+failing check prints which kind of value leaked, never the value.
+
+### Hostile inputs (`core.test.ts`)
+
+| Input                                                                       | Expected and actual result                                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Unreadable file (POSIX, not as root)                                        | Audit `incomplete`, `failBuild: true`; the analyzer messages name `<build>/locked.js`.                                         |
+| Unreadable subdirectory (POSIX, not as root)                                | **Known issue 1** below.                                                                                                       |
+| FIFO (POSIX)                                                                | Skipped with an `unsupported-entry` warning, never opened; the audit passes.                                                   |
+| File names with control characters (POSIX)                                  | Escaped in diagnostic messages; the text summary has no control characters.                                                    |
+| Links out of the output (file and folder), a loop, a dangling link          | Skipped with `symlink-skipped` warnings and never followed; only the real file is an artifact.                                 |
+| Binary and invalid UTF-8 files (`.js`, `.html`, `.png`)                     | Every analyzer completes; the audit passes.                                                                                    |
+| A 50 MB file                                                                | Audited; every analyzer completes.                                                                                             |
+| Source map: invalid JSON, JSON that is not an object                        | Only the source map policy finding; every analyzer completes.                                                                  |
+| `data:` source map URL without a comma, or that cannot be decoded           | Only the source map policy finding; every analyzer completes.                                                                  |
+| A 30 MB source map with embedded sources                                    | Reported by counts; the report stays under 100 kB and quotes no source.                                                        |
+| Source maps (file and inline) with absolute `sources`, `sourceRoot`, `file` | `source-map-local-path` and `source-map-embedded-source` findings by counts only; no path, no source, no `sourcesContent` key. |
+| `sourceMappingURL` out of the output (`../`, `file:` URL)                   | The map is not read; only the policy finding.                                                                                  |
+| `sourceMappingURL` with an absolute path                                    | The map is not read. **Known issue 2** below.                                                                                  |
+| A missing output root                                                       | `Build output directory not found` before anything is read.                                                                    |
+
+### Privacy across entry points (`privacy.test.ts`)
+
+One hostile output with every entry above that does not stop the audit (source maps with local
+paths and embedded sources, malformed maps, binary and invalid UTF-8 files, a license comment with
+the user name and home directory, and where the platform allows symlinks, a FIFO, an unreadable
+file, and control characters in names) is audited by:
+
+- **Core:** JSON report and text summary;
+- **the Vite plugin** (hooks run like `vite build`): the JSON report, every logger call, and the
+  thrown error message;
+- **the Nuxt module** (Nitro hooks with a real consola logger): the JSON report, every log line,
+  and the thrown error message;
+- **the CLI** (the built bin): the JSON report, stdout, and stderr; also for a missing directory,
+  invalid `.json` and `.mjs` configuration files given by absolute path, and a report path inside
+  the directory (all exit `2`).
+
+None of them leaks a private value. Stack traces are not checked: every Node.js stack trace names
+the installed package files.
+
+For an unreadable subdirectory, the CLI exits `3` with the path removed, and the Nuxt module fails
+the build with `The public output directory ".output/public" could not be read (EACCES).`. The Vite
+plugin leaks the path: known issue 1.
+
+### Known issues
+
+Found by this suite and not fixed in STEP 3 (no product changes without approval). Each is a test
+marked `it.fails`: it passes while the issue exists and fails once it is fixed, so the marker must
+then be removed.
+
+1. **Unreadable subdirectory.** `createBuildContext` rethrows the file system error
+   (`EACCES: permission denied, scandir '<absolute path>'`) instead of reporting it like an
+   unreadable file. The Vite plugin rethrows it, so Vite prints the absolute path. The CLI removes
+   the path but reports the error as a bug (exit `3`); the Nuxt module names the public directory
+   instead of the subdirectory.
+2. **Absolute `sourceMappingURL`.** A path such as `/Users/<name>/project/dist/app.js.map` in an
+   artifact is quoted in the `hardening/source-map-policy` message without its leading `/`
+   (`"Users/<name>/project/dist/app.js.map", which is not in the build output`), so the path and
+   user name of the machine that built the output end up in the report.
+
+Smaller observations, not failing any check: the `file` field of a diagnostic keeps control
+characters of a file name (escaped by JSON); the messages do not.
+
+### Dependency audit
+
+`pnpm audit` on 2026-12-28 (pnpm 10.30.0, 724 dependencies in the lockfile): 24 advisories, 21 high
+and 3 moderate, all in `tar@7.5.24` and `minimatch@10.2.6`, reached only through
+`nuxt` → `@nuxt/nitro-server` → `nitropack` in `examples/nuxt`.
+
+The published packages have no such dependency: `@framework-shield/core` has no dependencies, and
+`@framework-shield/cli`, `@framework-shield/vite`, and `@framework-shield/nuxt` depend only on Core
+(Vite and Nuxt are peer dependencies the project provides). The advisories concern the Nuxt version
+used by the example and the tests, not code that Framework Shield ships.
+
+### Coverage after the suite
+
+`pnpm test:coverage` after STEP 3 (same environment): all packages 97.7 % lines and 93.5 % branches
+(baseline 97.5 % and 92.8 %); Core 98.3 % lines and 93.6 % branches (baseline 98.0 % and 92.6 %).
+The suite now covers the `unsupported-entry` diagnostic and the broken `data:` URLs. Still uncovered
+in these areas: a source map that is JSON but neither an object nor an array (`source-maps.ts:94`)
+and a root `stat` error other than `ENOENT` (`context.ts:107`). The CLI, Vite, and Nuxt numbers are
+unchanged: the suite runs the CLI as a child process and reaches the adapters' existing paths.
+
 ## Skipped tests
 
 All 77 skipped tests of the coverage baseline are in `tests/fingerprint/source-evidence.test.ts`.
@@ -201,5 +293,8 @@ Other tests are skipped only where they cannot run, with the reason in the condi
 | `unit/core/report-file.test.ts` symlink and permission cases                  | Windows (POSIX semantics), or run as root. |
 | `unit/vite/lifecycle.test.ts`, `unit/nuxt/lifecycle.test.ts` permission cases | Run as root (permissions are ignored).     |
 | `unit/vite/report.test.ts` symlink cases                                      | Windows.                                   |
+| `security/*` unreadable entries                                               | Windows, or run as root.                   |
+| `security/*` FIFO and control characters in names                             | Windows.                                   |
+| `security/core.test.ts` symbolic links                                        | The file system cannot create symlinks.    |
 
 None of these conditions is true on the baseline machine.

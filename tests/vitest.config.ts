@@ -48,6 +48,12 @@ export default defineConfig({
         test: { name: 'golden', include: ['golden/**/*.test.ts'] },
       },
       {
+        // Hostile build output and privacy across Core, Vite, Nuxt, and the
+        // CLI (the built bin). Phase 8 STEP 3.
+        resolve: { alias: sourceAliases },
+        test: { name: 'security', include: ['security/**/*.test.ts'] },
+      },
+      {
         test: { name: 'integration', include: ['integration/**/*.test.ts'] },
       },
       {
