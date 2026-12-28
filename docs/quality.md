@@ -12,8 +12,11 @@ pnpm test:coverage
 Builds the packages, then runs every Vitest project (`unit`, `fingerprint`, `hardening`,
 `performance`, `integration`, `examples`) with V8 coverage over `packages/*/src/**/*.ts`. The text
 report is printed; `tests/coverage/` (ignored by Git) holds `coverage-summary.json` and an HTML
-report. No threshold is set: the numbers below are a baseline, and thresholds are reconsidered
-after the security regression suite (STEP 3).
+report. The run fails below the minimum agreed at the end of Phase 8, for all packages together:
+**97 % lines, 93 % branches, 98 % functions, 97 % statements** (`coverage.thresholds` in
+`tests/vitest.config.ts`). These are quality gates, not targets: they are not lowered, and tests
+are not weakened, to make a run pass; a drop is investigated first. The numbers below are the
+baseline they were set from.
 
 ### What is measured
 
@@ -303,7 +306,7 @@ Still uncovered in these areas: a source map that is JSON but neither an object 
 (`source-maps.ts:94`) and a root `stat` error other than `ENOENT` (`context.ts`). The Nuxt branch
 figure fell from 95.2 % to 94.4 %: its `publicDirUnreadable` handling now only runs for a missing
 public directory, because an unreadable one no longer throws. The CLI numbers are unchanged: the
-suite runs the CLI as a child process. No threshold is set yet.
+suite runs the CLI as a child process. The thresholds above were set from these numbers.
 
 ## Build comparison (Phase 8 STEP 4)
 

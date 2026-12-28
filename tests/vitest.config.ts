@@ -16,13 +16,15 @@ export default defineConfig({
   test: {
     // `pnpm test:coverage`: the package sources that the tests load in this
     // process. Child processes (the CLI bin, Vite and Nuxt builds) and the
-    // built dist/ files are not measured. No thresholds yet (Phase 8 STEP 1).
+    // built dist/ files are not measured. The thresholds are the minimum agreed at
+    // the end of Phase 8, just below the measured totals (docs/quality.md).
     coverage: {
       provider: 'v8',
       allowExternal: true,
       include: [fromRoot('packages/*/src/**/*.ts')],
       reporter: ['text', 'json-summary', 'html'],
       reportsDirectory: 'coverage',
+      thresholds: { lines: 97, branches: 93, functions: 98, statements: 97 },
     },
     projects: [
       {
