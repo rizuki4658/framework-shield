@@ -116,8 +116,28 @@ describe('createSourceMapAnalyzer', () => {
         'references a source map that is not in the build output through sourceMappingURL',
       ],
       [
+        'a Windows drive path, without quoting it',
+        'C:\\Users\\alice\\shop\\a.js.map',
+        'references a source map that is not in the build output through sourceMappingURL',
+      ],
+      [
+        'a Windows drive path with forward slashes, without quoting it',
+        'C:/Users/alice/shop/a.js.map',
+        'references a source map that is not in the build output through sourceMappingURL',
+      ],
+      [
+        'a Windows network path, without quoting it',
+        '\\\\alice-pc\\shop\\a.js.map',
+        'references a source map that is not in the build output through sourceMappingURL',
+      ],
+      [
         'an external URL',
         'https://cdn.example.com/a.js.map',
+        'references its source map an external URL',
+      ],
+      [
+        'a protocol-relative URL',
+        '//cdn.example.com/a.js.map',
         'references its source map an external URL',
       ],
     ])('reports a reference to %s', async (_case, url, text) => {
@@ -126,6 +146,7 @@ describe('createSourceMapAnalyzer', () => {
       expect(summary(result)).toEqual(['hardening/source-map-policy a.js'])
       expect(result[0]?.message).toContain(text)
       expect(result[0]?.message).not.toContain('missing.js.map')
+      expect(result[0]?.message).not.toContain('alice')
       expect(result[0]?.evidence).toEqual([{ kind: 'artifact', path: 'a.js' }])
     })
 

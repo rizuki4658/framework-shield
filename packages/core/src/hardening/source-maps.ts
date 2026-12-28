@@ -142,6 +142,11 @@ function resolveReference(from: string, url: string, paths: ReadonlySet<string>)
   if (url.startsWith('data:')) {
     return { from, kind: 'inline', exists: true }
   }
+  // A Windows path (C:\… or C:/…) or network path (\\server\…) names a file on
+  // the machine that built the output: its drive letter is not a URL scheme.
+  if (/^[a-z]:[\\/]/i.test(url) || url.startsWith('\\\\')) {
+    return { from, kind: 'file', exists: false }
+  }
   if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) {
     return { from, kind: 'external', exists: false }
   }
