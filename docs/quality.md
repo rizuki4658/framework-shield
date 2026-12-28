@@ -123,11 +123,75 @@ The baseline adds no tests. The gaps are grouped by where they are addressed:
 which coverage of the Vitest process cannot record. They are exercised by `tests/integration`,
 `tests/examples`, `tests/smoke`, and `pnpm test:compat:*`.
 
+## Golden reports (Phase 8 STEP 2)
+
+`tests/golden/golden.test.ts` (Vitest project `golden`, part of `pnpm test`) audits each of the 9
+fingerprint fixtures with Core's default analyzers under 3 configurations and compares the result
+with committed files in `tests/golden/reports/<fixture>/<configuration>.json` and `.txt`:
+
+| Configuration        | Options                    |
+| -------------------- | -------------------------- |
+| `default`            | Core's defaults            |
+| `source-maps-forbid` | `{ sourceMaps: 'forbid' }` |
+| `fail-on-medium`     | `{ failOn: 'medium' }`     |
+
+- **JSON:** `formatJsonReport` of the report, with only `timings.analyzers[].durationMs` and
+  `timings.optimizers[].durationMs` removed. Everything else, including the analyzer order in
+  `timings`, is compared byte for byte.
+- **Text:** `formatTextSummary`, unchanged; it contains no timing.
+- **Files:** exactly one `.json` and one `.txt` per fixture and configuration (54 files, about
+  0.5 MB). A missing or extra file fails the test.
+- **Privacy:** no golden file contains the repository path, the home directory, the user name, a
+  `sourcesContent` key, or any line of 30 or more characters from the original sources embedded in
+  the fixtures' source maps (`.map` files and inline `data:` URLs). The message of the source map
+  finding names the `sourcesContent` field; it does not quote its contents.
+
+The same normalized JSON and summary are produced by the built CLI for the 9 fixtures with the
+default configuration (checked once by hand while creating the files, on 2026-12-28).
+
+### Updating
+
+```bash
+pnpm golden:update
+git diff tests/golden/reports
+```
+
+`pnpm golden:update` runs the same test file in update mode (detected through
+`npm_lifecycle_event`, as `pnpm evidence:verify` does): it rewrites every golden file and removes
+stale ones. A normal test run never writes them. Every change must be reviewed in the diff and
+explained in the commit; a test failure prints the update command but does not update anything.
+
+### Results
+
+Run on 2026-12-28 with the same environment as the coverage baseline. Findings by severity; every
+other severity is 0:
+
+| Fixture                     | `default`        | `source-maps-forbid` | `fail-on-medium`      |
+| --------------------------- | ---------------- | -------------------- | --------------------- |
+| `nuxt-generate`             | 15 informational | same                 | same, pass            |
+| `nuxt-ssr`                  | 9 informational  | same                 | same, pass            |
+| `vite-spa`                  | 6 informational  | same                 | same, pass            |
+| `vite-spa-prod-devtools`    | 1 medium, 6 inf. | same                 | same, **fail**        |
+| `vite-spa-sourcemap`        | 1 medium, 7 inf. | same                 | same, **fail**        |
+| `vite-spa-sourcemap-hidden` | 8 informational  | 1 medium, 7 inf.     | 8 informational, pass |
+| `vite-spa-sourcemap-inline` | 1 medium, 7 inf. | same                 | same, **fail**        |
+| `vue-standalone`            | 8 informational  | same                 | same, pass            |
+| `vue-standalone-dev`        | 1 medium, 6 inf. | same                 | same, **fail**        |
+
+Every `default` and `source-maps-forbid` run passes (`failOn: 'critical'`). Only the hidden source
+map changes with `sourceMaps: 'forbid'`: an unreferenced map is allowed by the default `'hidden'`
+policy and reported as medium under `'forbid'`.
+
+The test was checked against deliberate changes: an edited summary, an edited JSON report, and a
+golden file containing a line of embedded source each failed it.
+
 ## Skipped tests
 
-All 77 skipped tests on this machine are in `tests/fingerprint/source-evidence.test.ts`. They
-compare the source evidence of every signature with the upstream repositories and only run with
-`pnpm evidence:verify`, which needs network access.
+All 77 skipped tests of the coverage baseline are in `tests/fingerprint/source-evidence.test.ts`.
+They compare the source evidence of every signature with the upstream repositories and only run with
+`pnpm evidence:verify`, which needs network access. Since STEP 2, one more test is skipped in a
+normal run: the update test of `tests/golden/golden.test.ts`, which only runs with
+`pnpm golden:update`.
 
 Other tests are skipped only where they cannot run, with the reason in the condition:
 

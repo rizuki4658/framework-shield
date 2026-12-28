@@ -1,0 +1,348 @@
+{
+  "schemaVersion": 1,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 3,
+    "totalSize": 66921
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "development-artifacts",
+        "finding": {
+          "ruleId": "hardening/vue-prod-devtools",
+          "pillar": "hardening",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "\"assets/index-S9EH5JQ_.js\" contains the Vue devtools integration hook in a production build. This shows production devtools support is built in, not that anyone uses Vue Devtools.",
+          "location": {
+            "file": "assets/index-S9EH5JQ_.js"
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "devtools-hook-references",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "parent-component-references",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t});function n1(e){if(e instan",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 65060
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,l._instance=u.component,function(e,t)",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 35293
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "app:unmount`,e)}(l),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 35582
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "e):ho(e)};function rp(e,i){let a=de();a.__VUE__=!0,cs(a.__VUE_DEVTOOLS_GLOBAL_HOOK__,a)",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 41751
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-instance-setters-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-instance-setters-global\": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "th>1?r.forEach(t=>t(e)):r[0](e)}};rh=t(`__VUE_INSTANCE_SETTERS__`,e=>$=e),ih=t(`__VUE_SSR_SETTERS__`,e=>",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 57724
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 13862
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t){let n=di(e,t);return(r,i,a)=>i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 16842
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t,n,r,i){if(!v(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 17351
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "oa(e){return I(e)?oa(e.__v_raw):!!(e&&e.__v_isReactive)}function I(e){return!!(e&&e.__v_isRead",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 17574
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&&!t.isUnm",
+              "location": {
+                "file": "assets/index-S9EH5JQ_.js",
+                "line": 1,
+                "column": 21284
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

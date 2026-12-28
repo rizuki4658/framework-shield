@@ -42,6 +42,12 @@ export default defineConfig({
         test: { name: 'performance', include: ['performance/**/*.test.ts'] },
       },
       {
+        // The reports of the fixtures against committed golden files.
+        // `pnpm golden:update` rewrites them.
+        resolve: { alias: sourceAliases },
+        test: { name: 'golden', include: ['golden/**/*.test.ts'] },
+      },
+      {
         test: { name: 'integration', include: ['integration/**/*.test.ts'] },
       },
       {

@@ -1,0 +1,185 @@
+// Golden reports: the JSON report and the text summary of every fingerprint
+// fixture under a few configurations, compared with the committed files in
+// golden/reports/. Any change to an analyzer, the catalog, the report, or the
+// summary shows up as a diff here.
+//
+// The files are only written by `pnpm golden:update`, and every change must be
+// reviewed (`git diff tests/golden/reports`) before it is committed. A normal
+// test run never writes them.
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir, userInfo } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  createBuildContext,
+  createDefaultAnalyzerRegistry,
+  createReport,
+  formatJsonReport,
+  formatTextSummary,
+  resolveConfig,
+  runAudit,
+} from '@framework-shield/core'
+import { describe, expect, it } from 'vitest'
+
+const REPO = fileURLToPath(new URL('../..', import.meta.url))
+const FIXTURES_DIR = join(REPO, 'tests', 'fingerprint', 'fixtures')
+const GOLDEN_DIR = fileURLToPath(new URL('reports/', import.meta.url))
+const UPDATE = process.env['npm_lifecycle_event'] === 'golden:update'
+
+const FIXTURES = [
+  'nuxt-generate',
+  'nuxt-ssr',
+  'vite-spa',
+  'vite-spa-prod-devtools',
+  'vite-spa-sourcemap',
+  'vite-spa-sourcemap-hidden',
+  'vite-spa-sourcemap-inline',
+  'vue-standalone',
+  'vue-standalone-dev',
+]
+
+const CONFIGS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
+  default: {},
+  'source-maps-forbid': { sourceMaps: 'forbid' },
+  'fail-on-medium': { failOn: 'medium' },
+}
+
+/**
+ * The report without `timings.analyzers[].durationMs` and
+ * `timings.optimizers[].durationMs`, the only values that differ between
+ * identical runs. Everything else, including the rest of `timings`, is kept.
+ */
+function normalize(json: string): string {
+  const report = JSON.parse(json) as {
+    timings: { analyzers: Record<string, unknown>[]; optimizers: Record<string, unknown>[] }
+  }
+  for (const entry of [...report.timings.analyzers, ...report.timings.optimizers]) {
+    delete entry['durationMs']
+  }
+  return `${JSON.stringify(report, null, 2)}\n`
+}
+
+async function audit(fixture: string, config: Readonly<Record<string, unknown>>) {
+  const build = await createBuildContext({ rootDir: join(FIXTURES_DIR, fixture, 'output') })
+  const result = await runAudit({
+    registry: createDefaultAnalyzerRegistry(),
+    build,
+    config: resolveConfig(config),
+  })
+  const report = createReport({ build, audit: result })
+  return { json: normalize(formatJsonReport(report)), text: formatTextSummary(report) }
+}
+
+const CASES = FIXTURES.flatMap((fixture) =>
+  Object.keys(CONFIGS).map((config) => ({ fixture, config })),
+)
+
+/** Golden file names, relative to golden/reports/. */
+const EXPECTED_FILES = CASES.flatMap(({ fixture, config }) => [
+  `${fixture}/${config}.json`,
+  `${fixture}/${config}.txt`,
+]).sort()
+
+function goldenFiles(): string[] {
+  if (!existsSync(GOLDEN_DIR)) return []
+  return readdirSync(GOLDEN_DIR, { recursive: true, encoding: 'utf8' })
+    .map((path) => path.split('\\').join('/'))
+    .filter((path) => path.endsWith('.json') || path.endsWith('.txt'))
+    .sort()
+}
+
+/** Every source map of a fixture: `.map` files and inline `data:` URLs. */
+function sourceMaps(fixture: string): { sourcesContent?: unknown }[] {
+  const dir = join(FIXTURES_DIR, fixture, 'output')
+  const maps: { sourcesContent?: unknown }[] = []
+  for (const path of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
+    if (path.endsWith('.map')) {
+      maps.push(JSON.parse(readFileSync(join(dir, path), 'utf8')) as { sourcesContent?: unknown })
+    } else if (path.endsWith('.js')) {
+      const inline =
+        /sourceMappingURL=data:application\/json;(?:charset=utf-8;)?base64,([A-Za-z0-9+/=]+)/.exec(
+          readFileSync(join(dir, path), 'utf8'),
+        )
+      if (inline?.[1] !== undefined) {
+        maps.push(
+          JSON.parse(Buffer.from(inline[1], 'base64').toString('utf8')) as {
+            sourcesContent?: unknown
+          },
+        )
+      }
+    }
+  }
+  return maps
+}
+
+/** Lines of embedded original sources, long enough not to match by chance. */
+function sourceLines(fixture: string): string[] {
+  return sourceMaps(fixture).flatMap(({ sourcesContent }) =>
+    (Array.isArray(sourcesContent) ? sourcesContent : [])
+      .filter((content): content is string => typeof content === 'string')
+      .flatMap((content) => content.split('\n').map((line) => line.trim()))
+      .filter((line) => line.length >= 30),
+  )
+}
+
+/** Every key of a JSON value. */
+function keys(value: unknown): string[] {
+  if (value === null || typeof value !== 'object') return []
+  return Object.entries(value).flatMap(([key, child]) => [key, ...keys(child)])
+}
+
+/** Values that must never appear in a committed report. */
+const PRIVATE = [REPO, REPO.replace(/[\\/]$/, ''), homedir(), userInfo().username].filter(
+  (value) => value.length > 2,
+)
+
+describe.runIf(UPDATE)('golden reports: update', () => {
+  it('writes every golden file and removes stale ones', async () => {
+    for (const path of goldenFiles()) {
+      if (!EXPECTED_FILES.includes(path)) rmSync(join(GOLDEN_DIR, path))
+    }
+    for (const { fixture, config } of CASES) {
+      const { json, text } = await audit(fixture, CONFIGS[config] ?? {})
+      mkdirSync(join(GOLDEN_DIR, fixture), { recursive: true })
+      writeFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), json)
+      writeFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), text)
+    }
+    expect(goldenFiles()).toEqual(EXPECTED_FILES)
+    console.log('Golden reports written. Review them with: git diff tests/golden/reports')
+  })
+})
+
+describe.skipIf(UPDATE)('golden reports', () => {
+  it('has exactly one JSON report and one summary per fixture and configuration', () => {
+    expect(goldenFiles()).toEqual(EXPECTED_FILES)
+  })
+
+  it.each(CASES)('$fixture with $config matches the golden files', async ({ fixture, config }) => {
+    const { json, text } = await audit(fixture, CONFIGS[config] ?? {})
+    const hint = `Run \`pnpm golden:update\` and review the diff if the change is intended.`
+
+    expect(json, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), 'utf8'))
+    expect(text, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), 'utf8'))
+  })
+
+  it('the fixtures embed original sources, so the next test checks something', () => {
+    expect(sourceLines('vite-spa-sourcemap').length).toBeGreaterThan(0)
+    expect(sourceLines('vite-spa-sourcemap-inline').length).toBeGreaterThan(0)
+  })
+
+  it.each(EXPECTED_FILES)('%s contains no local path, user name, or source contents', (path) => {
+    const text = readFileSync(join(GOLDEN_DIR, path), 'utf8')
+    const fixture = path.split('/')[0] ?? ''
+
+    for (const value of PRIVATE) {
+      expect(text).not.toContain(value)
+    }
+    for (const line of sourceLines(fixture)) {
+      expect(text).not.toContain(line)
+    }
+    if (path.endsWith('.json')) {
+      expect(keys(JSON.parse(text))).not.toContain('sourcesContent')
+    }
+  })
+})

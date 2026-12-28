@@ -1,0 +1,370 @@
+{
+  "schemaVersion": 1,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 3,
+    "totalSize": 176033
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "medium",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(\"v-cloak\"),r.setAttribute(\"data-v-app\",\"\")),l},t},sv=(...e)=>{let t=sp().crea",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 8,
+                "column": 4170
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "?n(c,i):es(c,i,a),s=!0,o._container=i,i.__vue_app__=o,iY(c.component)}},onUnmount(e){l.push",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 7,
+                "column": 25845
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(null,o._container),delete o._container.__vue_app__)},provide:(e,t)=>(r.provides[e]=t,o),ru",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 7,
+                "column": 25978
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-compiler-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-compiler-error-reference\": The Vue template compiler is shipped to the browser, which happens with the full (runtime + compiler) build. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "n om(e,t,n,r){let i=SyntaxError(String(`https://vuejs.org/error-reference/#compiler-${e}`));return i.code=e,i.loc=t,i}let ov",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 8,
+                "column": 7689
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": ",nH)}function r6(e,t){var n;let r,i;X().__VUE__=!0;let{insert:l,remove:s,patchProp:o,cr",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 7,
+                "column": 10833
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "=this._isReadonly,i=this._isShallow;if(\"__v_isReactive\"===t)return!r;if(\"__v_isReadonly\"===t)r",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 5,
+                "column": 15689
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "]:u(e),done:t}}})}}),n);return(n,i,l)=>\"__v_isReactive\"===i?!e:\"__v_isReadonly\"===i?e:\"__v_isS",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 5,
+                "column": 18707
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": ",r,i){let l;if(!O(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 5,
+                "column": 19152
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "b(e){return t_(e)?tb(e.__v_raw):!!(e&&e.__v_isReactive)}function t_(e){return!!(e&&e.__v_isRea",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 5,
+                "column": 19527
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||y;if(t){let r=t.parent,l=t.proxy,o=`https://vuejs.org/error-reference/#runtime-${n}`;for(;r;){let t=r.ec;if(t&&!r.isUnm",
+              "location": {
+                "file": "vue.global.prod.js",
+                "line": 5,
+                "column": 23168
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "metadata",
+        "finding": {
+          "ruleId": "hardening/metadata-comment",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "\"app.js\" contains 1 comment at the start of the file that is neither a license comment nor a functional marker. Review whether production needs them.",
+          "location": {
+            "file": "app.js",
+            "line": 1,
+            "column": 1
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "comments",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "metadata",
+        "finding": {
+          "ruleId": "hardening/metadata-license-comment",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "\"vue.global.prod.js\" starts with 1 license or copyright comment. Keep it: the license of the code may require it. It contains 1 version identifier.",
+          "location": {
+            "file": "vue.global.prod.js",
+            "line": 1,
+            "column": 1
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "license-comments",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "version-identifiers",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

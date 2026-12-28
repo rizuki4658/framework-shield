@@ -1,0 +1,362 @@
+{
+  "schemaVersion": 1,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 3,
+    "totalSize": 851495
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "source-maps",
+        "finding": {
+          "ruleId": "hardening/source-map-policy",
+          "pillar": "hardening",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "\"assets/index-CTdBbw5a.js\" contains an inline source map, which sourceMaps: 'forbid' does not allow.",
+          "location": {
+            "file": "assets/index-CTdBbw5a.js"
+          },
+          "evidence": [
+            {
+              "kind": "artifact",
+              "path": "assets/index-CTdBbw5a.js"
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t});function l_(e){if(e instan",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 63913
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,ah(u.component)}},onUnmount(e){o.push",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 34531
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 34662
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "e):ho(e)};function df(e,i){let a=de();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 40763
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-instance-setters-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-instance-setters-global\": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "th>1?r.forEach(t=>t(e)):r[0](e)}};dm=t(`__VUE_INSTANCE_SETTERS__`,e=>Q=e),fm=t(`__VUE_SSR_SETTERS__`,e=>",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 56613
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 13872
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t){let n=fi(e,t);return(r,i,a)=>i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 16852
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t,n,r,i){if(!v(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 17361
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "sa(e){return F(e)?sa(e.__v_raw):!!(e&&e.__v_isReactive)}function F(e){return!!(e&&e.__v_isRead",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 17584
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&&!t.isUnm",
+              "location": {
+                "file": "assets/index-CTdBbw5a.js",
+                "line": 1,
+                "column": 21225
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "source-maps",
+        "finding": {
+          "ruleId": "hardening/source-map-embedded-source",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "The inline source map of \"assets/index-CTdBbw5a.js\" embeds the original source of 7 files in sourcesContent.",
+          "location": {
+            "file": "assets/index-CTdBbw5a.js"
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "embedded-sources",
+              "value": 7,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

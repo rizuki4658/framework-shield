@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
     "smoke": "node smoke/runtime.mjs",
+    "golden:update": "vitest run --project golden",
     "evidence:verify": "vitest run --project fingerprint source-evidence"
   },
   "devDependencies": {
