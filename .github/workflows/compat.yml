@@ -2,6 +2,8 @@
 # real Vite and Nuxt releases and the CLI on Node.js 14.18 to 24. Slow and
 # dependent on the npm registry, so they run weekly and on demand, not on
 # every pull request. The exact Node.js versions are those the runners pin.
+#
+# Actions are pinned to full commit SHAs (the release tag in the comment).
 name: Compatibility
 
 on:
@@ -23,32 +25,43 @@ jobs:
         include:
           - suite: vite
             nodes: '20.19.1 22.24.0'
+          # 20.18.3: the Nuxt runner checks that the module rejects it.
           - suite: nuxt
             nodes: '20.18.3 20.19.1 22.24.0 24.24.0'
           - suite: cli
             nodes: '14.18.0 16.20.2 20.19.1 22.24.0 24.24.0'
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # Each runner looks up the Node.js binary of a version in NODE_x_y_z.
-      # The archives are checked against the SHA-256 sums that nodejs.org
-      # publishes for the release before they are extracted.
+      # Every archive comes from nodejs.org over HTTPS and is checked against
+      # the SHA-256 sums published for its release before it is extracted;
+      # a mismatch stops the job. The archive is removed after extraction.
       - name: Install Node.js ${{ matrix.nodes }}
         shell: bash
+        env:
+          NODES: ${{ matrix.nodes }}
         run: |
           set -euo pipefail
-          for version in ${{ matrix.nodes }}; do
+          cd "$RUNNER_TEMP"
+          for version in $NODES; do
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "invalid version: $version"; exit 1; }
             archive="node-v$version-linux-x64.tar.xz"
-            cd "$RUNNER_TEMP"
-            curl -fsSLO "https://nodejs.org/dist/v$version/$archive"
-            curl -fsSL "https://nodejs.org/dist/v$version/SHASUMS256.txt" | grep " $archive\$" | sha256sum -c -
+            curl -fsSL --proto '=https' -o "$archive" "https://nodejs.org/dist/v$version/$archive"
+            curl -fsSL --proto '=https' "https://nodejs.org/dist/v$version/SHASUMS256.txt" \
+              | grep " $archive\$" | sha256sum -c -
             mkdir -p "node-v$version"
             tar -xJf "$archive" -C "node-v$version" --strip-components=1
+            rm "$archive"
             echo "NODE_${version//./_}=$RUNNER_TEMP/node-v$version/bin/node" >> "$GITHUB_ENV"
           done
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:compat:${{ matrix.suite }}
+      - run: pnpm "test:compat:$SUITE"
+        env:
+          SUITE: ${{ matrix.suite }}

@@ -1,6 +1,10 @@
 # Checks for every push to main and every pull request. The compatibility
 # matrices (real Vite and Nuxt releases, packed packages) are slower and need
 # the npm registry, so they run in compat.yml instead.
+#
+# Actions are pinned to full commit SHAs (the release tag in the comment),
+# resolved from the actions' own repositories, so a moved tag cannot change
+# what runs. No job needs a secret or write access.
 name: CI
 
 on:
@@ -19,11 +23,14 @@ jobs:
   checks:
     name: Build, typecheck, lint, format, Node.js 14 smoke (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       # The development Node.js (.nvmrc); the workspace requires 22 or 24.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -33,43 +40,62 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       # Core and the CLI support Node.js 14.18: run the built packages on it.
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 14.18.0
+      - run: node --version
       - run: node tests/smoke/runtime.mjs
 
   test:
+    # Node.js 20 is a compatibility probe, not a supported development
+    # runtime: the workspace requires 22 or 24, and Vitest and Nuxt do not list
+    # 20 in their engines. Install and build use .nvmrc; only the tests run on
+    # the Node.js of the matrix.
     name: Tests on Node.js ${{ matrix.node }} (Linux)
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         node: ['20', '22', '24']
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      # Install and build with the development Node.js, which the workspace
-      # requires; then run the tests with the Node.js of the matrix.
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ matrix.node }}
       - run: node --version
+      # tests/unit/runtime.test.ts prints process.version from inside a Vitest
+      # worker and fails unless its major version is the matrix's; it also runs
+      # as part of the whole suite below.
+      - name: Node.js version of the test process
+        run: node node_modules/vitest/vitest.mjs run --project unit unit/runtime --silent=false
+        working-directory: tests
+        env:
+          FS_EXPECTED_NODE_MAJOR: ${{ matrix.node }}
       - run: node node_modules/vitest/vitest.mjs run
         working-directory: tests
+        env:
+          FS_EXPECTED_NODE_MAJOR: ${{ matrix.node }}
 
   windows:
     name: Core and CLI tests (Windows)
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm

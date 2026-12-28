@@ -11,7 +11,7 @@ import {
   writeFile,
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import {
   createBuildContext,
   createDiskWriter,
@@ -20,6 +20,10 @@ import {
 } from '@framework-shield/core'
 import type { Optimizer } from '@framework-shield/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Windows has no POSIX file modes (chmod only sets the read-only flag), and
+// creating symbolic links needs extra privileges there.
+const WINDOWS = process.platform === 'win32'
 
 let base: string
 let root: string
@@ -49,7 +53,7 @@ async function snapshot(directory: string): Promise<Record<string, string>> {
       if (entry.isDirectory()) {
         await walk(path)
       } else {
-        files[relative(directory, path)] = await readFile(path, 'utf8')
+        files[relative(directory, path).split(sep).join('/')] = await readFile(path, 'utf8')
       }
     }
   }
@@ -76,7 +80,7 @@ describe('createDiskWriter', () => {
     })
   })
 
-  it('keeps the file mode', async () => {
+  it.skipIf(WINDOWS)('keeps the file mode (POSIX only)', async () => {
     await chmod(join(root, 'assets', 'a.js'), 0o640)
     const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
 
@@ -103,39 +107,48 @@ describe('createDiskWriter', () => {
       })
     })
 
-    it('rejects a file replaced by a symbolic link after the scan', async () => {
-      const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
-      await writeFile(join(outside, 'target.js'), 'outside')
-      await rm(join(root, 'assets', 'a.js'))
-      await symlink(join(outside, 'target.js'), join(root, 'assets', 'a.js'))
+    it.skipIf(WINDOWS)(
+      'rejects a file replaced by a symbolic link after the scan (POSIX only)',
+      async () => {
+        const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
+        await writeFile(join(outside, 'target.js'), 'outside')
+        await rm(join(root, 'assets', 'a.js'))
+        await symlink(join(outside, 'target.js'), join(root, 'assets', 'a.js'))
 
-      await expect(writer.write('assets/a.js', 'x')).rejects.toThrow(
-        'it is no longer a regular file',
-      )
-      expect(await readFile(join(outside, 'target.js'), 'utf8')).toBe('outside')
-    })
+        await expect(writer.write('assets/a.js', 'x')).rejects.toThrow(
+          'it is no longer a regular file',
+        )
+        expect(await readFile(join(outside, 'target.js'), 'utf8')).toBe('outside')
+      },
+    )
 
-    it('rejects a directory replaced by a symbolic link that escapes the output', async () => {
-      const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
-      await writeFile(join(outside, 'a.js'), 'outside')
-      await rm(join(root, 'assets'), { recursive: true })
-      await symlink(outside, join(root, 'assets'))
+    it.skipIf(WINDOWS)(
+      'rejects a directory replaced by a symbolic link that escapes the output (POSIX only)',
+      async () => {
+        const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
+        await writeFile(join(outside, 'a.js'), 'outside')
+        await rm(join(root, 'assets'), { recursive: true })
+        await symlink(outside, join(root, 'assets'))
 
-      await expect(writer.write('assets/a.js', 'x')).rejects.toThrow(
-        'its directory resolves outside the build output',
-      )
-      expect(await snapshot(outside)).toEqual({ 'a.js': 'outside' })
-    })
+        await expect(writer.write('assets/a.js', 'x')).rejects.toThrow(
+          'its directory resolves outside the build output',
+        )
+        expect(await snapshot(outside)).toEqual({ 'a.js': 'outside' })
+      },
+    )
 
-    it('accepts a build output directory that is itself a symbolic link', async () => {
-      const link = join(base, 'dist-link')
-      await symlink(root, link)
-      const writer = createDiskWriter(await createBuildContext({ rootDir: link }))
+    it.skipIf(WINDOWS)(
+      'accepts a build output directory that is itself a symbolic link (POSIX only)',
+      async () => {
+        const link = join(base, 'dist-link')
+        await symlink(root, link)
+        const writer = createDiskWriter(await createBuildContext({ rootDir: link }))
 
-      await writer.write('assets/a.js', 'a=1')
+        await writer.write('assets/a.js', 'a=1')
 
-      expect(await readFile(join(root, 'assets', 'a.js'), 'utf8')).toBe('a=1')
-    })
+        expect(await readFile(join(root, 'assets', 'a.js'), 'utf8')).toBe('a=1')
+      },
+    )
   })
 
   describe('failures', () => {
@@ -160,19 +173,22 @@ describe('createDiskWriter', () => {
       expect(unlink).not.toHaveBeenCalled()
     })
 
-    it('fails without changes when the directory is not writable', async () => {
-      const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
-      await chmod(join(root, 'assets'), 0o555)
-      try {
-        await expect(writer.write('assets/a.js', 'a=1')).rejects.toThrow()
-      } finally {
-        await chmod(join(root, 'assets'), 0o755)
-      }
-      expect(await snapshot(root)).toEqual({
-        'assets/a.js': 'a = 1',
-        'index.html': '<p>hi</p>',
-      })
-    })
+    it.skipIf(WINDOWS)(
+      'fails without changes when the directory is not writable (POSIX only)',
+      async () => {
+        const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
+        await chmod(join(root, 'assets'), 0o555)
+        try {
+          await expect(writer.write('assets/a.js', 'a=1')).rejects.toThrow()
+        } finally {
+          await chmod(join(root, 'assets'), 0o755)
+        }
+        expect(await snapshot(root)).toEqual({
+          'assets/a.js': 'a = 1',
+          'index.html': '<p>hi</p>',
+        })
+      },
+    )
   })
 })
 
@@ -207,34 +223,37 @@ describe('runOptimization with the disk writer', () => {
     expect(rebuilt.getArtifact('assets/a.js')?.size).toBe(3)
   })
 
-  it('reports a partially applied plan when a write fails', async () => {
-    await writeFile(join(root, 'b.js'), 'b = 2')
-    await writeFile(join(root, 'c.js'), 'c = 3')
-    const build = await createBuildContext({ rootDir: root })
-    await chmod(root, 0o555)
-    let result
-    try {
-      result = await runOptimization({
-        optimizers: [stripSpaces],
-        build,
-        config: resolveConfig({ optimize: true }),
-        writer: createDiskWriter(build),
-      })
-    } finally {
-      await chmod(root, 0o755)
-    }
+  it.skipIf(WINDOWS)(
+    'reports a partially applied plan when a write fails (POSIX only)',
+    async () => {
+      await writeFile(join(root, 'b.js'), 'b = 2')
+      await writeFile(join(root, 'c.js'), 'c = 3')
+      const build = await createBuildContext({ rootDir: root })
+      await chmod(root, 0o555)
+      let result
+      try {
+        result = await runOptimization({
+          optimizers: [stripSpaces],
+          build,
+          config: resolveConfig({ optimize: true }),
+          writer: createDiskWriter(build),
+        })
+      } finally {
+        await chmod(root, 0o755)
+      }
 
-    expect(result.status).toBe('error')
-    expect(result.files.map((file) => [file.path, file.write])).toEqual([
-      ['assets/a.js', 'written'],
-      ['b.js', 'failed'],
-      ['c.js', 'not-written'],
-    ])
-    expect(await snapshot(root)).toEqual({
-      'assets/a.js': 'a=1',
-      'b.js': 'b = 2',
-      'c.js': 'c = 3',
-      'index.html': '<p>hi</p>',
-    })
-  })
+      expect(result.status).toBe('error')
+      expect(result.files.map((file) => [file.path, file.write])).toEqual([
+        ['assets/a.js', 'written'],
+        ['b.js', 'failed'],
+        ['c.js', 'not-written'],
+      ])
+      expect(await snapshot(root)).toEqual({
+        'assets/a.js': 'a=1',
+        'b.js': 'b = 2',
+        'c.js': 'c = 3',
+        'index.html': '<p>hi</p>',
+      })
+    },
+  )
 })

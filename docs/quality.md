@@ -408,9 +408,10 @@ Run on 2026-12-28: Node.js 22.24.0, macOS 14.2 (Darwin 23.2.0) arm64, Apple M2 (
 
 ## Continuous integration (Phase 8 STEP 6)
 
-Two GitHub Actions workflows. **Status: written and checked locally, not yet run on GitHub.**
-Nothing here claims platform support until the jobs have passed there; the results of the first
-runs will be recorded in this section.
+Two GitHub Actions workflows. **Status: written and checked locally, not yet run on GitHub.** The
+behavior of the Linux and Windows runners is not verified, and no platform support is claimed until
+the jobs have passed there. The results of the first runs, including the compatibility matrices,
+will be recorded in this section.
 
 ### `.github/workflows/ci.yml` (every push to `main` and every pull request)
 
@@ -422,31 +423,66 @@ runs will be recorded in this section.
 
 - **Install and build always use the development Node.js** (`.nvmrc`), because the workspace
   requires Node.js `^22.22.3 || >=24.15.0`. The `test` job then switches Node.js and runs Vitest
-  directly. Vitest 5.1.2 and Nuxt 4.7.1 do not list Node.js 20 in their `engines`, but the whole
-  suite passed locally on Node.js 20.19.1 (1320 passed, 78 skipped, on 2026-12-28), so the job is
+  directly with it.
+- **Node.js 20 is a compatibility probe, not a declaration of support.** Vitest 5.1.2 and Nuxt
+  4.7.1 do not list Node.js 20 in their `engines`, and the workspace engines are unchanged. The whole
+  suite passed locally on Node.js 20.19.1 (1321 passed, 78 skipped, on 2026-12-28), so the job is
   kept: it shows when that stops being true.
-- **The Windows subset** (`test:core-cli`, 27 files, 746 tests locally) is `tests/unit/core`,
-  `tests/unit/cli`, the golden reports, `tests/security/core.test.ts`, and `tests/examples/cli.test.ts`
-  (the built CLI bin on the documented commands). The Vite and Nuxt suites and the cross-entry-point
-  privacy tests are not part of it.
-- **Line endings:** `.gitattributes` keeps `tests/golden/reports/**` (like the fingerprint fixtures)
-  byte for byte, so a Windows checkout does not convert them to CRLF and break the comparison.
+- **The runtime is checked from inside the tests.** `tests/unit/runtime.test.ts` prints
+  `process.version` of the Vitest worker and fails unless its major version equals
+  `FS_EXPECTED_NODE_MAJOR`, which the `test` job sets to the matrix version. A dedicated step runs it
+  with `--silent=false` so the version is in the log; it also runs in the whole suite. Without the
+  variable (local runs) it only prints the version.
+- **The Windows subset** (`test:core-cli`, 27 files, 746 tests locally on macOS) is
+  `tests/unit/core`, `tests/unit/cli`, the golden reports, `tests/security/core.test.ts`, and
+  `tests/examples/cli.test.ts` (the built CLI bin on the documented commands). No Vite or Nuxt test
+  is part of it. Tests that rely on POSIX file modes, permissions, FIFOs, or symbolic links are
+  skipped on Windows with the reason in their names or conditions (see [Skipped tests](#skipped-tests)).
+- **Line endings:** `.gitattributes` keeps every text file LF in checkouts (`* text=auto eol=lf`):
+  the tests read Markdown with `\n` (documentation markers, Troubleshooting blocks), and a Windows
+  checkout would otherwise convert them to CRLF. The fingerprint fixtures and the golden reports are
+  `-text`, kept byte for byte. All tracked files were already LF in the index, so the attribute
+  changes no committed content.
 
 ### `.github/workflows/compat.yml` (weekly on Monday at 03:00 UTC, and on demand)
 
 One job per runner: `pnpm test:compat:vite`, `test:compat:nuxt`, and `test:compat:cli`, on
-`ubuntu-latest`. The runners need exact Node.js versions (`NODE_x_y_z`); the workflow downloads each
-Linux x64 archive from nodejs.org and checks it against the release's `SHASUMS256.txt` before
-extracting it: 20.19.1 and 22.24.0 for Vite; 20.18.3, 20.19.1, 22.24.0, and 24.24.0 for Nuxt;
+`ubuntu-latest`. The runners need exact Node.js versions (`NODE_x_y_z`): 20.19.1 and 22.24.0 for
+Vite; 20.18.3 (whose rejection the Nuxt runner checks), 20.19.1, 22.24.0, and 24.24.0 for Nuxt;
 14.18.0, 16.20.2, 20.19.1, 22.24.0, and 24.24.0 for the CLI.
+
+Each Linux x64 archive is downloaded from `https://nodejs.org/dist/` (`curl --proto '=https'`), its
+line in the release's `SHASUMS256.txt` is checked with `sha256sum -c` (a mismatch or a missing line
+stops the job, under `set -euo pipefail`), and only then extracted; the archive is removed afterwards.
+The versions reach the shell through an environment variable and must match `x.y.z`.
+
+### Security
+
+- `permissions: contents: read` for both workflows; no job needs a secret or write access, so pull
+  requests from forks run the same jobs. There is no `pull_request_target`.
+- `actions/checkout` runs with `persist-credentials: false`: the token is not left in the
+  checkout's Git configuration.
+- **Actions are pinned to full commit SHAs**, with the release in a comment:
+  `actions/checkout` v7.0.1 (`3d3c42e5…`), `actions/setup-node` v7.2.0 (`8fccf151…`),
+  `pnpm/action-setup` v6.1.1 (`73e46992…`, the commit of the annotated tag). Each SHA was read with
+  `git ls-remote` from the action's repository on 2026-12-28 and confirmed as a commit there; the
+  versions are those of the first draft. A tag can be moved; a commit SHA cannot.
+- Every job has a `timeout-minutes`.
+
+**Backlog:** verifying the GPG signature of `SHASUMS256.txt` (`SHASUMS256.txt.sig`) with the Node.js
+release keys. It would also need a trusted source for the keys, and GnuPG is not available on the
+machine where the workflows were written, so it could not be tested; it is not part of STEP 6.
 
 ### Checked locally
 
-- Both files parse as YAML (Prettier) and use the inputs of the action versions they name
-  (`actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6`, read from each
-  release's `action.yml`). No workflow linter was run.
-- The Vitest suite on Node.js 20.19.1, the Windows subset on macOS, and the checksum filter of the
-  Node.js download with a matching and a tampered file.
+- **actionlint 1.7.12** (official release binary, checksum verified): 0 errors in both workflows,
+  also for the first committed version. Its shellcheck and pyflakes integrations were not active
+  (neither tool is installed), so the shell script of `compat.yml` was checked by hand instead.
+- Prettier parses both files.
+- The Node.js 20 job's commands on Node.js 20.19.1: the runtime step printed
+  `Tests run on Node.js v20.19.1`, and the whole suite passed. With `FS_EXPECTED_NODE_MAJOR=22` on
+  Node.js 20 the runtime test fails (exit 1).
+- `test:core-cli` on macOS, and the checksum filter with a matching and a tampered file.
 
 Not checked: any run on GitHub, Windows itself, and Linux.
 
@@ -469,5 +505,6 @@ Other tests are skipped only where they cannot run, with the reason in the condi
 | `security/*` unreadable entries                                               | Windows, or run as root.                   |
 | `security/*` FIFO and control characters in names                             | Windows.                                   |
 | `security/core.test.ts` symbolic links                                        | The file system cannot create symlinks.    |
+| `unit/core/disk-writer.test.ts` file mode, permission, and symlink cases      | Windows.                                   |
 
 None of these conditions is true on the baseline machine.
