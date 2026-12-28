@@ -2,7 +2,7 @@
 
 A toolkit for optimizing, auditing, and hardening production builds of Vue 3 frontend applications.
 
-> **Status: early development (Phase 8 — Quality Assurance).** See [Roadmap](#roadmap).
+> **Status: early development (Phase 9 — Reporting).** See [Roadmap](#roadmap).
 > The Vite plugin, the Nuxt module, and the CLI's `audit` command are usable for local development
 > and testing. The CLI only audits; `optimize` and `report` commands are not part of its scope.
 > Packages are not published to npm.
@@ -291,6 +291,22 @@ Results are recorded in [docs/quality.md](docs/quality.md).
 | 4    | Build comparison: example output with and without the adapters ([docs](docs/quality.md#build-comparison-phase-8-step-4))                                                    | ✅ Done |
 | 5    | Performance benchmarks, informational ([docs](docs/quality.md#performance-benchmarks-phase-8-step-5))                                                                       | ✅ Done |
 | 6    | CI integration, GitHub Actions ([docs](docs/quality.md#continuous-integration-phase-8-step-6))                                                                              | ✅ Done |
+
+### Phase 9 — Reporting
+
+Reports for the existing audit: no new analyzers or optimizers, and the CLI stays audit-only. The
+JSON report moves to schema version 2 for all of Phase 9; version 1 stays readable. Fingerprint
+exposure is categorical (none, low, medium, high), and there is no optimization score: bundle metrics
+and budget compliance instead. See [docs/reporting.md](docs/reporting.md).
+
+| Step | Scope                                                                                                                                              | Status  |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Report data and JSON schema v2: bundle metrics, Brotli on request (`report.brotli`) ([docs](docs/reporting.md#metrics))                            | ✅ Done |
+| 2    | Detailed terminal report (`report.terminal`, `--report-terminal`), control characters escaped ([docs](docs/reporting.md#detailed-terminal-report)) | ✅ Done |
+| 3    | HTML report                                                                                                                                        | ⏳      |
+| 4    | Fingerprint exposure and optimization metrics: exposure categories, budget compliance                                                              | ⏳      |
+| 5    | Build comparison API: `readReport` and `compareReports` in Core, no CLI command                                                                    | ⏳      |
+| 6    | Documentation, examples, and compatibility                                                                                                         | ⏳      |
 
 ## License
 
