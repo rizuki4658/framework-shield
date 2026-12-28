@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Build, typecheck, lint, format, Node.js 14 smoke (Linux)
+    name: Build, typecheck, lint, format, Node.js 14 and 20 runtime (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -45,19 +45,39 @@ jobs:
           node-version: 14.18.0
       - run: node --version
       - run: node tests/smoke/runtime.mjs
+      # The Vite and Nuxt adapters support Node.js ^20.19.0: run the built
+      # packages on the lowest version. The Nuxt module on Node.js 20 is covered
+      # by compat.yml (Nuxt 3.15 and 3.21; the example uses Nuxt 4, which needs 22).
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 20.19.0
+      - run: node --version
+      - run: node tests/smoke/runtime.mjs
+      - name: The Vite example resolves the workspace build of the plugin
+        working-directory: examples/vite
+        run: >-
+          node -e "const p = require.resolve('@framework-shield/vite');
+          if (!p.endsWith(require('node:path').join('packages', 'vite', 'dist', 'index.js'))) {
+          throw new Error('not the workspace build: ' + p) } console.log(p)"
+      - name: Vite example build with the plugin on Node.js 20.19.0
+        working-directory: examples/vite
+        run: |
+          node node_modules/vite/bin/vite.js build 2>&1 | tee "$RUNNER_TEMP/vite-build.log"
+          grep -q 'Framework Shield' "$RUNNER_TEMP/vite-build.log"
+          grep -q 'Result: pass' "$RUNNER_TEMP/vite-build.log"
 
   test:
-    # Node.js 20 is a compatibility probe, not a supported development
-    # runtime: the workspace requires 22 or 24, and Vitest and Nuxt do not list
-    # 20 in their engines. Install and build use .nvmrc; only the tests run on
-    # the Node.js of the matrix.
+    # The Node.js versions the test tooling supports: the workspace requires
+    # 22 or 24, and Vitest 5.1.2 lists ^22.12.0 || ^24.0.0 || >=26.0.0 (on
+    # Node.js 20 its reporter fails with "Map.groupBy is not a function" as
+    # soon as a test fails). Node.js 20 runtime coverage is in the checks job.
     name: Tests on Node.js ${{ matrix.node }} (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        node: ['20', '22', '24']
+        node: ['22', '24']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

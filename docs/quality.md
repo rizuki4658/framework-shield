@@ -415,19 +415,29 @@ will be recorded in this section.
 
 ### `.github/workflows/ci.yml` (every push to `main` and every pull request)
 
-| Job             | Runner           | Node.js                          | Runs                                                                                          |
-| --------------- | ---------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `checks`        | `ubuntu-latest`  | `.nvmrc` (22), then 14.18.0      | install, build, typecheck, lint, format check; then the runtime smoke test on Node.js 14.18.0 |
-| `test` (matrix) | `ubuntu-latest`  | 20, 22, 24 (latest of each line) | the whole Vitest suite (`pnpm test` without the build step)                                   |
-| `windows`       | `windows-latest` | `.nvmrc` (22)                    | `pnpm --filter @framework-shield/tests run test:core-cli`: the Core and CLI subset            |
+| Job             | Runner           | Node.js                                 | Runs                                                                                                                                                    |
+| --------------- | ---------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checks`        | `ubuntu-latest`  | `.nvmrc` (22), then 14.18.0 and 20.19.0 | install, build, typecheck, lint, format check; the runtime smoke test on Node.js 14.18.0 and 20.19.0; the Vite example build with the plugin on 20.19.0 |
+| `test` (matrix) | `ubuntu-latest`  | 22, 24 (latest of each line)            | the whole Vitest suite (`pnpm test` without the build step)                                                                                             |
+| `windows`       | `windows-latest` | `.nvmrc` (22)                           | `pnpm --filter @framework-shield/tests run test:core-cli`: the Core and CLI subset                                                                      |
 
 - **Install and build always use the development Node.js** (`.nvmrc`), because the workspace
   requires Node.js `^22.22.3 || >=24.15.0`. The `test` job then switches Node.js and runs Vitest
   directly with it.
-- **Node.js 20 is a compatibility probe, not a declaration of support.** Vitest 5.1.2 and Nuxt
-  4.7.1 do not list Node.js 20 in their `engines`, and the workspace engines are unchanged. The whole
-  suite passed locally on Node.js 20.19.1 (1321 passed, 78 skipped, on 2026-12-28), so the job is
-  kept: it shows when that stops being true.
+- **Runtime compatibility and test tooling compatibility are separate.**
+  - _Runtime of the published packages:_ Core and the CLI support Node.js `>=14.18.0`, the Vite and
+    Nuxt adapters `^20.19.0 || >=22.12.0`. The `checks` job runs the built packages on the lowest
+    versions: the runtime smoke test (18 checks of Core and the CLI) on 14.18.0 and 20.19.0, and on
+    20.19.0 also a `vite build` of `examples/vite` with the plugin, after checking that the plugin
+    resolves to the workspace build (`packages/vite/dist/index.js`, `workspace:*` in the lockfile).
+    The Nuxt module on Node.js 20 is covered by `compat.yml` (Nuxt 3.15.4 and 3.21.11 on 20.19.1);
+    the example uses Nuxt 4.7.1, which needs Node.js 22.22 or later.
+  - _Test tooling:_ the workspace requires Node.js `^22.22.3 || >=24.15.0`, and Vitest 5.1.2 lists
+    `^22.12.0 || ^24.0.0 || >=26.0.0`. The whole Vitest suite therefore runs on 22 and 24 only. On
+    Node.js 20 (20.20.2, in a local `act` run on 2026-12-28) Vitest's reporter failed with
+    `TypeError: Map.groupBy is not a function` as soon as a test failed (`Map.groupBy` exists from
+    Node.js 21), so no summary was printed: running the suite there tested the tooling, not
+    Framework Shield. The suite had passed on 20.19.1 only because no test failed.
 - **The runtime is checked from inside the tests.** `tests/unit/runtime.test.ts` prints
   `process.version` of the Vitest worker and fails unless its major version equals
   `FS_EXPECTED_NODE_MAJOR`, which the `test` job sets to the matrix version. A dedicated step runs it
@@ -479,9 +489,11 @@ machine where the workflows were written, so it could not be tested; it is not p
   also for the first committed version. Its shellcheck and pyflakes integrations were not active
   (neither tool is installed), so the shell script of `compat.yml` was checked by hand instead.
 - Prettier parses both files.
-- The Node.js 20 job's commands on Node.js 20.19.1: the runtime step printed
-  `Tests run on Node.js v20.19.1`, and the whole suite passed. With `FS_EXPECTED_NODE_MAJOR=22` on
-  Node.js 20 the runtime test fails (exit 1).
+- The runtime test: on Node.js 20.19.1 the dedicated step printed `Tests run on Node.js v20.19.1`;
+  with `FS_EXPECTED_NODE_MAJOR=22` on Node.js 20 it fails (exit 1).
+- The Node.js 20.19.0 steps of `checks`: the workspace-build check printed
+  `…/packages/vite/dist/index.js`, and the Vite example build printed the summary with
+  `Result: pass` (checked with Node.js 22 locally; see the `act` run for 20.19.0).
 - `test:core-cli` on macOS, and the checksum filter with a matching and a tampered file.
 
 Not checked: any run on GitHub, Windows itself, and Linux.

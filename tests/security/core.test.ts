@@ -30,6 +30,8 @@ import {
 } from './hostile.js'
 
 const root = useHostileRoot()
+/** For the tests that build and audit tens of megabytes; slower CI runners need more than 5 s. */
+const LARGE_INPUT_TIMEOUT = 30_000
 const out = () => join(root(), 'out')
 
 async function audit(config: Record<string, unknown> = {}) {
@@ -221,14 +223,18 @@ describe('file contents', () => {
     expect(completed(analyzers)).toBe(true)
   })
 
-  it('audits a 50 MB file', async () => {
-    write(out(), { 'index.html': '<html></html>', 'big.js': 'a'.repeat(50 * 1024 * 1024) })
-    const { report, analyzers } = await audit()
+  it(
+    'audits a 50 MB file',
+    async () => {
+      write(out(), { 'index.html': '<html></html>', 'big.js': 'a'.repeat(50 * 1024 * 1024) })
+      const { report, analyzers } = await audit()
 
-    expect(report.build.totalSize).toBeGreaterThan(50 * 1024 * 1024)
-    expect(report.audit?.status).toBe('passed')
-    expect(completed(analyzers)).toBe(true)
-  })
+      expect(report.build.totalSize).toBeGreaterThan(50 * 1024 * 1024)
+      expect(report.audit?.status).toBe('passed')
+      expect(completed(analyzers)).toBe(true)
+    },
+    LARGE_INPUT_TIMEOUT,
+  )
 })
 
 describe('malformed and hostile source maps', () => {
@@ -250,19 +256,25 @@ describe('malformed and hostile source maps', () => {
     expect(report.audit?.status).toBe('passed')
   })
 
-  it('reports a 30 MB source map by counts only', async () => {
-    write(out(), {
-      'index.html': '<html></html>',
-      'app.js': 'x()\n//# sourceMappingURL=app.js.map\n',
-      'app.js.map': sourceMap({ sourcesContent: [`${SECRET_SOURCE}\n${'x'.repeat(30_000_000)}`] }),
-    })
-    const { json, analyzers, rules } = await audit()
+  it(
+    'reports a 30 MB source map by counts only',
+    async () => {
+      write(out(), {
+        'index.html': '<html></html>',
+        'app.js': 'x()\n//# sourceMappingURL=app.js.map\n',
+        'app.js.map': sourceMap({
+          sourcesContent: [`${SECRET_SOURCE}\n${'x'.repeat(30_000_000)}`],
+        }),
+      })
+      const { json, analyzers, rules } = await audit()
 
-    expect(completed(analyzers)).toBe(true)
-    expect(rules).toContain('hardening/source-map-embedded-source')
-    expect(leaks(json, root())).toEqual([])
-    expect(json.length).toBeLessThan(100_000)
-  })
+      expect(completed(analyzers)).toBe(true)
+      expect(rules).toContain('hardening/source-map-embedded-source')
+      expect(leaks(json, root())).toEqual([])
+      expect(json.length).toBeLessThan(100_000)
+    },
+    LARGE_INPUT_TIMEOUT,
+  )
 
   it('reports local paths and embedded sources of file and inline maps by counts only', async () => {
     write(out(), {

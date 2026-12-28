@@ -24,6 +24,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // Windows has no POSIX file modes (chmod only sets the read-only flag), and
 // creating symbolic links needs extra privileges there.
 const WINDOWS = process.platform === 'win32'
+// Root writes to read-only directories, so chmod cannot make a write fail.
+const IS_ROOT = process.getuid?.() === 0
 
 let base: string
 let root: string
@@ -173,8 +175,8 @@ describe('createDiskWriter', () => {
       expect(unlink).not.toHaveBeenCalled()
     })
 
-    it.skipIf(WINDOWS)(
-      'fails without changes when the directory is not writable (POSIX only)',
+    it.skipIf(WINDOWS || IS_ROOT)(
+      'fails without changes when the directory is not writable (POSIX only, skipped as root)',
       async () => {
         const writer = createDiskWriter(await createBuildContext({ rootDir: root }))
         await chmod(join(root, 'assets'), 0o555)
@@ -223,8 +225,8 @@ describe('runOptimization with the disk writer', () => {
     expect(rebuilt.getArtifact('assets/a.js')?.size).toBe(3)
   })
 
-  it.skipIf(WINDOWS)(
-    'reports a partially applied plan when a write fails (POSIX only)',
+  it.skipIf(WINDOWS || IS_ROOT)(
+    'reports a partially applied plan when a write fails (POSIX only, skipped as root)',
     async () => {
       await writeFile(join(root, 'b.js'), 'b = 2')
       await writeFile(join(root, 'c.js'), 'c = 3')

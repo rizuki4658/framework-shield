@@ -129,10 +129,20 @@ function keys(value: unknown): string[] {
   return Object.entries(value).flatMap(([key, child]) => [key, ...keys(child)])
 }
 
+/**
+ * As root (uid 0) the user name is "root", a word that fixture contents contain
+ * ("nuxt-root-element", "rootContainer"): it is not checked then. The home
+ * directory ("/root") and the repository path still are.
+ */
+const IS_ROOT = process.getuid?.() === 0
+
 /** Values that must never appear in a committed report. */
-const PRIVATE = [REPO, REPO.replace(/[\\/]$/, ''), homedir(), userInfo().username].filter(
-  (value) => value.length > 2,
-)
+const PRIVATE = [
+  REPO,
+  REPO.replace(/[\\/]$/, ''),
+  homedir(),
+  ...(IS_ROOT ? [] : [userInfo().username]),
+].filter((value) => value.length > 2)
 
 describe.runIf(UPDATE)('golden reports: update', () => {
   it('writes every golden file and removes stale ones', async () => {

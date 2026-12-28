@@ -99,8 +99,9 @@ export function privateValues(root: string): Record<string, string> {
     'the temporary root without its leading separator': root.replace(/^[\\/]+/, ''),
     'the home directory': home,
     'the home directory without its leading separator': home.replace(/^[\\/]+/, ''),
-    // Short user names (such as CI accounts) could match unrelated text.
-    ...(name.length >= 4 ? { 'the user name': name } : {}),
+    // Short user names (such as CI accounts) could match unrelated text, and so
+    // could "root" (uid 0): the home directory is still checked then.
+    ...(name.length >= 4 && !IS_ROOT ? { 'the user name': name } : {}),
     'an embedded original source': SECRET_SOURCE,
     'a file outside the build output': SECRET_OUTSIDE,
   }
