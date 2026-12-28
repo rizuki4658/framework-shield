@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "smoke": "node smoke/runtime.mjs",
     "golden:update": "vitest run --project golden",
+    "test:core-cli": "vitest run --project unit --project golden --project security --project examples unit/core/ unit/cli/ golden/ security/core examples/cli",
     "evidence:verify": "vitest run --project fingerprint source-evidence"
   },
   "devDependencies": {

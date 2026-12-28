@@ -2,3 +2,6 @@
 # in their manifests. Never convert line endings, so the bytes stay identical
 # on every platform.
 tests/fingerprint/fixtures/** -text linguist-generated
+
+# Golden reports are compared byte for byte with generated output (LF).
+tests/golden/reports/** -text linguist-generated

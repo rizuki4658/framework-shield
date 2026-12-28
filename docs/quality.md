@@ -349,6 +349,107 @@ pinned in the test, so a new difference is investigated rather than accepted.
 Not covered: `nuxi generate`, the Vite example's SSR build (`--app`), and other Vite or Nuxt
 versions.
 
+## Performance benchmarks (Phase 8 STEP 5)
+
+```bash
+pnpm benchmark                     # build, then print a Markdown table
+pnpm benchmark -- --json <path>    # also write the results as JSON
+```
+
+`tests/benchmark/benchmark.mjs` audits each case 5 times with Core's default analyzers and
+configuration, each time in a new process (`tests/benchmark/audit-once.mjs`), and reports the
+median time of the scan (`createBuildContext`), the audit (`runAudit`), and the report
+(`createReport`, `formatJsonReport`, `formatTextSummary`), and the median peak resident set size of
+the process. Peak RSS includes Node.js itself (see `synthetic-empty`). The synthetic outputs are
+generated from a fixed seed in a temporary folder, which is removed afterwards. The benchmark prints
+the 1-minute load average before and after, and warns when it is above half of the logical cores.
+
+**Informational only.** Nothing here passes or fails, no test or CI job depends on it, and the
+numbers are only comparable on the same machine under the same load.
+
+### Results
+
+Run on 2026-12-28: Node.js 22.24.0, macOS 14.2 (Darwin 23.2.0) arm64, Apple M2 (8 logical cores),
+8 GiB memory; load average 4.0 before and 3.8 after.
+
+| Case                        |  Files |      Size | Scan ms | Audit ms | Report ms | Total ms (min–max) | Peak RSS |
+| --------------------------- | -----: | --------: | ------: | -------: | --------: | -----------------: | -------: |
+| `nuxt-generate`             |     17 | 203.9 KiB |     1.4 |      6.1 |       1.3 |      8.9 (8.2–9.7) |   50 MiB |
+| `nuxt-ssr`                  |     11 | 196.8 KiB |     1.2 |      5.1 |       1.1 |     7.4 (7.3–12.7) |   50 MiB |
+| `vite-spa`                  |      3 |  63.9 KiB |     0.7 |      3.4 |       1.0 |     5.2 (4.7–10.0) |   49 MiB |
+| `vite-spa-prod-devtools`    |      3 |  65.4 KiB |     0.7 |      3.5 |       1.0 |      5.1 (5.1–5.2) |   48 MiB |
+| `vite-spa-sourcemap`        |      4 | 639.6 KiB |     0.7 |      5.8 |       1.0 |      7.6 (7.0–8.5) |   51 MiB |
+| `vite-spa-sourcemap-hidden` |      4 | 639.6 KiB |     0.8 |      5.3 |       1.0 |      7.1 (6.6–7.3) |   51 MiB |
+| `vite-spa-sourcemap-inline` |      3 | 831.5 KiB |     0.6 |     11.5 |       1.1 |   13.2 (13.0–16.9) |   60 MiB |
+| `vue-standalone`            |      3 | 171.9 KiB |     0.6 |      4.4 |       1.1 |      6.3 (5.8–6.5) |   49 MiB |
+| `vue-standalone-dev`        |      3 | 601.8 KiB |     0.6 |     10.0 |       1.0 |   11.6 (11.3–13.7) |   53 MiB |
+| `synthetic-empty`           |      1 |   0.1 KiB |     0.4 |      1.8 |       0.4 |      2.7 (2.6–2.9) |   48 MiB |
+| `synthetic-1k-files`        |  1,001 |   9.6 MiB |    22.2 |      118 |       0.4 |      142 (135–159) |   61 MiB |
+| `synthetic-10k-files`       | 10,001 |   9.5 MiB |     180 |      949 |       0.4 |   1128 (1051–1492) |   64 MiB |
+| `synthetic-50mb-file`       |      2 |  50.0 MiB |     0.7 |      164 |       0.5 |      165 (136–254) |  459 MiB |
+
+`synthetic-1k-files` is 1,000 scripts of about 10 KB; `synthetic-10k-files` is 9,000 scripts and
+1,000 styles of about 1 KB; `synthetic-50mb-file` is one 50 MB script. Each also has an
+`index.html`.
+
+### Observations
+
+- Every fixture is audited in under 15 ms, after a Node.js start that is not measured.
+- Time grows with the number of files more than with their size: 10,000 files of 1 KB take about
+  8 times as long as 1,000 files of 10 KB, for the same total size; the scan alone (listing and
+  `stat`) takes 180 ms.
+- Memory stays near the Node.js baseline (48 MiB) for many small files, but grows with the
+  **largest file**: one 50 MB script raises the peak to about 460 MiB, about 9 times its size. The
+  analyzers run concurrently and each reads the file as a string. This is recorded, not changed:
+  Phase 8 makes no product changes for it.
+- An earlier run on the same machine while unrelated processes kept the load average above 40 took
+  up to 8 times as long (10,000 files: median 8.6 s, range 1.7–11.6 s). It was discarded; the load
+  average is now part of the output for that reason.
+
+## Continuous integration (Phase 8 STEP 6)
+
+Two GitHub Actions workflows. **Status: written and checked locally, not yet run on GitHub.**
+Nothing here claims platform support until the jobs have passed there; the results of the first
+runs will be recorded in this section.
+
+### `.github/workflows/ci.yml` (every push to `main` and every pull request)
+
+| Job             | Runner           | Node.js                          | Runs                                                                                          |
+| --------------- | ---------------- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| `checks`        | `ubuntu-latest`  | `.nvmrc` (22), then 14.18.0      | install, build, typecheck, lint, format check; then the runtime smoke test on Node.js 14.18.0 |
+| `test` (matrix) | `ubuntu-latest`  | 20, 22, 24 (latest of each line) | the whole Vitest suite (`pnpm test` without the build step)                                   |
+| `windows`       | `windows-latest` | `.nvmrc` (22)                    | `pnpm --filter @framework-shield/tests run test:core-cli`: the Core and CLI subset            |
+
+- **Install and build always use the development Node.js** (`.nvmrc`), because the workspace
+  requires Node.js `^22.22.3 || >=24.15.0`. The `test` job then switches Node.js and runs Vitest
+  directly. Vitest 5.1.2 and Nuxt 4.7.1 do not list Node.js 20 in their `engines`, but the whole
+  suite passed locally on Node.js 20.19.1 (1320 passed, 78 skipped, on 2026-12-28), so the job is
+  kept: it shows when that stops being true.
+- **The Windows subset** (`test:core-cli`, 27 files, 746 tests locally) is `tests/unit/core`,
+  `tests/unit/cli`, the golden reports, `tests/security/core.test.ts`, and `tests/examples/cli.test.ts`
+  (the built CLI bin on the documented commands). The Vite and Nuxt suites and the cross-entry-point
+  privacy tests are not part of it.
+- **Line endings:** `.gitattributes` keeps `tests/golden/reports/**` (like the fingerprint fixtures)
+  byte for byte, so a Windows checkout does not convert them to CRLF and break the comparison.
+
+### `.github/workflows/compat.yml` (weekly on Monday at 03:00 UTC, and on demand)
+
+One job per runner: `pnpm test:compat:vite`, `test:compat:nuxt`, and `test:compat:cli`, on
+`ubuntu-latest`. The runners need exact Node.js versions (`NODE_x_y_z`); the workflow downloads each
+Linux x64 archive from nodejs.org and checks it against the release's `SHASUMS256.txt` before
+extracting it: 20.19.1 and 22.24.0 for Vite; 20.18.3, 20.19.1, 22.24.0, and 24.24.0 for Nuxt;
+14.18.0, 16.20.2, 20.19.1, 22.24.0, and 24.24.0 for the CLI.
+
+### Checked locally
+
+- Both files parse as YAML (Prettier) and use the inputs of the action versions they name
+  (`actions/checkout@v7`, `actions/setup-node@v7`, `pnpm/action-setup@v6`, read from each
+  release's `action.yml`). No workflow linter was run.
+- The Vitest suite on Node.js 20.19.1, the Windows subset on macOS, and the checksum filter of the
+  Node.js download with a matching and a tampered file.
+
+Not checked: any run on GitHub, Windows itself, and Linux.
+
 ## Skipped tests
 
 All 77 skipped tests of the coverage baseline are in `tests/fingerprint/source-evidence.test.ts`.

@@ -1,0 +1,54 @@
+# The compatibility matrices of docs/compatibility.md: packed packages against
+# real Vite and Nuxt releases and the CLI on Node.js 14.18 to 24. Slow and
+# dependent on the npm registry, so they run weekly and on demand, not on
+# every pull request. The exact Node.js versions are those the runners pin.
+name: Compatibility
+
+on:
+  schedule:
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compat:
+    name: test:compat:${{ matrix.suite }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: vite
+            nodes: '20.19.1 22.24.0'
+          - suite: nuxt
+            nodes: '20.18.3 20.19.1 22.24.0 24.24.0'
+          - suite: cli
+            nodes: '14.18.0 16.20.2 20.19.1 22.24.0 24.24.0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # Each runner looks up the Node.js binary of a version in NODE_x_y_z.
+      # The archives are checked against the SHA-256 sums that nodejs.org
+      # publishes for the release before they are extracted.
+      - name: Install Node.js ${{ matrix.nodes }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in ${{ matrix.nodes }}; do
+            archive="node-v$version-linux-x64.tar.xz"
+            cd "$RUNNER_TEMP"
+            curl -fsSLO "https://nodejs.org/dist/v$version/$archive"
+            curl -fsSL "https://nodejs.org/dist/v$version/SHASUMS256.txt" | grep " $archive\$" | sha256sum -c -
+            mkdir -p "node-v$version"
+            tar -xJf "$archive" -C "node-v$version" --strip-components=1
+            echo "NODE_${version//./_}=$RUNNER_TEMP/node-v$version/bin/node" >> "$GITHUB_ENV"
+          done
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:compat:${{ matrix.suite }}

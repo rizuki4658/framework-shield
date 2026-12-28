@@ -1,0 +1,78 @@
+# Checks for every push to main and every pull request. The compatibility
+# matrices (real Vite and Nuxt releases, packed packages) are slower and need
+# the npm registry, so they run in compat.yml instead.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Build, typecheck, lint, format, Node.js 14 smoke (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # The development Node.js (.nvmrc); the workspace requires 22 or 24.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      # Core and the CLI support Node.js 14.18: run the built packages on it.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 14.18.0
+      - run: node tests/smoke/runtime.mjs
+
+  test:
+    name: Tests on Node.js ${{ matrix.node }} (Linux)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['20', '22', '24']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      # Install and build with the development Node.js, which the workspace
+      # requires; then run the tests with the Node.js of the matrix.
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --version
+      - run: node node_modules/vitest/vitest.mjs run
+        working-directory: tests
+
+  windows:
+    name: Core and CLI tests (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @framework-shield/tests run test:core-cli

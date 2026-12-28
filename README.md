@@ -289,7 +289,7 @@ Results are recorded in [docs/quality.md](docs/quality.md).
 | 2    | Golden reports of the fixtures, with a reviewed update script ([docs](docs/quality.md#golden-reports-phase-8-step-2))                                                       | ✅ Done |
 | 3    | Security regression suite: hostile build directories, malformed inputs, privacy checks, dependency audit ([docs](docs/quality.md#security-regression-suite-phase-8-step-3)) | ✅ Done |
 | 4    | Build comparison: example output with and without the adapters ([docs](docs/quality.md#build-comparison-phase-8-step-4))                                                    | ✅ Done |
-| 5    | Performance benchmarks (informational)                                                                                                                                      | ⏳      |
+| 5    | Performance benchmarks, informational ([docs](docs/quality.md#performance-benchmarks-phase-8-step-5))                                                                       | ✅ Done |
 | 6    | CI integration (GitHub Actions)                                                                                                                                             | ⏳      |
 
 ## License
