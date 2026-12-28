@@ -248,12 +248,16 @@ function policyFindings(
           reference.from,
         )
       }
+      if (reference.kind === 'file' && !reference.exists) {
+        // The path is not quoted: an absolute or `../` path names a location
+        // on the machine that built the output, often with a user name.
+        return finding(
+          `"${reference.from}" references a source map that is not in the build output through sourceMappingURL, which sourceMaps: 'hidden' does not allow. The path is not shown, because it can name the machine that built the output.`,
+          reference.from,
+        )
+      }
       const target =
-        reference.kind === 'external'
-          ? 'an external URL'
-          : reference.exists
-            ? `"${reference.target ?? ''}"`
-            : `"${reference.target ?? ''}", which is not in the build output`
+        reference.kind === 'external' ? 'an external URL' : `"${reference.target ?? ''}"`
       return finding(
         `"${reference.from}" references its source map ${target} through sourceMappingURL, which sourceMaps: 'hidden' does not allow.`,
         reference.from,

@@ -18,8 +18,9 @@ import type { AnalyzerRegistry } from './registry.js'
 /**
  * - `passed`: every required analyzer completed and no finding reaches `failOn`.
  * - `failed`: at least one finding reaches `failOn`.
- * - `incomplete`: a required analyzer failed. Takes precedence over the others,
- *   because the audit cannot vouch for the build.
+ * - `incomplete`: a required analyzer failed, or part of the build output could
+ *   not be read (an `error` diagnostic of the build context). Takes precedence
+ *   over the others, because the audit cannot vouch for the build.
  * - `skipped`: `audit` is disabled in the configuration.
  */
 export type AuditStatus = 'passed' | 'failed' | 'incomplete' | 'skipped'
@@ -264,7 +265,10 @@ export async function runAudit(options: RunAuditOptions): Promise<AuditResult> {
   let status: AuditStatus
   if (!config.audit) {
     status = 'skipped'
-  } else if (analyzers.some((result) => result.required && result.status === 'failed')) {
+  } else if (
+    build.diagnostics.some((diagnostic) => diagnostic.level === 'error') ||
+    analyzers.some((result) => result.required && result.status === 'failed')
+  ) {
     status = 'incomplete'
   } else if (
     failOn !== 'never' &&

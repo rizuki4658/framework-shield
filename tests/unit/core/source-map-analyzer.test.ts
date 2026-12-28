@@ -111,16 +111,21 @@ describe('createSourceMapAnalyzer', () => {
 
     it.each([
       [
-        'a missing map file',
+        'a missing map file, without quoting its path',
         'missing.js.map',
-        '"missing.js.map", which is not in the build output',
+        'references a source map that is not in the build output through sourceMappingURL',
       ],
-      ['an external URL', 'https://cdn.example.com/a.js.map', 'an external URL'],
-    ])('reports a reference to %s', async (_case, url, target) => {
+      [
+        'an external URL',
+        'https://cdn.example.com/a.js.map',
+        'references its source map an external URL',
+      ],
+    ])('reports a reference to %s', async (_case, url, text) => {
       const result = await findings([script('a.js', `x()\n//# sourceMappingURL=${url}`)])
 
       expect(summary(result)).toEqual(['hardening/source-map-policy a.js'])
-      expect(result[0]?.message).toContain(`references its source map ${target}`)
+      expect(result[0]?.message).toContain(text)
+      expect(result[0]?.message).not.toContain('missing.js.map')
       expect(result[0]?.evidence).toEqual([{ kind: 'artifact', path: 'a.js' }])
     })
 

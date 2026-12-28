@@ -25,16 +25,17 @@ if (report.outcome.failBuild) process.exitCode = 1
 `report.outcome.failBuild` is the **only** place that decides whether the build fails or the CLI
 exits non-zero. Adapters must not evaluate audit or optimization statuses themselves.
 
-| Condition                                       | `failBuild` | Reason code                 |
-| ----------------------------------------------- | ----------- | --------------------------- |
-| Audit `failed` (a finding reaches `failOn`)     | `true`      | `audit-failed`              |
-| Audit `incomplete` (a required analyzer failed) | `true`      | `audit-incomplete`          |
-| Optimization `error` (the writer failed)        | `true`      | `optimization-write-failed` |
-| Audit `passed` or `skipped`                     | `false`     |                             |
-| Optimization `completed` or `partial`           | `false`     |                             |
+| Condition                                                                                       | `failBuild` | Reason code                 |
+| ----------------------------------------------------------------------------------------------- | ----------- | --------------------------- |
+| Audit `failed` (a finding reaches `failOn`)                                                     | `true`      | `audit-failed`              |
+| Audit `incomplete` (a required analyzer failed, or a directory of the output could not be read) | `true`      | `audit-incomplete`          |
+| Optimization `error` (the writer failed)                                                        | `true`      | `optimization-write-failed` |
+| Audit `passed` or `skipped`                                                                     | `false`     |                             |
+| Optimization `completed` or `partial`                                                           | `false`     |                             |
 
 Each reason is structured. `audit-failed` carries `failOn` and the number of findings at or above
-it; `audit-incomplete` carries the failed required analyzers; `optimization-write-failed` carries
+it; `audit-incomplete` carries the failed required analyzers (empty when only directories could not be
+read; its message names them); `optimization-write-failed` carries
 the files that failed to write. Audit reasons come before optimization reasons.
 
 ## Structure

@@ -367,11 +367,30 @@ function evaluateOutcome(audit?: ReportAudit, optimization?: ReportOptimization)
     const analyzerIds = audit.analyzers
       .filter((analyzer) => analyzer.required && analyzer.status === 'failed')
       .map((analyzer) => analyzer.analyzerId)
+    const unreadable = audit.diagnostics.filter(
+      (diagnostic) => diagnostic.level === 'error' && diagnostic.code === 'unreadable-directory',
+    )
+    const parts: string[] = []
+    if (analyzerIds.length > 0) {
+      parts.push(
+        `${plural(analyzerIds.length, 'required analyzer')} failed: ` +
+          `${analyzerIds.map((id) => `"${id}"`).join(', ')}.`,
+      )
+    }
+    if (unreadable.some((diagnostic) => diagnostic.file === undefined)) {
+      // The root itself: nothing below it was listed.
+      parts.push('The build output directory could not be read.')
+    } else if (unreadable.length > 0) {
+      const shown = unreadable.slice(0, 3).map((diagnostic) => `"${diagnostic.file ?? ''}"`)
+      const more = unreadable.length > 3 ? `, and ${String(unreadable.length - 3)} more` : ''
+      parts.push(
+        `${unreadable.length === 1 ? '1 directory' : `${String(unreadable.length)} directories`} ` +
+          `of the build output could not be read: ${shown.join(', ')}${more}.`,
+      )
+    }
     reasons.push({
       code: 'audit-incomplete',
-      message:
-        `${plural(analyzerIds.length, 'required analyzer')} failed: ` +
-        `${analyzerIds.map((id) => `"${id}"`).join(', ')}. The audit cannot vouch for the build.`,
+      message: `${parts.join(' ')} The audit cannot vouch for the build.`,
       analyzerIds,
     })
   } else if (audit?.status === 'failed' && audit.failOn !== 'never') {

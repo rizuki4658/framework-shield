@@ -21,7 +21,10 @@ export interface BuildContext {
   readonly metadata: BuildMetadata
   /** Every regular file in the output, sorted by path. */
   readonly artifacts: readonly BuildArtifact[]
-  /** Problems found while scanning, e.g. skipped symbolic links. */
+  /**
+   * Problems found while scanning, e.g. skipped symbolic links. An `error`
+   * diagnostic (a directory that could not be read) makes the audit incomplete.
+   */
   readonly diagnostics: readonly Diagnostic[]
   getArtifact(path: string): BuildArtifact | undefined
   /** Reads an artifact as UTF-8 text. Only paths listed in `artifacts` can be read. */
@@ -51,13 +54,47 @@ function isNotFoundError(error: unknown): boolean {
   return error instanceof Error && 'code' in error && error.code === 'ENOENT'
 }
 
+/** The error code of a file system error, such as `EACCES`. Never its message: it names the path. */
+function errorCode(error: unknown): string {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined
+  return typeof code === 'string' && /^[A-Z][A-Z0-9_]*$/.test(code) ? code : 'unknown error'
+}
+
 async function scanDirectory(
   rootDir: string,
   directory: string,
   artifacts: BuildArtifact[],
   diagnostics: Diagnostic[],
 ): Promise<void> {
-  const entries = await fs.readdir(directory, { withFileTypes: true })
+  let entries
+  try {
+    entries = await fs.readdir(directory, { withFileTypes: true })
+  } catch (error) {
+    // Reported, not thrown: the error message names the absolute path. The
+    // error level makes the audit incomplete, so the files of the directory
+    // are never treated as audited.
+    const path = toPosixPath(relative(rootDir, directory))
+    const code = errorCode(error)
+    diagnostics.push(
+      path === ''
+        ? {
+            level: 'error',
+            code: 'unreadable-directory',
+            message: redact(
+              `Could not read the build output directory (${code}). Its contents are not audited.`,
+            ),
+          }
+        : {
+            level: 'error',
+            code: 'unreadable-directory',
+            message: redact(
+              `Could not read the directory "${path}" (${code}). Its contents are not audited.`,
+            ),
+            file: path,
+          },
+    )
+    return
+  }
   for (const entry of entries) {
     const absolutePath = join(directory, entry.name)
     const path = toPosixPath(relative(rootDir, absolutePath))

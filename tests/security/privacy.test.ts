@@ -140,32 +140,42 @@ describe.skipIf(!POSIX || IS_ROOT)('an unreadable subdirectory (POSIX, not as ro
     chmodSync(join(root(), dir, 'locked'), 0)
   }
 
-  it('CLI: exits 3 with the path removed from the message', () => {
+  const REASON =
+    '1 directory of the build output could not be read: "locked". The audit cannot vouch for the build.'
+
+  // Regression (Phase 8 STEP 3): the CLI used to exit 3 (an internal error),
+  // the Nuxt module named the public directory instead of the subdirectory, and
+  // the Vite plugin rethrew Core's error with the absolute path.
+  it('CLI: exits 1 with the reason in the summary and the report', () => {
     lock('out')
-    const run = cli(['audit', 'out'])
+    const run = cli(['audit', 'out', '--report-json', 'reports/fs.json'])
+    const json = report('reports/fs.json')
 
-    expect(run.status).toBe(3)
-    expect(run.stderr).toContain('EACCES')
-    expect(leaks(run.stdout + run.stderr, root())).toEqual([])
+    expect(run.status).toBe(1)
+    expect(run.stdout).toContain('Audit: incomplete')
+    expect(run.stdout).toContain(REASON)
+    expect(run.stderr).toBe('')
+    expect(json).toContain('"code": "unreadable-directory"')
+    expect(leaks(run.stdout + run.stderr + json, root())).toEqual([])
   })
 
-  it('Nuxt module: fails the build with the path relative to the root', async () => {
+  it('Nuxt module: fails the build with the reason, after logging the summary', async () => {
     lock('.output/public')
-    const { thrown } = await nuxt({})
+    const { logged, thrown } = await nuxt({})
 
-    expect(thrown).toContain(
-      'The public output directory ".output/public" could not be read (EACCES).',
-    )
-    expect(leaks(thrown, root())).toEqual([])
+    expect(logged).toContain('Audit: incomplete')
+    expect(logged).toContain(REASON)
+    expect(thrown).toContain(`Build failed: ${REASON}`)
+    expect(leaks(logged + thrown, root())).toEqual([])
   })
 
-  // Known issue (Phase 8 STEP 3): Core's error names the absolute path, and the
-  // Vite plugin rethrows it, so Vite prints it.
-  it.fails('Vite plugin: fails the build without the absolute path', async () => {
+  it('Vite plugin: fails the build with the reason, after logging the summary', async () => {
     lock('dist')
-    const { thrown } = await vite({})
+    const { logged, thrown } = await vite({})
 
-    expect(thrown).not.toBe('')
-    expect(leaks(thrown, root())).toEqual([])
+    expect(logged).toContain('Audit: incomplete')
+    expect(logged).toContain(REASON)
+    expect(thrown).toContain(`Build failed: ${REASON}`)
+    expect(leaks(logged + thrown, root())).toEqual([])
   })
 })

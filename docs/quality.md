@@ -198,22 +198,22 @@ failing check prints which kind of value leaked, never the value.
 
 ### Hostile inputs (`core.test.ts`)
 
-| Input                                                                       | Expected and actual result                                                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| Unreadable file (POSIX, not as root)                                        | Audit `incomplete`, `failBuild: true`; the analyzer messages name `<build>/locked.js`.                                         |
-| Unreadable subdirectory (POSIX, not as root)                                | **Known issue 1** below.                                                                                                       |
-| FIFO (POSIX)                                                                | Skipped with an `unsupported-entry` warning, never opened; the audit passes.                                                   |
-| File names with control characters (POSIX)                                  | Escaped in diagnostic messages; the text summary has no control characters.                                                    |
-| Links out of the output (file and folder), a loop, a dangling link          | Skipped with `symlink-skipped` warnings and never followed; only the real file is an artifact.                                 |
-| Binary and invalid UTF-8 files (`.js`, `.html`, `.png`)                     | Every analyzer completes; the audit passes.                                                                                    |
-| A 50 MB file                                                                | Audited; every analyzer completes.                                                                                             |
-| Source map: invalid JSON, JSON that is not an object                        | Only the source map policy finding; every analyzer completes.                                                                  |
-| `data:` source map URL without a comma, or that cannot be decoded           | Only the source map policy finding; every analyzer completes.                                                                  |
-| A 30 MB source map with embedded sources                                    | Reported by counts; the report stays under 100 kB and quotes no source.                                                        |
-| Source maps (file and inline) with absolute `sources`, `sourceRoot`, `file` | `source-map-local-path` and `source-map-embedded-source` findings by counts only; no path, no source, no `sourcesContent` key. |
-| `sourceMappingURL` out of the output (`../`, `file:` URL)                   | The map is not read; only the policy finding.                                                                                  |
-| `sourceMappingURL` with an absolute path                                    | The map is not read. **Known issue 2** below.                                                                                  |
-| A missing output root                                                       | `Build output directory not found` before anything is read.                                                                    |
+| Input                                                                       | Expected and actual result                                                                                                                                                                                                                        |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unreadable file (POSIX, not as root)                                        | Audit `incomplete`, `failBuild: true`; the analyzer messages name `<build>/locked.js`.                                                                                                                                                            |
+| Unreadable subdirectory or root (POSIX, not as root)                        | An `error` diagnostic `unreadable-directory` with the relative path (or none for the root); audit `incomplete`, `failBuild: true`, and the reason names the directories (at most 3). Readable files are still audited. Fixed in STEP 3 (issue 1). |
+| FIFO (POSIX)                                                                | Skipped with an `unsupported-entry` warning, never opened; the audit passes.                                                                                                                                                                      |
+| File names with control characters (POSIX)                                  | Escaped in diagnostic messages; the text summary has no control characters.                                                                                                                                                                       |
+| Links out of the output (file and folder), a loop, a dangling link          | Skipped with `symlink-skipped` warnings and never followed; only the real file is an artifact.                                                                                                                                                    |
+| Binary and invalid UTF-8 files (`.js`, `.html`, `.png`)                     | Every analyzer completes; the audit passes.                                                                                                                                                                                                       |
+| A 50 MB file                                                                | Audited; every analyzer completes.                                                                                                                                                                                                                |
+| Source map: invalid JSON, JSON that is not an object                        | Only the source map policy finding; every analyzer completes.                                                                                                                                                                                     |
+| `data:` source map URL without a comma, or that cannot be decoded           | Only the source map policy finding; every analyzer completes.                                                                                                                                                                                     |
+| A 30 MB source map with embedded sources                                    | Reported by counts; the report stays under 100 kB and quotes no source.                                                                                                                                                                           |
+| Source maps (file and inline) with absolute `sources`, `sourceRoot`, `file` | `source-map-local-path` and `source-map-embedded-source` findings by counts only; no path, no source, no `sourcesContent` key.                                                                                                                    |
+| `sourceMappingURL` with a `file:` URL                                       | The map is not read; the policy finding calls it an external URL.                                                                                                                                                                                 |
+| `sourceMappingURL` to an absolute, `../`, or missing path                   | The map is not read, and the path is not quoted: the policy finding says the map is not in the build output. Fixed in STEP 3 (issue 2).                                                                                                           |
+| A missing output root                                                       | `Build output directory not found` before anything is read.                                                                                                                                                                                       |
 
 ### Privacy across entry points (`privacy.test.ts`)
 
@@ -234,25 +234,42 @@ file, and control characters in names) is audited by:
 None of them leaks a private value. Stack traces are not checked: every Node.js stack trace names
 the installed package files.
 
-For an unreadable subdirectory, the CLI exits `3` with the path removed, and the Nuxt module fails
-the build with `The public output directory ".output/public" could not be read (EACCES).`. The Vite
-plugin leaks the path: known issue 1.
+For an unreadable subdirectory, every entry point reports the audit as incomplete with the same
+reason, `1 directory of the build output could not be read: "locked". The audit cannot vouch for the
+build.`: the CLI in its summary and report, exit `1`; the Vite plugin and the Nuxt module in the
+logged summary and the `Build failed: …` error.
 
-### Known issues
+### Issues found and fixed
 
-Found by this suite and not fixed in STEP 3 (no product changes without approval). Each is a test
-marked `it.fails`: it passes while the issue exists and fails once it is fixed, so the marker must
-then be removed.
+The first run of the suite found two privacy bugs. They were recorded as expected failures, then
+fixed in STEP 3 (approved in review); the tests are now normal tests, and each fails again when its
+bug is put back (checked by reverting each part of the fix).
 
-1. **Unreadable subdirectory.** `createBuildContext` rethrows the file system error
-   (`EACCES: permission denied, scandir '<absolute path>'`) instead of reporting it like an
-   unreadable file. The Vite plugin rethrows it, so Vite prints the absolute path. The CLI removes
-   the path but reports the error as a bug (exit `3`); the Nuxt module names the public directory
-   instead of the subdirectory.
-2. **Absolute `sourceMappingURL`.** A path such as `/Users/<name>/project/dist/app.js.map` in an
-   artifact is quoted in the `hardening/source-map-policy` message without its leading `/`
-   (`"Users/<name>/project/dist/app.js.map", which is not in the build output`), so the path and
-   user name of the machine that built the output end up in the report.
+1. **Unreadable directory.** `createBuildContext` rethrew the file system error
+   (`EACCES: permission denied, scandir '<absolute path>'`). The Vite plugin passed it to Vite, which
+   printed the absolute path; the CLI removed the path but exited `3` as for a bug; the Nuxt module
+   named the public directory instead of the subdirectory.
+
+   **Fix:** a directory that cannot be listed (the root or a subdirectory) adds an `error`
+   diagnostic `unreadable-directory` with the error code and the relative path, and its contents
+   are not audited. `runAudit` marks the audit `incomplete` when the build context has an `error`
+   diagnostic, and the `audit-incomplete` reason names the directories (`analyzerIds` stays the
+   list of failed required analyzers, empty when none failed). No report schema change. A missing
+   root still throws `Build output directory not found`.
+
+2. **Path of a missing source map.** A `sourceMappingURL` to a path not in the output was quoted;
+   an absolute path lost its leading `/` and escaped redaction, so
+   `/Users/<name>/project/dist/app.js.map` appeared in the report as
+   `"Users/<name>/project/dist/app.js.map"`. A `../` path could do the same.
+
+   **Fix:** the policy finding for a path that is not in the output no longer quotes it:
+   `"app.js" references a source map that is not in the build output through sourceMappingURL,
+which sourceMaps: 'hidden' does not allow. The path is not shown, because it can name the
+machine that built the output.` A map that is in the output is still named. The message is the
+   only output of this path (the summary shows no finding messages), so every entry point is
+   covered.
+
+No golden report changed: no fixture has an unreadable directory or a reference to a missing map.
 
 Smaller observations, not failing any check: the `file` field of a diagnostic keeps control
 characters of a file name (escaped by JSON); the messages do not.
@@ -268,14 +285,25 @@ The published packages have no such dependency: `@framework-shield/core` has no 
 (Vite and Nuxt are peer dependencies the project provides). The advisories concern the Nuxt version
 used by the example and the tests, not code that Framework Shield ships.
 
-### Coverage after the suite
+### Coverage after the suite and the fixes
 
-`pnpm test:coverage` after STEP 3 (same environment): all packages 97.7 % lines and 93.5 % branches
-(baseline 97.5 % and 92.8 %); Core 98.3 % lines and 93.6 % branches (baseline 98.0 % and 92.6 %).
-The suite now covers the `unsupported-entry` diagnostic and the broken `data:` URLs. Still uncovered
-in these areas: a source map that is JSON but neither an object nor an array (`source-maps.ts:94`)
-and a root `stat` error other than `ENOENT` (`context.ts:107`). The CLI, Vite, and Nuxt numbers are
-unchanged: the suite runs the CLI as a child process and reaches the adapters' existing paths.
+`pnpm test:coverage` at the end of STEP 3 (same environment; 1318 tests passed, 78 skipped):
+
+| Package                  | Statements | Branches | Functions | Lines  | Lines covered |
+| ------------------------ | ---------- | -------- | --------- | ------ | ------------- |
+| `@framework-shield/core` | 98.2 %     | 93.5 %   | 98.9 %    | 98.3 % | 1127 / 1146   |
+| `@framework-shield/cli`  | 93.1 %     | 89.3 %   | 92.3 %    | 93.0 % | 200 / 215     |
+| `@framework-shield/vite` | 99.2 %     | 97.4 %   | 100 %     | 99.2 % | 129 / 130     |
+| `@framework-shield/nuxt` | 98.6 %     | 94.4 %   | 100 %     | 98.5 % | 135 / 137     |
+| **All**                  | 97.7 %     | 93.3 %   | 98.6 %    | 97.7 % | 1591 / 1628   |
+
+Compared with the baseline (97.5 % lines, 92.8 % branches), the suite covers the
+`unsupported-entry` diagnostic, the broken `data:` URLs, and the new `unreadable-directory` path.
+Still uncovered in these areas: a source map that is JSON but neither an object nor an array
+(`source-maps.ts:94`) and a root `stat` error other than `ENOENT` (`context.ts`). The Nuxt branch
+figure fell from 95.2 % to 94.4 %: its `publicDirUnreadable` handling now only runs for a missing
+public directory, because an unreadable one no longer throws. The CLI numbers are unchanged: the
+suite runs the CLI as a child process. No threshold is set yet.
 
 ## Skipped tests
 

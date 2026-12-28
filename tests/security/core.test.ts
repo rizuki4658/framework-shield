@@ -81,18 +81,81 @@ describe.skipIf(!POSIX || IS_ROOT)('unreadable entries (POSIX, not as root)', ()
     expect(leaks(json, root())).toEqual([])
   })
 
-  // Known issue (Phase 8 STEP 3): createBuildContext rethrows the file system
-  // error of an unreadable subdirectory, whose message names the absolute path,
-  // instead of a diagnostic like an unreadable file.
-  it.fails('reports an unreadable subdirectory without its absolute path', async () => {
-    write(out(), { 'index.html': '<html></html>', 'locked/a.js': 'x()' })
-    chmodSync(join(out(), 'locked'), 0)
-    const error = await createBuildContext({ rootDir: out() }).then(
-      () => undefined,
-      (e: unknown) => e as Error,
-    )
+  // Regression (Phase 8 STEP 3): createBuildContext used to rethrow the file
+  // system error, whose message names the absolute path.
+  it('marks the audit incomplete when a subdirectory cannot be read, with a relative path', async () => {
+    write(out(), { 'index.html': '<html></html>', 'assets/locked/a.js': 'x()', 'b.js': 'x()' })
+    chmodSync(join(out(), 'assets', 'locked'), 0)
+    const { report, json, text } = await audit()
 
-    expect(error?.message ?? '').not.toContain(root())
+    expect(report.audit?.status).toBe('incomplete')
+    expect(report.outcome.failBuild).toBe(true)
+    expect(report.audit?.diagnostics).toEqual([
+      {
+        level: 'error',
+        code: 'unreadable-directory',
+        message:
+          'Could not read the directory "assets/locked" (EACCES). Its contents are not audited.',
+        file: 'assets/locked',
+      },
+    ])
+    expect(report.outcome.reasons).toEqual([
+      {
+        code: 'audit-incomplete',
+        message:
+          '1 directory of the build output could not be read: "assets/locked". The audit cannot vouch for the build.',
+        analyzerIds: [],
+      },
+    ])
+    // The readable files are still audited; the unreadable folder is not reported as audited.
+    expect(report.build.artifactCount).toBe(2)
+    expect(text).toContain('could not be read: "assets/locked"')
+    expect(leaks(json, root())).toEqual([])
+  })
+
+  it('names at most three unreadable directories, and a failed analyzer too', async () => {
+    write(out(), { 'index.html': '<html></html>', 'locked.js': 'x()' })
+    for (const dir of ['a', 'b', 'c', 'd']) {
+      write(out(), { [`${dir}/x.js`]: 'x()' })
+      chmodSync(join(out(), dir), 0)
+    }
+    chmodSync(join(out(), 'locked.js'), 0)
+    const { report } = await audit()
+
+    expect(report.outcome.reasons[0]?.message).toBe(
+      '2 required analyzers failed: "source-maps", "development-artifacts". ' +
+        '4 directories of the build output could not be read: "a", "b", "c", and 1 more. ' +
+        'The audit cannot vouch for the build.',
+    )
+  })
+
+  it('marks the audit incomplete when the root cannot be listed', async () => {
+    write(out(), { 'index.html': '<html></html>' })
+    chmodSync(out(), 0o311)
+    const { report, json } = await audit()
+
+    expect(report.audit?.status).toBe('incomplete')
+    expect(report.audit?.diagnostics).toEqual([
+      {
+        level: 'error',
+        code: 'unreadable-directory',
+        message:
+          'Could not read the build output directory (EACCES). Its contents are not audited.',
+      },
+    ])
+    expect(report.outcome.reasons[0]?.message).toBe(
+      'The build output directory could not be read. The audit cannot vouch for the build.',
+    )
+    expect(report.build.artifactCount).toBe(0)
+    expect(leaks(json, root())).toEqual([])
+  })
+
+  it('does not make the audit incomplete with warnings only', async () => {
+    write(out(), { 'index.html': '<html></html>' })
+    execFileSync('mkfifo', [join(out(), 'pipe.js')])
+    const { report } = await audit()
+
+    expect(report.audit?.status).toBe('passed')
   })
 })
 
@@ -237,17 +300,29 @@ describe('malformed and hostile source maps', () => {
     expect(leaks(json, root())).toEqual([])
   })
 
-  // Known issue (Phase 8 STEP 3): an absolute path in sourceMappingURL is quoted
-  // in the policy finding without its leading "/", so a path of the build
-  // machine (and its user name) ends up in the report.
-  it.fails('does not quote an absolute sourceMappingURL path', async () => {
+  // Regression (Phase 8 STEP 3): a path that is not in the output used to be
+  // quoted, an absolute one without its leading "/", so a path of the build
+  // machine (and its user name) ended up in the report.
+  it.each([
+    ['an absolute path', (r: string) => join(r, 'outside', 'secret.js.map')],
+    [
+      'a relative path out of the output',
+      (r: string) => `../../..${join(r, 'outside', 'secret.js.map')}`,
+    ],
+    ['a missing map in the output', () => 'missing.js.map'],
+  ])('does not quote %s that is not in the build output', async (_case, url) => {
     write(root(), { 'outside/secret.js.map': sourceMap({ sourcesContent: [SECRET_OUTSIDE] }) })
     write(out(), {
       'index.html': '<html></html>',
-      'app.js': `x()\n//# sourceMappingURL=${join(root(), 'outside', 'secret.js.map')}\n`,
+      'app.js': `x()\n//# sourceMappingURL=${url(root())}\n`,
     })
-    const { json } = await audit()
+    const { report, json } = await audit()
 
+    expect(report.audit?.findings.map((f) => f.finding.message)).toEqual([
+      '"app.js" references a source map that is not in the build output through sourceMappingURL, ' +
+        "which sourceMaps: 'hidden' does not allow. The path is not shown, because it can name the " +
+        'machine that built the output.',
+    ])
     expect(leaks(json, root())).toEqual([])
   })
 })
