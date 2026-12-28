@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "outcome": {
     "failBuild": false,
     "reasons": []
@@ -7,6 +7,46 @@
   "build": {
     "artifactCount": 3,
     "totalSize": 851495
+  },
+  "metrics": {
+    "runtime": {
+      "node": "22.24.0",
+      "zlib": "1.4-02826db",
+      "brotli": "1.1.0",
+      "gzipLevel": 9
+    },
+    "categories": {
+      "script": {
+        "artifacts": 1,
+        "raw": 851000,
+        "gzip": 246560
+      },
+      "style": {
+        "artifacts": 1,
+        "raw": 98,
+        "gzip": 106
+      },
+      "html": {
+        "artifacts": 1,
+        "raw": 397,
+        "gzip": 264
+      },
+      "asset": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "other": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      }
+    },
+    "all": {
+      "artifacts": 3,
+      "raw": 851495,
+      "gzip": 246930
+    }
   },
   "audit": {
     "status": "passed",

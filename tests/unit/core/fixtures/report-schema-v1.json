@@ -1,0 +1,675 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Framework Shield report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "outcome", "build", "diagnostics", "timings"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["failBuild", "reasons"],
+      "properties": {
+        "failBuild": {
+          "type": "boolean"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code", "message", "failOn", "findings"],
+                "properties": {
+                  "code": {
+                    "const": "audit-failed"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "failOn": {
+                    "enum": ["informational", "low", "medium", "high", "critical"]
+                  },
+                  "findings": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code", "message", "analyzerIds"],
+                "properties": {
+                  "code": {
+                    "const": "audit-incomplete"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "analyzerIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["code", "message", "files"],
+                "properties": {
+                  "code": {
+                    "const": "optimization-write-failed"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "files": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactCount", "totalSize"],
+      "properties": {
+        "artifactCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "totalSize": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "failOn", "analyzers", "findings", "diagnostics", "unknownRuleIds"],
+      "properties": {
+        "status": {
+          "enum": ["passed", "failed", "incomplete", "skipped"]
+        },
+        "failOn": {
+          "enum": ["informational", "low", "medium", "high", "critical", "never"]
+        },
+        "analyzers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["analyzerId", "required", "status", "diagnostics"],
+            "properties": {
+              "analyzerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "status": {
+                "enum": ["completed", "failed", "skipped"]
+              },
+              "diagnostics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["level", "code", "message"],
+                  "properties": {
+                    "level": {
+                      "enum": ["warning", "error"]
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["analyzerId", "finding", "severity"],
+            "properties": {
+              "analyzerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "finding": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["ruleId", "pillar", "severity", "confidence", "message"],
+                "properties": {
+                  "ruleId": {
+                    "type": "string",
+                    "pattern": "^(?:performance|hardening|fingerprint|quality)/[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "pillar": {
+                    "enum": ["performance", "hardening", "fingerprint", "quality"]
+                  },
+                  "severity": {
+                    "enum": ["informational", "low", "medium", "high", "critical"]
+                  },
+                  "confidence": {
+                    "enum": ["low", "medium", "high"]
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "location": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["file"],
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                      },
+                      "line": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "column": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "evidence": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["kind", "text"],
+                          "properties": {
+                            "kind": {
+                              "const": "snippet"
+                            },
+                            "text": {
+                              "type": "string"
+                            },
+                            "location": {
+                              "type": "object",
+                              "additionalProperties": false,
+                              "required": ["file"],
+                              "properties": {
+                                "file": {
+                                  "type": "string",
+                                  "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                                },
+                                "line": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                },
+                                "column": {
+                                  "type": "integer",
+                                  "minimum": 1
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["kind", "metric", "value", "unit"],
+                          "properties": {
+                            "kind": {
+                              "const": "measurement"
+                            },
+                            "metric": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "number"
+                            },
+                            "unit": {
+                              "enum": ["bytes", "milliseconds", "count", "percent"]
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": ["kind", "path"],
+                          "properties": {
+                            "kind": {
+                              "const": "artifact"
+                            },
+                            "path": {
+                              "type": "string",
+                              "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "remediation": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["summary", "safety"],
+                    "properties": {
+                      "summary": {
+                        "type": "string"
+                      },
+                      "safety": {
+                        "enum": ["safe", "review", "unsafe"]
+                      },
+                      "docsUrl": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "allOf": [
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["severity"],
+                      "properties": {
+                        "severity": {
+                          "const": "critical"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "confidence": {
+                          "const": "high"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["pillar"],
+                      "properties": {
+                        "pillar": {
+                          "const": "fingerprint"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "severity": {
+                          "not": {
+                            "const": "critical"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["pillar"],
+                      "properties": {
+                        "pillar": {
+                          "const": "performance"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "ruleId": {
+                          "type": "string",
+                          "pattern": "^performance/"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["pillar"],
+                      "properties": {
+                        "pillar": {
+                          "const": "hardening"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "ruleId": {
+                          "type": "string",
+                          "pattern": "^hardening/"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["pillar"],
+                      "properties": {
+                        "pillar": {
+                          "const": "fingerprint"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "ruleId": {
+                          "type": "string",
+                          "pattern": "^fingerprint/"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "if": {
+                      "type": "object",
+                      "required": ["pillar"],
+                      "properties": {
+                        "pillar": {
+                          "const": "quality"
+                        }
+                      }
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "ruleId": {
+                          "type": "string",
+                          "pattern": "^quality/"
+                        }
+                      }
+                    }
+                  }
+                ]
+              },
+              "severity": {
+                "enum": ["informational", "low", "medium", "high", "critical"]
+              },
+              "override": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["source", "from", "to"],
+                "properties": {
+                  "source": {
+                    "const": "config"
+                  },
+                  "from": {
+                    "enum": ["informational", "low", "medium", "high", "critical"]
+                  },
+                  "to": {
+                    "enum": ["informational", "low", "medium", "high", "critical"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "code", "message"],
+            "properties": {
+              "level": {
+                "enum": ["warning", "error"]
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+              }
+            }
+          }
+        },
+        "unknownRuleIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?:performance|hardening|fingerprint|quality)/[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      }
+    },
+    "optimization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "status", "optimizers", "changes", "files", "diagnostics"],
+      "properties": {
+        "mode": {
+          "enum": ["dry-run", "apply"]
+        },
+        "status": {
+          "enum": ["completed", "partial", "error"]
+        },
+        "optimizers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["optimizerId", "status", "diagnostics"],
+            "properties": {
+              "optimizerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "status": {
+                "enum": ["completed", "failed"]
+              },
+              "diagnostics": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["level", "code", "message"],
+                  "properties": {
+                    "level": {
+                      "enum": ["warning", "error"]
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "file": {
+                      "type": "string",
+                      "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "changes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["optimizerId", "path", "beforeSize", "afterSize"],
+            "properties": {
+              "optimizerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "path": {
+                "type": "string",
+                "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+              },
+              "beforeSize": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "afterSize": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "originalSize", "optimizedSize", "write"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+              },
+              "originalSize": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "optimizedSize": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "write": {
+                "enum": ["written", "failed", "not-written"]
+              }
+            }
+          }
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["level", "code", "message"],
+            "properties": {
+              "level": {
+                "enum": ["warning", "error"]
+              },
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "file": {
+                "type": "string",
+                "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "code", "message"],
+        "properties": {
+          "level": {
+            "enum": ["warning", "error"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "pattern": "^(?![A-Za-z]:)(?!/)(?!(?:[^/]*/)*\\.\\.(?:/|$))[^\\\\]+$"
+          }
+        }
+      }
+    },
+    "timings": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["analyzers", "optimizers"],
+      "properties": {
+        "generatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "analyzers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["analyzerId", "durationMs"],
+            "properties": {
+              "analyzerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        },
+        "optimizers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["optimizerId", "durationMs"],
+            "properties": {
+              "optimizerId": {
+                "type": "string",
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              },
+              "durationMs": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

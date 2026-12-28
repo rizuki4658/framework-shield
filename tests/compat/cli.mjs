@@ -151,6 +151,46 @@ function withoutDurations(report) {
   }
 }
 
+/**
+ * Two reports (already without durations) made comparable across Node.js
+ * versions. `metrics.runtime` names the Node.js, zlib, and Brotli versions,
+ * and compressed sizes depend on the zlib and Brotli versions: raw sizes and
+ * artifact counts are always compared, gzip sizes only when both reports have
+ * the same zlib version and level, Brotli sizes only when both have the same
+ * Brotli version and quality. Everything outside `metrics` is compared as is.
+ */
+function comparablePair(report, reference) {
+  const a = report?.metrics
+  const b = reference?.metrics
+  if (a === undefined || b === undefined) return [report, reference]
+  const sameGzip = a.runtime.zlib === b.runtime.zlib && a.runtime.gzipLevel === b.runtime.gzipLevel
+  const sameBrotli =
+    a.runtime.brotli === b.runtime.brotli && a.runtime.brotliQuality === b.runtime.brotliQuality
+  const total = (t) => ({
+    artifacts: t.artifacts,
+    raw: t.raw,
+    ...(sameGzip ? { gzip: t.gzip } : {}),
+    ...(sameBrotli && 'brotli' in t ? { brotli: t.brotli } : {}),
+    brotliMeasured: 'brotli' in t,
+  })
+  const metrics = (m) => ({
+    gzipLevel: m.runtime.gzipLevel,
+    brotliQuality: m.runtime.brotliQuality,
+    categories: Object.fromEntries(Object.entries(m.categories).map(([k, t]) => [k, total(t)])),
+    all: total(m.all),
+  })
+  return [
+    { ...report, metrics: metrics(a) },
+    { ...reference, metrics: metrics(b) },
+  ]
+}
+
+/** Whether `report` equals `reference` under the rules of comparablePair. */
+function sameReport(report, reference) {
+  const [a, b] = comparablePair(report, reference)
+  return isDeepStrictEqual(a, b)
+}
+
 /** Every leaf path of a JSON value, such as `timings.analyzers.0.durationMs`. */
 function leafPaths(value, prefix = '') {
   if (value === null || typeof value !== 'object') return [prefix]
@@ -479,10 +519,22 @@ async function main() {
       }
     }
 
-    console.log(`\nReports compared with Node.js ${REFERENCE_NODE} (without durationMs)`)
+    console.log(
+      `\nReports compared with Node.js ${REFERENCE_NODE} (without durationMs; compressed sizes only between equal zlib or Brotli versions)`,
+    )
+    {
+      const [first] = outputs
+      const reference = normalized[first[0]][REFERENCE_NODE]?.metrics?.runtime
+      for (const v of NODES) {
+        const runtime = normalized[first[0]][v]?.metrics?.runtime
+        console.log(
+          `  Node.js ${v}: zlib ${runtime?.zlib ?? '?'} (gzip ${runtime?.zlib === reference?.zlib ? 'compared' : 'not compared'}), Brotli ${runtime?.brotli ?? '?'}`,
+        )
+      }
+    }
     for (const [name] of outputs) {
       const reference = normalized[name][REFERENCE_NODE]
-      const differing = NODES.filter((v) => !isDeepStrictEqual(normalized[name][v], reference))
+      const differing = NODES.filter((v) => !sameReport(normalized[name][v], reference))
       const sameExit = new Set(Object.values(exits[name])).size === 1
       results.record(`${name}: identical reports and exit codes on every Node.js version`, [
         ...differing.map((v) => `the report on Node.js ${v} differs`),
@@ -491,9 +543,7 @@ async function main() {
     }
     for (const name of MEDIUM_OUTPUTS) {
       const reference = mediumNormalized[name]?.[REFERENCE_NODE]
-      const differing = NODES.filter(
-        (v) => !isDeepStrictEqual(mediumNormalized[name]?.[v], reference),
-      )
+      const differing = NODES.filter((v) => !sameReport(mediumNormalized[name]?.[v], reference))
       results.record(`${name}: identical failOn "medium" reports on every Node.js version`, [
         ...differing.map((v) => `the report on Node.js ${v} differs`),
       ])

@@ -48,7 +48,7 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
   if (Object.keys(inlineOptions).length > 0) {
     throw new Error(MESSAGES.inlineOptions)
   }
-  const { config, reportJson } = resolveOptions(options)
+  const { config, reportJson, reportBrotli } = resolveOptions(options)
   if (nuxt.options.dev || nuxt.options._prepare) {
     return
   }
@@ -82,7 +82,9 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
     }
     // Public assets, prerendered pages, and compressed variants are complete
     // at `compiled`; at `prerender:done`, only the prerendered pages exist.
-    nitro.hooks.hook('compiled', () => auditPublicOutput(config, nitro, logger, report))
+    nitro.hooks.hook('compiled', () =>
+      auditPublicOutput(config, nitro, logger, report, reportBrotli),
+    )
   })
 }
 

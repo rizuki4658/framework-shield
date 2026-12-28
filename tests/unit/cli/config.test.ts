@@ -64,6 +64,7 @@ describe('CLI configuration files: discovery', () => {
       file: undefined,
       reportJson: undefined,
       reportJsonPath: undefined,
+      reportBrotli: false,
     })
   })
 
@@ -156,7 +157,9 @@ describe('CLI configuration files: contents', () => {
     expect(message).toMatch(
       /^framework-shield\.config\.json: Invalid configuration:\n {2}- failOn: /,
     )
-    expect(message).toContain('\n  - report: unknown option "html". Valid options: "json".')
+    expect(message).toContain(
+      '\n  - report: unknown option "html". Valid options: "json", "brotli".',
+    )
     expect(message).toContain('\n  - report.json: expected a string, received 1.')
   })
 
@@ -224,5 +227,48 @@ describe('CLI configuration files: run', () => {
     )
     expect(io.out()).toContain('Result: pass')
     expect(readFileSync(join(root, 'out', 'app.js'), 'utf8')).toBe(before)
+  })
+})
+
+describe('CLI configuration files: report.brotli and the report metrics', () => {
+  it('reads report.brotli, false by default', async () => {
+    write('framework-shield.config.json', '{ "report": { "brotli": true } }')
+    expect((await loadConfig({ cwd: root })).reportBrotli).toBe(true)
+    write('framework-shield.config.json', '{}')
+    expect((await loadConfig({ cwd: root })).reportBrotli).toBe(false)
+  })
+
+  it('rejects a report.brotli that is not a boolean', async () => {
+    write('framework-shield.config.json', '{ "report": { "brotli": "yes" } }')
+    expect(await loadError()).toContain(
+      '\n  - report.brotli: expected a boolean, received a value of type string.',
+    )
+  })
+
+  interface Metrics {
+    runtime: { brotliQuality?: number }
+    all: { artifacts: number; raw: number; gzip: number; brotli?: number }
+  }
+  const metricsOf = (path: string) =>
+    (JSON.parse(readFileSync(join(root, path), 'utf8')) as { metrics?: Metrics }).metrics
+
+  it.each<[string, string, boolean]>([
+    ['without Brotli by default', '{ "report": { "json": "r.json" } }', false],
+    ['with Brotli from report.brotli', '{ "report": { "json": "r.json", "brotli": true } }', true],
+    [
+      'with Brotli from budgets.compression',
+      '{ "budgets": { "compression": "brotli" }, "report": { "json": "r.json" } }',
+      true,
+    ],
+  ])('writes the metrics %s', async (_case, config, brotli) => {
+    write('framework-shield.config.json', config)
+    const io = capture()
+    expect(await run(['audit', 'out'], io.io, { cwd: root })).toBe(EXIT.passed)
+
+    const metrics = metricsOf('r.json')
+    expect(metrics?.all.artifacts).toBe(1)
+    expect(metrics?.all.gzip).toBeGreaterThan(0)
+    expect(metrics?.all.brotli === undefined).toBe(!brotli)
+    expect(metrics?.runtime.brotliQuality).toBe(brotli ? 11 : undefined)
   })
 })

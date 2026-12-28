@@ -223,9 +223,9 @@ confidence among them (matches do not add up to a higher confidence), and the ve
 signature identifies a version, so the version is always `not-identified`; it is never guessed. In
 the fixtures it detects Vue in all four and Nuxt in both Nuxt fixtures.
 
-The summary is not part of the report (`schemaVersion` stays 1). Adapters and the CLI call it
-directly. Its place in the report, and any fingerprint score, are evaluated in Phase 9, with a new
-`schemaVersion` if the report changes.
+The summary is not part of the report (schema version 2 added only bundle metrics). Adapters and the
+CLI call it directly. Its place in the report, with the fingerprint exposure categories, is decided
+in Phase 9 STEP 4.
 
 ## Not observed
 

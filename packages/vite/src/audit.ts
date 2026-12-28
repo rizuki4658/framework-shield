@@ -7,6 +7,7 @@ import {
   createReport,
   formatJsonReport,
   formatTextSummary,
+  measureReportMetrics,
   runAudit,
 } from '@framework-shield/core'
 import type { ReportOutcome, ResolvedConfig } from '@framework-shield/core'
@@ -98,6 +99,8 @@ export async function auditOutput(options: {
   readonly report?: ReportTarget | undefined
   /** `this.meta.watchMode` of the build. */
   readonly watchMode: boolean
+  /** `report.brotli`: also measure Brotli sizes in the metrics. */
+  readonly brotli?: boolean
 }): Promise<void> {
   const build = await createBuildContext({ rootDir: options.outDir })
   const audit = await runAudit({
@@ -105,7 +108,12 @@ export async function auditOutput(options: {
     build,
     config: options.config,
   })
-  const report = createReport({ build, audit })
+  // Brotli is slow: measured on request, or when the budgets already use it.
+  // No metrics when an artifact cannot be read: the audit reports that file.
+  const metrics = await measureReportMetrics(build, {
+    brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
+  })
+  const report = createReport({ build, audit, metrics })
   options.logger.info(formatTextSummary(report).trimEnd())
 
   const adapterReasons: string[] = []

@@ -35,15 +35,16 @@ export default defineConfig({
 
 ## Options
 
-| Option        | Default      | Description                                                      |
-| ------------- | ------------ | ---------------------------------------------------------------- |
-| `audit`       | `true`       | Run the audit.                                                   |
-| `sourceMaps`  | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'`.         |
-| `failOn`      | `'critical'` | Lowest severity that fails the build, or `'never'`.              |
-| `rules`       | `{}`         | Rule id to `'off'` or a severity.                                |
-| `budgets`     | `{}`         | Size limits in bytes per category.                               |
-| `optimize`    | `false`      | No effect: there is no built-in optimizer. It warns.             |
-| `report.json` | not set      | Path of the JSON report, relative to the Vite root. Plugin only. |
+| Option          | Default      | Description                                                                                      |
+| --------------- | ------------ | ------------------------------------------------------------------------------------------------ |
+| `audit`         | `true`       | Run the audit.                                                                                   |
+| `sourceMaps`    | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'`.                                         |
+| `failOn`        | `'critical'` | Lowest severity that fails the build, or `'never'`.                                              |
+| `rules`         | `{}`         | Rule id to `'off'` or a severity.                                                                |
+| `budgets`       | `{}`         | Size limits in bytes per category.                                                               |
+| `optimize`      | `false`      | No effect: there is no built-in optimizer. It warns.                                             |
+| `report.json`   | not set      | Path of the JSON report, relative to the Vite root. Plugin only.                                 |
+| `report.brotli` | `false`      | Also measure Brotli sizes in the report metrics (slow). On with `budgets.compression: 'brotli'`. |
 
 Options are validated when `vite.config` is loaded. The five analyzers use their default `required`
 settings; turning a rule `off` drops its findings but does not disable its analyzer.

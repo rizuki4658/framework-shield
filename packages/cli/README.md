@@ -52,7 +52,7 @@ scope: it never writes to the audited directory.
 ## Configuration file
 
 The CLI reads the shared Framework Shield configuration (`failOn`, `sourceMaps`, `rules`,
-`budgets`, `audit`, `optimize`) plus `report.json` from one file:
+`budgets`, `audit`, `optimize`) plus `report.json` and `report.brotli` from one file:
 
 - `--config <path>` (`.json` or `.mjs`, relative to the current directory), or otherwise
 - `framework-shield.config.json` or `framework-shield.config.mjs` in the current directory. Parent
@@ -82,6 +82,8 @@ runs, so only use files you trust; a JSON file runs no code.
 
 - `report.json` is relative to the folder of the configuration file; `--report-json` is relative to
   the current directory.
+- `report.brotli: true` also measures Brotli sizes in the report metrics (slow; on anyway when
+  `budgets.compression` is `'brotli'`). There is no command-line option for it.
 - An invalid file exits `2` and lists every problem.
 - `audit: false` skips the audit, writes no report, and exits `0`.
 - `optimize: true` prints a warning and changes nothing: the CLI has no optimizer.

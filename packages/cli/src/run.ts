@@ -114,6 +114,7 @@ export async function run(
     const result = await auditDirectory({
       directory,
       config: loaded.config,
+      brotli: loaded.reportBrotli,
       ...(report === undefined ? {} : { reportJson: report.path }),
     })
     io.stdout.write(result.summary)

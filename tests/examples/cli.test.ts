@@ -135,7 +135,7 @@ describe('examples/cli', () => {
     expect(passed.status, passed.output).toBe(0)
     expect(passed.output).toContain('Audit: passed (fail on: medium)')
     expect(passed.output).toContain('JSON report written to ../reports/framework-shield.json.')
-    expect(report(reportPath)).toMatchObject({ schemaVersion: 1, outcome: { failBuild: false } })
+    expect(report(reportPath)).toMatchObject({ schemaVersion: 2, outcome: { failBuild: false } })
 
     appendFileSync(join(dir, 'dist', 'assets', 'index.js'), '//# sourceMappingURL=index.js.map\n')
     writeFileSync(

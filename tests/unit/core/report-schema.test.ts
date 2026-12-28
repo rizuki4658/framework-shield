@@ -265,7 +265,8 @@ describe('REPORT_SCHEMA', () => {
     it.each<[string, (string | number)[], unknown]>([
       ['unknown top-level properties', ['extra'], true],
       ['a missing schemaVersion', ['schemaVersion'], undefined],
-      ['another schemaVersion', ['schemaVersion'], 2],
+      ['schema version 1', ['schemaVersion'], 1],
+      ['another schemaVersion', ['schemaVersion'], 3],
       ['a missing outcome', ['outcome'], undefined],
       ['unknown outcome reasons', ['outcome', 'reasons', 0], { code: 'other', message: 'x' }],
       ['an absolute path', [...location, 'file'], '/abs/a.js'],

@@ -14,7 +14,7 @@ Measures every artifact of a build except source maps, independently of any budg
 Categories follow the artifact kinds of the build context and are mutually exclusive. Compression
 uses the `zlib` module of Node.js (gzip level 9; Brotli quality 11, text mode), so there is no extra
 dependency and it works on Node.js 14. With `'none'`, no artifact is read: sizes come from the build
-context. The measurement is not part of the report yet; its place there is decided in Phase 9.
+context. The report has its own totals per category, `metrics`, measured with the same settings by `measureBundleMetrics` (see [reporting.md](reporting.md#metrics)).
 
 Compressed sizes depend on the zlib and Brotli versions bundled with Node.js, so they can differ
 slightly between Node.js versions. Raw sizes do not.

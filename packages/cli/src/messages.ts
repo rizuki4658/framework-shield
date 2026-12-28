@@ -33,9 +33,10 @@ export const MESSAGES = {
 
   // Issues of the `report` option in a configuration file.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json".',
+  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli".',
   reportJsonNotString: 'expected a string, received {received}.',
   reportJsonEmpty: 'expected a non-empty path.',
+  reportBrotliNotBoolean: 'expected a boolean, received {received}.',
 
   // Shown before the audit; neither changes the exit code.
   optimizeWarning:

@@ -214,9 +214,101 @@ const optimization = object(
   ['mode', 'status', 'optimizers', 'changes', 'files', 'diagnostics'],
 )
 
+const outcome = object({ failBuild: { type: 'boolean' }, reasons: list(outcomeReason) }, [
+  'failBuild',
+  'reasons',
+])
+
+const build = object({ artifactCount: SIZE, totalSize: SIZE }, ['artifactCount', 'totalSize'])
+
+const timings = object(
+  {
+    generatedAt: { type: 'string', pattern: GENERATED_AT_PATTERN },
+    analyzers: list(object({ analyzerId: ID, durationMs: DURATION }, ['analyzerId', 'durationMs'])),
+    optimizers: list(
+      object({ optimizerId: ID, durationMs: DURATION }, ['optimizerId', 'durationMs']),
+    ),
+  },
+  ['analyzers', 'optimizers'],
+)
+
+const REQUIRED = ['schemaVersion', 'outcome', 'build', 'diagnostics', 'timings'] as const
+
+const VERSION_STRING = { type: 'string', minLength: 1 } as const
+const GZIP_LEVEL = { type: 'integer', minimum: 0, maximum: 9 } as const
+const BROTLI_QUALITY = { type: 'integer', minimum: 0, maximum: 11 } as const
+
+function categories<const T>(total: T) {
+  return object({ script: total, style: total, html: total, asset: total, other: total }, [
+    'script',
+    'style',
+    'html',
+    'asset',
+    'other',
+  ])
+}
+
+// Two exclusive shapes: without Brotli (no brotli size anywhere, no
+// brotliQuality) and with Brotli (a brotli size in every total). A Brotli size
+// that was not measured is absent, never 0.
+const gzipTotal = object({ artifacts: SIZE, raw: SIZE, gzip: SIZE }, ['artifacts', 'raw', 'gzip'])
+const brotliTotal = object({ artifacts: SIZE, raw: SIZE, gzip: SIZE, brotli: SIZE }, [
+  'artifacts',
+  'raw',
+  'gzip',
+  'brotli',
+])
+const runtimeFields = { node: VERSION_STRING, zlib: VERSION_STRING, brotli: VERSION_STRING }
+
+const metrics = {
+  oneOf: [
+    object(
+      {
+        runtime: object({ ...runtimeFields, gzipLevel: GZIP_LEVEL }, ['node', 'zlib', 'gzipLevel']),
+        categories: categories(gzipTotal),
+        all: gzipTotal,
+      },
+      ['runtime', 'categories', 'all'],
+    ),
+    object(
+      {
+        runtime: object(
+          { ...runtimeFields, gzipLevel: GZIP_LEVEL, brotliQuality: BROTLI_QUALITY },
+          ['node', 'zlib', 'gzipLevel', 'brotliQuality'],
+        ),
+        categories: categories(brotliTotal),
+        all: brotliTotal,
+      },
+      ['runtime', 'categories', 'all'],
+    ),
+  ],
+} as const
+
+/**
+ * JSON Schema (draft-07) of version 1 of the JSON report, unchanged. Version 1
+ * reports, written before version 2, are still described by it.
+ */
+export const REPORT_SCHEMA_V1 = {
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  title: 'Framework Shield report',
+  ...object(
+    {
+      schemaVersion: { const: 1 },
+      outcome,
+      build,
+      audit,
+      optimization,
+      diagnostics: list(diagnostic),
+      timings,
+    },
+    REQUIRED,
+  ),
+} as const
+
 /**
  * JSON Schema (draft-07) of the JSON report, the public contract for CI and
- * third-party tools. Incompatible changes require a new `schemaVersion`.
+ * third-party tools. Incompatible changes require a new `schemaVersion`:
+ * version 2 added `metrics` (see `REPORT_SCHEMA_V1` for version 1).
  */
 export const REPORT_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
@@ -224,27 +316,14 @@ export const REPORT_SCHEMA = {
   ...object(
     {
       schemaVersion: { const: REPORT_SCHEMA_VERSION },
-      outcome: object({ failBuild: { type: 'boolean' }, reasons: list(outcomeReason) }, [
-        'failBuild',
-        'reasons',
-      ]),
-      build: object({ artifactCount: SIZE, totalSize: SIZE }, ['artifactCount', 'totalSize']),
+      outcome,
+      build,
+      metrics,
       audit,
       optimization,
       diagnostics: list(diagnostic),
-      timings: object(
-        {
-          generatedAt: { type: 'string', pattern: GENERATED_AT_PATTERN },
-          analyzers: list(
-            object({ analyzerId: ID, durationMs: DURATION }, ['analyzerId', 'durationMs']),
-          ),
-          optimizers: list(
-            object({ optimizerId: ID, durationMs: DURATION }, ['optimizerId', 'durationMs']),
-          ),
-        },
-        ['analyzers', 'optimizers'],
-      ),
+      timings,
     },
-    ['schemaVersion', 'outcome', 'build', 'diagnostics', 'timings'],
+    REQUIRED,
   ),
 } as const

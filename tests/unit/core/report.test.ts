@@ -544,7 +544,7 @@ describe('formatJsonReport', () => {
     )
 
     expect(json.endsWith('}\n')).toBe(true)
-    expect(json.startsWith('{\n  "schemaVersion": 1,\n  "outcome": {')).toBe(true)
+    expect(json.startsWith('{\n  "schemaVersion": 2,\n  "outcome": {')).toBe(true)
     expect(Object.keys(JSON.parse(json) as object)).toEqual([
       'schemaVersion',
       'outcome',

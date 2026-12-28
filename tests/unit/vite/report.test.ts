@@ -70,7 +70,7 @@ describe('report options', () => {
 
   it('rejects unknown keys in report', () => {
     expect(validationIssues({ report: { json: 'r.json', html: 'r.html' } })).toEqual([
-      { path: 'report', message: 'unknown option "html". Valid options: "json".' },
+      { path: 'report', message: 'unknown option "html". Valid options: "json", "brotli".' },
     ])
   })
 
@@ -101,14 +101,14 @@ describe('report options', () => {
 })
 
 describe('the JSON report', () => {
-  it('is written relative to the root, valid against schema v1, without the report option', async () => {
+  it('is written relative to the root, valid against the current schema (v2), without the report option', async () => {
     write(root(), 'dist', CLEAN)
     const { info, result } = await run(root(), { report: { json: 'reports/fs.json' } })
 
     await expect(result).resolves.toBeUndefined()
     const text = readFileSync(join(root(), 'reports/fs.json'), 'utf8')
     expect(validate(JSON.parse(text))).toBe(true)
-    expect(JSON.parse(text)).toMatchObject({ schemaVersion: 1, outcome: { failBuild: false } })
+    expect(JSON.parse(text)).toMatchObject({ schemaVersion: 2, outcome: { failBuild: false } })
     expect(text).not.toContain('reports/fs.json')
     expect(info.mock.calls.at(-1)).toEqual(['[framework-shield] Report written to reports/fs.json'])
   })
@@ -348,5 +348,59 @@ describe('several client environments', () => {
     expect(first.audit).toMatchObject({ findings: [expect.anything()] })
     expect(last.audit).toMatchObject({ findings: [] })
     expect(vite.info.mock.calls.filter(([m]) => m.includes('Report written'))).toHaveLength(2)
+  })
+})
+
+describe('report.brotli and the report metrics', () => {
+  it.each<[string, unknown, string]>([
+    ['a string', 'yes', 'expected a boolean, received a value of type string.'],
+    ['a number', 1, 'expected a boolean, received 1.'],
+  ])('rejects report.brotli that is %s', (_case, brotli, message) => {
+    expect(validationIssues({ report: { json: 'r.json', brotli } })).toEqual([
+      { path: 'report.brotli', message },
+    ])
+  })
+
+  interface Metrics {
+    runtime: { brotliQuality?: number }
+    all: { artifacts: number; raw: number; gzip: number; brotli?: number }
+  }
+  const metricsOf = (path: string) =>
+    (JSON.parse(readFileSync(join(root(), path), 'utf8')) as { metrics?: Metrics }).metrics
+
+  it('measures raw and gzip sizes, without Brotli by default', async () => {
+    write(root(), 'dist', CLEAN)
+    const { result } = await run(root(), { report: { json: 'r.json' } })
+
+    await expect(result).resolves.toBeUndefined()
+    const metrics = metricsOf('r.json')
+    expect(Object.keys(metrics?.all ?? {})).toEqual(['artifacts', 'raw', 'gzip'])
+    expect(metrics?.all.artifacts).toBe(2)
+    expect(metrics?.runtime.brotliQuality).toBeUndefined()
+  })
+
+  it.each<[string, FrameworkShieldViteOptions]>([
+    ['report.brotli', { report: { json: 'r.json', brotli: true } }],
+    [
+      'budgets.compression "brotli"',
+      { budgets: { compression: 'brotli' }, report: { json: 'r.json' } },
+    ],
+  ])('measures Brotli sizes with %s', async (_case, options) => {
+    write(root(), 'dist', CLEAN)
+    const { result } = await run(root(), options)
+
+    await expect(result).resolves.toBeUndefined()
+    const metrics = metricsOf('r.json')
+    expect(metrics?.all.brotli).toBeGreaterThan(0)
+    expect(metrics?.runtime.brotliQuality).toBe(11)
+    expect(validate(JSON.parse(readFileSync(join(root(), 'r.json'), 'utf8')))).toBe(true)
+  })
+
+  it('keeps Brotli off with report.brotli: false', async () => {
+    write(root(), 'dist', CLEAN)
+    const { result } = await run(root(), { report: { json: 'r.json', brotli: false } })
+
+    await expect(result).resolves.toBeUndefined()
+    expect(metricsOf('r.json')?.all.brotli).toBeUndefined()
   })
 })

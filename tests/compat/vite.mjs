@@ -184,7 +184,7 @@ const BUILD_SCENARIOS = {
     e.has(passed, '[framework-shield] Report written to reports/fs.json')
     const first = readReport(dir, 'reports/fs.json')
     e.ok(
-      first?.schemaVersion === 1 && first.outcome.failBuild === false,
+      first?.schemaVersion === 2 && first.outcome.failBuild === false,
       'passing report not written',
     )
     const failed = viteCli(dir, node, ['build'], {

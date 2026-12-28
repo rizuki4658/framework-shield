@@ -1,0 +1,857 @@
+{
+  "schemaVersion": 1,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 17,
+    "totalSize": 208838
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-app-context-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"nuxt-app-context-global\": The Nuxt client keeps its app contexts in the global __nuxt_app_ctx__ object. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "eturn nh(n.slice(),t,0)}},ch=globalThis.__nuxt_app_ctx__||={};function lh(e){return ch[e]||=(()=",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 55352
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-data-element-id",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"nuxt-data-element-id\": The Nuxt client looks up its serialized payload in the __NUXT_DATA__ element. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "eturn s6;let e=document.getElementById(`__NUXT_DATA__`);if(!e)return{};let t=await l6(e.textC",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 43732
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "erverRendered??document.getElementById(`__NUXT_DATA__`)?.dataset.ssr===`true`);t&&await(windo",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 76062
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-entry-import-map",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"nuxt-entry-import-map\": Nuxt pins the #entry specifier to the hashed entry chunk with an import map. Found 4 occurrences in 4 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "itial-scale=1\"><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/ozj05Xx0.js\"}}</script><link rel",
+              "location": {
+                "file": "200.html",
+                "line": 1,
+                "column": 143
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "itial-scale=1\"><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/ozj05Xx0.js\"}}</script><link rel",
+              "location": {
+                "file": "404.html",
+                "line": 1,
+                "column": 143
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "e>About</title><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/ozj05Xx0.js\"}}</script><link rel",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 163
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "e>Todos</title><script type=\"importmap\">{\"imports\":{\"#entry\":\"/_nuxt/ozj05Xx0.js\"}}</script><link rel",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 163
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-inline-config-script",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"nuxt-inline-config-script\": Nuxt inlines the public runtime config into window.__NUXT__.config. Found 4 occurrences in 4 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ports\"></div><script>window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:\"/\",buildId:\"fix",
+              "location": {
+                "file": "200.html",
+                "line": 1,
+                "column": 428
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ports\"></div><script>window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:\"/\",buildId:\"fix",
+              "location": {
+                "file": "404.html",
+                "line": 1,
+                "column": 428
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ports\"></div><script>window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:\"/\",buildId:\"fix",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 757
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ports\"></div><script>window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:\"/\",buildId:\"fix",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 1207
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-payload-element",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"nuxt-payload-element\": The Nuxt payload <script> element with id __NUXT_DATA__. Found 4 occurrences in 4 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "a-nuxt-data=\"nuxt-app\" data-ssr=\"false\" id=\"__NUXT_DATA__\">[{\"prerenderedAt\":1,\"serverRendered\":2}",
+              "location": {
+                "file": "200.html",
+                "line": 1,
+                "column": 617
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "a-nuxt-data=\"nuxt-app\" data-ssr=\"false\" id=\"__NUXT_DATA__\">[{\"prerenderedAt\":1,\"serverRendered\":2}",
+              "location": {
+                "file": "404.html",
+                "line": 1,
+                "column": 617
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ta-nuxt-data=\"nuxt-app\" data-ssr=\"true\" id=\"__NUXT_DATA__\" data-src=\"/about/_payload.json?_b=fixtu",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 945
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ta-nuxt-data=\"nuxt-app\" data-ssr=\"true\" id=\"__NUXT_DATA__\" data-src=\"/_payload.json?_b=fixture\">[{",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 1395
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-payload-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"nuxt-payload-global\": The Nuxt client reads its payload and runtime config from the global window.__NUXT__. Found 5 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 5,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "_payloadRevivers:{},...e};{let e=window.__NUXT__;if(e)for(let t in e)switch(t){case`data",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 1497
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "csBase:mh,reporters:hh}),t3=()=>window?.__NUXT__?.config||window?.useNuxtApp?.().payload",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 39021
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "):void 0;return(s6={...t,...n,...window.__NUXT__}).config?.public&&(s6.config.public=vr(",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 43916
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ait e.runWithContext(c6)),delete window.__NUXT__}}),T6={};function E6(e){return e[`~head",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 47083
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "unction(){if(e)return e;let t=!!(window.__NUXT__?.serverRendered??document.getElementByI",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 6,
+                "column": 76011
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-root-element",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"nuxt-root-element\": The Nuxt application root element with its default id. Found 4 occurrences in 4 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": " crossorigin></script></head><body><div id=\"__nuxt\"></div><div id=\"teleports\"></div><script",
+              "location": {
+                "file": "200.html",
+                "line": 1,
+                "column": 357
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": " crossorigin></script></head><body><div id=\"__nuxt\"></div><div id=\"teleports\"></div><script",
+              "location": {
+                "file": "404.html",
+                "line": 1,
+                "column": 357
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": " crossorigin></script></head><body><div id=\"__nuxt\"><!--[--><main><h1>About</h1><a href=\"/\"",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 623
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": " crossorigin></script></head><body><div id=\"__nuxt\"><!--[--><main data-v-30560679><h1 data-",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 809
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-teleport-element",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "low",
+          "message": "Signature \"nuxt-teleport-element\": The Nuxt teleport target element with its default id. Found 4 occurrences in 4 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "/head><body><div id=\"__nuxt\"></div><div id=\"teleports\"></div><script>window.__NUXT__={};window",
+              "location": {
+                "file": "200.html",
+                "line": 1,
+                "column": 380
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "/head><body><div id=\"__nuxt\"></div><div id=\"teleports\"></div><script>window.__NUXT__={};window",
+              "location": {
+                "file": "404.html",
+                "line": 1,
+                "column": 380
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "f=\"/\">Home</a></main><!--]--></div><div id=\"teleports\"></div><script>window.__NUXT__={};window",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 709
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "0679>About</a></main><!--]--></div><div id=\"teleports\"></div><script>window.__NUXT__={};window",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 1159
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t}),wm=((...e)=>{let t=(xm=Sm?",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 51569
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,_f(u.component)}},onUnmount(e){o.push",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 12582
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 12714
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "[e]},V=nd;function cu(e,i){let a=ue();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 18709
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-instance-setters-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-instance-setters-global\": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "th>1?r.forEach(t=>t(e)):r[0](e)}};af=t(`__VUE_INSTANCE_SETTERS__`,e=>q=e),of=t(`__VUE_SSR_SETTERS__`,e=>",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 5,
+                "column": 40635
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 3,
+                "column": 14134
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t){let n=cr(e,t);return(r,i,a)=>i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 3,
+                "column": 17119
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t,n,r,i){if(!y(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 3,
+                "column": 17669
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "r(e){return Cr(e)?Sr(e.__v_raw):!!(e&&e.__v_isReactive)}function Cr(e){return!!(e&&e.__v_isRea",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 3,
+                "column": 17892
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&&!t.isUnm",
+              "location": {
+                "file": "_nuxt/ozj05Xx0.js",
+                "line": 3,
+                "column": 22473
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-ssr-fragment-marker",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-ssr-fragment-marker\": Vue server-side rendering marks fragments with <!--[--> and <!--]--> comments. Found 3 occurrences in 2 files.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 3,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "></script></head><body><div id=\"__nuxt\"><!--[--><main><h1>About</h1><a href=\"/\">Home</a>",
+              "location": {
+                "file": "about/index.html",
+                "line": 1,
+                "column": 635
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "></script></head><body><div id=\"__nuxt\"><!--[--><main data-v-30560679><h1 data-v-3056067",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 821
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "0679>1 remaining</p><ul data-v-30560679><!--[--><li class=\"done\" data-v-30560679 data-v-",
+              "location": {
+                "file": "index.html",
+                "line": 1,
+                "column": 935
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "durationMs": 1.25
+      },
+      {
+        "analyzerId": "source-maps",
+        "durationMs": 2.5
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "durationMs": 3.75
+      },
+      {
+        "analyzerId": "budgets",
+        "durationMs": 5
+      },
+      {
+        "analyzerId": "metadata",
+        "durationMs": 6.25
+      }
+    ],
+    "optimizers": []
+  }
+}

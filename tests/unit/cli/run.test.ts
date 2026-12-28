@@ -111,7 +111,7 @@ describe('CLI audit (STEP 2)', () => {
       outcome: { failBuild: boolean }
       timings: { generatedAt?: string }
     }
-    expect(parsed.schemaVersion).toBe(1)
+    expect(parsed.schemaVersion).toBe(2)
     expect(parsed.outcome.failBuild).toBe(false)
     expect(parsed.timings.generatedAt).toBeUndefined()
     expect(io.out()).toContain(`JSON report written to ${report}.`)

@@ -158,7 +158,7 @@ await check('core: runAudit and createReport', async () => {
       throw new Error(`unexpected audit result: ${result.status} ${statuses}`)
     }
     const json = formatJsonReport(report)
-    if (json.includes(root) || JSON.parse(json).schemaVersion !== 1) {
+    if (json.includes(root) || JSON.parse(json).schemaVersion !== 2) {
       throw new Error('unexpected JSON report')
     }
     if (!formatTextSummary(report).includes('Result: fail')) {
@@ -344,6 +344,39 @@ await check('core: measureBundle and budgets', async () => {
   })
   if (within.findings.length !== 0 || over.findings.length !== 1) {
     throw new Error('unexpected budget findings')
+  }
+})
+
+await check('core: measureBundleMetrics and report metrics', async () => {
+  const { createBuildContext, createReport, formatJsonReport, measureBundleMetrics } =
+    await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const build = await createBuildContext({ rootDir: join(fixtures, 'vite-spa-sourcemap/output') })
+  const gzipOnly = await measureBundleMetrics(build)
+  const withBrotli = await measureBundleMetrics(build, { brotli: true })
+  if (
+    gzipOnly.all.artifacts !== 3 ||
+    'brotli' in gzipOnly.all ||
+    'brotliQuality' in gzipOnly.runtime
+  ) {
+    throw new Error('unexpected metrics without Brotli')
+  }
+  if (
+    withBrotli.all.raw !== gzipOnly.all.raw ||
+    withBrotli.all.gzip !== gzipOnly.all.gzip ||
+    !(withBrotli.all.brotli > 0 && withBrotli.all.brotli < withBrotli.all.raw) ||
+    withBrotli.runtime.brotliQuality !== 11
+  ) {
+    throw new Error('unexpected metrics with Brotli')
+  }
+  const json = formatJsonReport(createReport({ build, metrics: withBrotli }))
+  const parsed = JSON.parse(json)
+  if (
+    json.includes(fixtures) ||
+    parsed.schemaVersion !== 2 ||
+    parsed.metrics.all.raw !== gzipOnly.all.raw
+  ) {
+    throw new Error('unexpected report metrics')
   }
 })
 

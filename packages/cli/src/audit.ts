@@ -8,6 +8,7 @@ import {
   formatJsonReport,
   formatTextSummary,
   isPathInside,
+  measureReportMetrics,
   ReportWriteError,
   runAudit,
   writeReportFile,
@@ -22,6 +23,8 @@ export interface AuditDirectoryOptions {
   readonly config: ResolvedConfig
   /** Optional JSON report path, resolved and checked to be outside `directory`. */
   readonly reportJson?: string | undefined
+  /** `report.brotli` of the configuration file: also measure Brotli sizes. */
+  readonly brotli?: boolean
 }
 
 export interface AuditDirectoryResult {
@@ -56,7 +59,12 @@ export async function auditDirectory(
     build,
     config: options.config,
   })
-  const report = createReport({ build, audit })
+  // Brotli is slow: measured on request, or when the budgets already use it.
+  // No metrics when an artifact cannot be read: the audit reports that file.
+  const metrics = await measureReportMetrics(build, {
+    brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
+  })
+  const report = createReport({ build, audit, metrics })
   const summary = formatTextSummary(report)
 
   const { reportJson } = options

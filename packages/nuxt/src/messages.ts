@@ -30,11 +30,12 @@ export const MESSAGES = {
   /** Appended to a skip message when `report.json` is set. */
   reportNotUpdated: 'The JSON report was not updated.',
 
-  // Issues of a ConfigValidationError, shown after `report:` or `report.json:`;
-  // the same as the Vite plugin's.
+  // Issues of a ConfigValidationError, shown after `report:`, `report.json:`, or
+  // `report.brotli:`; the same as the Vite plugin's.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json".',
+  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli".',
   reportJsonNotString: 'expected a string, received {received}.',
+  reportBrotliNotBoolean: 'expected a boolean, received {received}.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportInsideDeployed:
     '"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.',

@@ -207,7 +207,7 @@ const SCENARIOS = {
     e.has(output, SUMMARY)
     e.has(output, '[framework-shield] Report written to reports/scope.json')
     const report = readJson(dir, 'reports/scope.json')
-    e.ok(report?.schemaVersion === 1 && report.outcome.failBuild === false, 'report not written')
+    e.ok(report?.schemaVersion === 2 && report.outcome.failBuild === false, 'report not written')
     const publicDir = join(dir, '.output', 'public')
     const html = files(publicDir, '.html').length
     const scripts = files(publicDir, '.js').length

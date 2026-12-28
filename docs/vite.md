@@ -48,15 +48,16 @@ the CLI.
 
 `frameworkShield(options)` takes the Framework Shield configuration plus `report`:
 
-| Option        | Default      | Description                                                                                                 |
-| ------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `audit`       | `true`       | Run the audit. `false` skips it.                                                                            |
-| `sourceMaps`  | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                 |
-| `failOn`      | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                         |
-| `rules`       | `{}`         | Rule id to `'off'` or a severity.                                                                           |
-| `budgets`     | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                               |
-| `optimize`    | `false`      | Has no effect in the plugin: there is no built-in optimizer ([optimization.md](optimization.md)). It warns. |
-| `report.json` | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).             |
+| Option          | Default      | Description                                                                                                 |
+| --------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `audit`         | `true`       | Run the audit. `false` skips it.                                                                            |
+| `sourceMaps`    | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                 |
+| `failOn`        | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                         |
+| `rules`         | `{}`         | Rule id to `'off'` or a severity.                                                                           |
+| `budgets`       | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                               |
+| `optimize`      | `false`      | Has no effect in the plugin: there is no built-in optimizer ([optimization.md](optimization.md)). It warns. |
+| `report.json`   | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).             |
+| `report.brotli` | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`. |
 
 The Core options are described in [configuration.md](configuration.md). `report` is read by the
 plugin only: it is removed before Core validates the rest, and is not part of the configuration or
@@ -300,11 +301,12 @@ not see a failure in watch mode.
 ### JSON report
 
 `report: { json: 'reports/framework-shield.json' }` writes the report, `formatJsonReport` of
-[report schema v1](reporting.md), to that path, resolved against the Vite root. It is opt-in.
+[report schema v2](reporting.md), to that path, resolved against the Vite root. It is opt-in.
 
 | Rule                | Behavior                                                                                                                                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json`, and `json` a non-empty string.                                                                                                                   |
+| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json` and `brotli`, `json` a non-empty string, and `brotli` a boolean.                                                                                  |
+| Metrics             | Raw and gzip sizes per category of the audited output; Brotli sizes too with `report.brotli: true` or `budgets.compression: 'brotli'` ([metrics](reporting.md#metrics)). Not measured when an artifact cannot be read.                 |
 | Forbidden locations | Inside `build.outDir` or `publicDir` (copied into `outDir`): both are deployed. Checked in `configResolved`, before the build, and again in `closeBundle` with the build environment's configuration.                                  |
 | Path checks         | By path segments, not string prefixes: `dist-report/` is allowed next to `dist/`. Symlinks in the existing parent directories are resolved, so a link into `outDir` is rejected too. The report file itself is replaced, not followed. |
 | Writing             | The parent directories are created. The report is written to a temporary file in the same directory and renamed, so the file is either the previous report or the complete new one. The temporary file is removed when writing fails.  |
@@ -352,7 +354,7 @@ reinstall it.
 
 ### Invalid `report` option
 
-These follow `report:` or `report.json:` in a `ConfigValidationError`
+These follow `report:`, `report.json:`, or `report.brotli:` in a `ConfigValidationError`
 (`Invalid Framework Shield configuration:`), next to Core's own problems:
 
 ```text
@@ -360,7 +362,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json".
+unknown option "{key}". Valid options: "json", "brotli".
 ```
 
 ```text
@@ -371,7 +373,12 @@ expected a string, received {received}.
 expected a non-empty path.
 ```
 
-Set `report` to an object with only `json`, a non-empty path: `report: { json: 'reports/fs.json' }`.
+```text
+expected a boolean, received {received}.
+```
+
+Set `report` to an object with only `json`, a non-empty path, and `brotli`, a boolean:
+`report: { json: 'reports/fs.json', brotli: true }`.
 
 ```text
 "{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.
@@ -511,7 +518,7 @@ Every check runs for Vite 5.4.21, 6.4.6, 7.3.8, and 8.4.4, each on Node.js 20.19
 | `vite build --ssr`                       | Skipped, no audit, exit code 0                                                                                                                                                    |
 | `build.write: false`, `audit: false`     | Skipped, exit code 0                                                                                                                                                              |
 | Syntax error in the application          | Skipped; the original error is shown, exit code 1                                                                                                                                 |
-| `report.json`                            | Written with schema version 1, for a passing and a failing build                                                                                                                  |
+| `report.json`                            | Written with schema version 2, for a passing and a failing build                                                                                                                  |
 | `report.json` in `outDir` or `publicDir` | Rejected before the build, exit code 1                                                                                                                                            |
 | Development server                       | Serves the page; the plugin prints nothing (with `optimize: true`, which it warns about in builds)                                                                                |
 | `vite build --app` (Vite 6 to 8)         | The client environment is audited once, the SSR environment skipped; not applicable to Vite 5                                                                                     |

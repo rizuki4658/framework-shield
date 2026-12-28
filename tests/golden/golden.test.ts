@@ -17,6 +17,7 @@ import {
   createReport,
   formatJsonReport,
   formatTextSummary,
+  measureBundleMetrics,
   resolveConfig,
   runAudit,
 } from '@framework-shield/core'
@@ -67,8 +68,63 @@ async function audit(fixture: string, config: Readonly<Record<string, unknown>>)
     build,
     config: resolveConfig(config),
   })
-  const report = createReport({ build, audit: result })
+  const metrics = await measureBundleMetrics(build)
+  const report = createReport({ build, audit: result, metrics })
   return { json: normalize(formatJsonReport(report)), text: formatTextSummary(report) }
+}
+
+interface Totals {
+  gzip?: number
+  brotli?: number
+}
+interface MetricsJson {
+  runtime: { node?: string; zlib?: string; brotli?: string }
+  categories: Record<string, Totals>
+  all: Totals
+}
+
+/**
+ * A report without what depends on the runtime: the Node.js, zlib, and Brotli
+ * versions, and the compressed sizes, which differ between zlib and Brotli
+ * versions. Raw sizes, artifact counts, and compression settings are kept.
+ * The compressed sizes are compared separately, on the runtime of the golden
+ * files only.
+ */
+function withoutRuntime(json: string): string {
+  const report = JSON.parse(json) as { metrics?: MetricsJson }
+  const { metrics } = report
+  if (metrics !== undefined) {
+    metrics.runtime.node = '<runtime>'
+    metrics.runtime.zlib = '<runtime>'
+    if (metrics.runtime.brotli !== undefined) metrics.runtime.brotli = '<runtime>'
+    for (const totals of [...Object.values(metrics.categories), metrics.all]) {
+      delete totals.gzip
+      delete totals.brotli
+    }
+  }
+  return `${JSON.stringify(report, null, 2)}\n`
+}
+
+/** The compressed sizes of a report: `{ "script.gzip": 123, …, "all.gzip": 456 }`. */
+function compressedSizes(json: string): Record<string, number> {
+  const { metrics } = JSON.parse(json) as { metrics: MetricsJson }
+  const sizes: Record<string, number> = {}
+  for (const [name, totals] of [
+    ...Object.entries(metrics.categories),
+    ['all', metrics.all] as const,
+  ]) {
+    if (totals.gzip !== undefined) sizes[`${name}.gzip`] = totals.gzip
+    if (totals.brotli !== undefined) sizes[`${name}.brotli`] = totals.brotli
+  }
+  return sizes
+}
+
+/** The zlib version and gzip level the golden files were written with. */
+function goldenZlib(): string {
+  const { metrics } = JSON.parse(
+    readFileSync(join(GOLDEN_DIR, 'vite-spa', 'default.json'), 'utf8'),
+  ) as { metrics: { runtime: { zlib: string; gzipLevel: number } } }
+  return `${metrics.runtime.zlib} level ${String(metrics.runtime.gzipLevel)}`
 }
 
 const CASES = FIXTURES.flatMap((fixture) =>
@@ -167,11 +223,27 @@ describe.skipIf(UPDATE)('golden reports', () => {
 
   it.each(CASES)('$fixture with $config matches the golden files', async ({ fixture, config }) => {
     const { json, text } = await audit(fixture, CONFIGS[config] ?? {})
+    const golden = readFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), 'utf8')
     const hint = `Run \`pnpm golden:update\` and review the diff if the change is intended.`
 
-    expect(json, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), 'utf8'))
+    expect(withoutRuntime(json), hint).toBe(withoutRuntime(golden))
     expect(text, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), 'utf8'))
   })
+
+  // Compressed sizes depend on the zlib version: they are compared only on the
+  // runtime that wrote the golden files, and skipped elsewhere.
+  const runtime = `${process.versions.zlib} level 9`
+  describe.skipIf(UPDATE || !existsSync(GOLDEN_DIR) || goldenZlib() !== runtime)(
+    `compressed sizes (zlib ${runtime}, the same as the golden files)`,
+    () => {
+      it.each(CASES)('$fixture with $config', async ({ fixture, config }) => {
+        const { json } = await audit(fixture, CONFIGS[config] ?? {})
+        const golden = readFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), 'utf8')
+
+        expect(compressedSizes(json)).toEqual(compressedSizes(golden))
+      })
+    },
+  )
 
   it('the fixtures embed original sources, so the next test checks something', () => {
     expect(sourceLines('vite-spa-sourcemap').length).toBeGreaterThan(0)

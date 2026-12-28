@@ -13,7 +13,7 @@ import { formatMessage, MESSAGES } from './messages.js'
 export const CONFIG_FILES = ['framework-shield.config.json', 'framework-shield.config.mjs'] as const
 
 const EXTENSIONS: readonly string[] = ['.json', '.mjs']
-const REPORT_KEYS: readonly string[] = ['json']
+const REPORT_KEYS: readonly string[] = ['json', 'brotli']
 
 export interface CliConfig {
   readonly config: ResolvedConfig
@@ -23,6 +23,8 @@ export interface CliConfig {
   readonly reportJson: string | undefined
   /** `report.json` resolved against the folder of the file. */
   readonly reportJsonPath: string | undefined
+  /** `report.brotli` of the file: `false` when not set. */
+  readonly reportBrotli: boolean
 }
 
 export interface LoadConfigOptions {
@@ -117,6 +119,21 @@ async function readConfigFile(path: string, file: string): Promise<unknown> {
   return module.default
 }
 
+function readBrotli(report: Record<string, unknown>, issues: ConfigIssue[]): boolean {
+  const brotli = report.brotli
+  if (brotli === undefined) {
+    return false
+  }
+  if (typeof brotli !== 'boolean') {
+    issues.push({
+      path: 'report.brotli',
+      message: formatMessage(MESSAGES.reportBrotliNotBoolean, { received: describe(brotli) }),
+    })
+    return false
+  }
+  return brotli
+}
+
 function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
   if (!isPlainObject(report)) {
     issues.push({
@@ -153,11 +170,15 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
   const issues: ConfigIssue[] = []
   let core = contents
   let reportJson: string | undefined
+  let reportBrotli = false
   if (isPlainObject(contents) && 'report' in contents) {
     const { report, ...rest } = contents
     core = rest
     if (report !== undefined) {
       reportJson = readReport(report, issues)
+      if (isPlainObject(report)) {
+        reportBrotli = readBrotli(report, issues)
+      }
     }
   }
   // An empty or missing file is an error, not the defaults.
@@ -169,7 +190,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
     const text = issues.map((issue) => `  - ${issue.path}: ${issue.message}`).join('\n')
     throw new UsageError(formatMessage(MESSAGES.invalidConfig, { file, issues: text }))
   }
-  return { config: result.config, file, reportJson }
+  return { config: result.config, file, reportJson, reportBrotli }
 }
 
 /**
@@ -186,6 +207,7 @@ export async function loadConfig(options: LoadConfigOptions): Promise<CliConfig>
       file: undefined,
       reportJson: undefined,
       reportJsonPath: undefined,
+      reportBrotli: false,
     }
   }
   const contents = await readConfigFile(found.path, found.file)

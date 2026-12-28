@@ -16,10 +16,12 @@ export const MESSAGES = {
   viteUntested: `${PLUGIN} supports ${SUPPORTED_VITE}, but this is Vite {version}. Vite {major} has not been tested with the plugin yet. ${CLI_HINT}`,
   viteUnreadable: `${PLUGIN} supports ${SUPPORTED_VITE}, but the Vite version "{version}" could not be read. ${CLI_HINT}`,
 
-  // Issues of a ConfigValidationError, shown after `report:` or `report.json:`.
+  // Issues of a ConfigValidationError, shown after `report:`, `report.json:`, or
+  // `report.brotli:`.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json".',
+  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli".',
   reportJsonNotString: 'expected a string, received {received}.',
+  reportBrotliNotBoolean: 'expected a boolean, received {received}.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportInsideDeployed:
     '"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.',

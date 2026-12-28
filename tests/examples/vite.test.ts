@@ -91,7 +91,7 @@ describe('examples/vite', () => {
       expect(passed.output).toContain(
         '[framework-shield] Report written to reports/framework-shield.json',
       )
-      expect(report(dir)).toMatchObject({ schemaVersion: 1, outcome: { failBuild: false } })
+      expect(report(dir)).toMatchObject({ schemaVersion: 2, outcome: { failBuild: false } })
 
       const failed = vite(dir, ['build', '--config', 'vite.config.ci.mjs', '--sourcemap'])
 

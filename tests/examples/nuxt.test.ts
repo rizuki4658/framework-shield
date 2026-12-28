@@ -159,7 +159,7 @@ describe('examples/nuxt', () => {
 
       expect(passed.status, passed.output).toBe(0)
       expect(passed.output).toContain('Report written to reports/framework-shield.json')
-      expect(report(passing)).toMatchObject({ schemaVersion: 1, outcome: { failBuild: false } })
+      expect(report(passing)).toMatchObject({ schemaVersion: 2, outcome: { failBuild: false } })
 
       const failing = project()
       // A source map shipped from public/, which sourceMaps: 'forbid' rejects.
@@ -315,7 +315,7 @@ const CHECKS: Record<string, (dir: string, output: string) => void> = {
   silent: (dir, output) => {
     expect(output).not.toContain('framework-shield')
     expect(output).not.toContain('Framework Shield')
-    expect(report(dir)).toMatchObject({ schemaVersion: 1, audit: { status: 'passed' } })
+    expect(report(dir)).toMatchObject({ schemaVersion: 2, audit: { status: 'passed' } })
   },
 }
 

@@ -9,6 +9,7 @@ import {
   formatJsonReport,
   formatTextSummary,
   isPathInside,
+  measureReportMetrics,
   ReportWriteError,
   runAudit,
   writeReportFile,
@@ -174,6 +175,8 @@ export async function auditPublicOutput(
   nitro: NitroLike,
   logger: Logger,
   report?: ReportTarget,
+  /** `report.brotli`: also measure Brotli sizes in the metrics. */
+  brotli = false,
 ): Promise<void> {
   const skipped = skipMessage(config, nitro)
   if (skipped !== undefined) {
@@ -182,7 +185,12 @@ export async function auditPublicOutput(
   }
   const build = await publicOutput(nitro)
   const audit = await runAudit({ registry: createDefaultAnalyzerRegistry(), build, config })
-  const result = createReport({ build, audit })
+  // Brotli is slow: measured on request, or when the budgets already use it.
+  // No metrics when an artifact cannot be read: the audit reports that file.
+  const metrics = await measureReportMetrics(build, {
+    brotli: brotli || config.budgets.compression === 'brotli',
+  })
+  const result = createReport({ build, audit, metrics })
   logger.info(formatTextSummary(result).trimEnd())
   const adapterReasons: string[] = []
   if (report !== undefined) {

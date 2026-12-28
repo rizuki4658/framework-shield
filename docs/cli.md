@@ -79,12 +79,13 @@ Without a file, Core's defaults apply. Values are applied in this order: default
 then the command line. The only option on the command line is `--report-json`, which replaces
 `report.json`.
 
-| Option                                     | In the file                                                                      |
-| ------------------------------------------ | -------------------------------------------------------------------------------- |
-| `failOn`, `sourceMaps`, `rules`, `budgets` | As in [configuration.md](configuration.md).                                      |
-| `report.json`                              | Report path, relative to the folder of the configuration file.                   |
-| `audit: false`                             | Skips the audit: see [Audit skipped](#audit-skipped).                            |
-| `optimize: true`                           | Prints a warning and changes nothing: see [`optimize`](#optimize-has-no-effect). |
+| Option                                     | In the file                                                                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `failOn`, `sourceMaps`, `rules`, `budgets` | As in [configuration.md](configuration.md).                                                                                                                    |
+| `report.json`                              | Report path, relative to the folder of the configuration file.                                                                                                 |
+| `report.brotli`                            | `true` to also measure Brotli sizes in the report metrics (slow). Default `false`; always on when `budgets.compression` is `'brotli'`. No command-line option. |
+| `audit: false`                             | Skips the audit: see [Audit skipped](#audit-skipped).                                                                                                          |
+| `optimize: true`                           | Prints a warning and changes nothing: see [`optimize`](#optimize-has-no-effect).                                                                               |
 
 The whole file is validated before anything is audited. An unknown option, a wrong type, or an
 invalid value exits `2` and lists every problem.
@@ -220,7 +221,9 @@ in the summary and in `outcome.reasons` of the JSON report.
 ### JSON report
 
 The report is written only with `--report-json` or `report.json`. It is `formatJsonReport` of
-[report schema v1](reporting.md), the same as the adapters write.
+[report schema v2](reporting.md), the same as the adapters write, with the [metrics](reporting.md#metrics)
+of the audited directory: raw and gzip sizes per category, and Brotli sizes with `report.brotli` or
+`budgets.compression: 'brotli'`.
 
 | Rule          | Behavior                                                                                                                                                                                                          |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -367,7 +370,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json".
+unknown option "{key}". Valid options: "json", "brotli".
 ```
 
 ```text
@@ -378,7 +381,12 @@ expected a string, received {received}.
 expected a non-empty path.
 ```
 
-Set `report` to an object with only `json`, a non-empty path: `"report": { "json": "reports/fs.json" }`.
+```text
+expected a boolean, received {received}.
+```
+
+Set `report` to an object with only `json`, a non-empty path, and `brotli`, a boolean:
+`"report": { "json": "reports/fs.json", "brotli": true }`.
 
 ### `optimize` has no effect
 

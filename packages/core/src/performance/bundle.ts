@@ -146,3 +146,124 @@ export async function measureBundle(
     all: sum(artifacts, measured),
   }
 }
+
+/** Sizes of a category, or of the whole output, in bytes. */
+export interface MetricsTotal {
+  readonly artifacts: number
+  readonly raw: number
+  readonly gzip: number
+  /** Present only when Brotli was measured; absent is not a size of 0. */
+  readonly brotli?: number
+}
+
+/**
+ * Sizes of the build output for the report. Raw and gzip sizes are always
+ * measured; Brotli only on request, because it is slow (quality 11).
+ */
+export interface BundleMetrics {
+  /**
+   * The runtime and settings that produced the compressed sizes, which differ
+   * between zlib and Brotli versions. `brotliQuality` is present only when
+   * Brotli was measured.
+   */
+  readonly runtime: {
+    readonly node: string
+    readonly zlib: string
+    readonly brotli?: string
+    readonly gzipLevel: number
+    readonly brotliQuality?: number
+  }
+  readonly categories: Readonly<Record<BundleCategory, MetricsTotal>>
+  /** Every measured artifact, each counted once. */
+  readonly all: MetricsTotal
+}
+
+export interface MeasureBundleMetricsOptions {
+  /** Also measure Brotli sizes. Default: `false`. */
+  readonly brotli?: boolean
+}
+
+interface MeasuredSizes {
+  readonly category: BundleCategory
+  readonly raw: number
+  readonly gzip: number
+  readonly brotli?: number
+}
+
+/**
+ * Measures the raw and gzip size of every artifact except source maps, and
+ * the Brotli size when `brotli` is set, with the settings of `measureBundle`.
+ * The result has totals per category only, no paths.
+ *
+ * @throws the file system error of an artifact that cannot be read. Its
+ *   message names the absolute path: use `measureReportMetrics` for a report.
+ */
+export async function measureBundleMetrics(
+  build: BuildContext,
+  options: MeasureBundleMetricsOptions = {},
+): Promise<BundleMetrics> {
+  const brotli = options.brotli === true
+  const sizes: MeasuredSizes[] = []
+  for (const artifact of build.artifacts) {
+    if (artifact.kind === 'sourcemap') {
+      continue
+    }
+    const bytes = await build.readBytes(artifact.path)
+    sizes.push({
+      category: CATEGORY_BY_KIND[artifact.kind],
+      raw: bytes.length,
+      gzip: await compress(bytes, 'gzip'),
+      ...(brotli ? { brotli: await compress(bytes, 'brotli') } : {}),
+    })
+  }
+
+  const total = (list: readonly MeasuredSizes[]): MetricsTotal => ({
+    artifacts: list.length,
+    raw: list.reduce((sum, size) => sum + size.raw, 0),
+    gzip: list.reduce((sum, size) => sum + size.gzip, 0),
+    ...(brotli ? { brotli: list.reduce((sum, size) => sum + (size.brotli ?? 0), 0) } : {}),
+  })
+  const of = (category: BundleCategory) => total(sizes.filter((size) => size.category === category))
+  const { versions } = process
+  return {
+    runtime: {
+      node: versions.node,
+      zlib: versions.zlib,
+      ...(versions['brotli'] === undefined ? {} : { brotli: versions['brotli'] }),
+      gzipLevel: GZIP_LEVEL,
+      ...(brotli ? { brotliQuality: BROTLI_QUALITY } : {}),
+    },
+    categories: {
+      script: of('script'),
+      style: of('style'),
+      html: of('html'),
+      asset: of('asset'),
+      other: of('other'),
+    },
+    all: total(sizes),
+  }
+}
+
+function isFileSystemError(error: unknown): boolean {
+  return error instanceof Error && typeof (error as { code?: unknown }).code === 'string'
+}
+
+/**
+ * `measureBundleMetrics` for a report: `undefined` when an artifact cannot be
+ * read, instead of an error whose message names the absolute path. The audit
+ * of the same build reports the unreadable file, so the report is incomplete
+ * either way; it just has no metrics. Other errors are thrown.
+ */
+export async function measureReportMetrics(
+  build: BuildContext,
+  options: MeasureBundleMetricsOptions = {},
+): Promise<BundleMetrics | undefined> {
+  try {
+    return await measureBundleMetrics(build, options)
+  } catch (error) {
+    if (isFileSystemError(error)) {
+      return undefined
+    }
+    throw error
+  }
+}

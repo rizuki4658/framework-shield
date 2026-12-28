@@ -10,6 +10,7 @@ import type {
   OptimizerStatus,
 } from '../optimization/pipeline.js'
 import type { AnalyzerStatus } from '../analysis/audit.js'
+import type { BundleCategory, BundleMetrics, MetricsTotal } from '../performance/bundle.js'
 import { compareSeverity, isSeverityAtLeast } from '../types/classification.js'
 import type { Severity } from '../types/classification.js'
 import type {
@@ -22,7 +23,11 @@ import type {
 import { createSanitizer } from './sanitize.js'
 import type { Sanitizer } from './sanitize.js'
 
-export const REPORT_SCHEMA_VERSION = 1
+/**
+ * Version 2 added `metrics`. Version 1 reports are described by
+ * `REPORT_SCHEMA_V1` and the `ReportV1` type.
+ */
+export const REPORT_SCHEMA_VERSION = 2
 
 /** ISO 8601 date and time with a time zone, e.g. `2026-12-17T08:30:00.000Z`. */
 export const GENERATED_AT_PATTERN =
@@ -102,10 +107,15 @@ export interface ReportTimings {
  * every text field has passed a final runtime redaction. Its JSON form is
  * described by `REPORT_SCHEMA`.
  */
+/** Sizes of the build output, see `measureBundleMetrics`. */
+export type ReportMetrics = BundleMetrics
+
 export interface Report {
   readonly schemaVersion: typeof REPORT_SCHEMA_VERSION
   readonly outcome: ReportOutcome
   readonly build: { readonly artifactCount: number; readonly totalSize: number }
+  /** Absent when the caller measured no metrics. */
+  readonly metrics?: ReportMetrics
   /** Absent when no audit was run. */
   readonly audit?: ReportAudit
   /** Absent when no optimization was run. */
@@ -115,11 +125,22 @@ export interface Report {
   readonly timings: ReportTimings
 }
 
+/**
+ * A report of schema version 1: the same as version 2 without `metrics`.
+ * Kept so that consumers can read reports written before version 2.
+ */
+export type ReportV1 = Omit<Report, 'schemaVersion' | 'metrics'> & { readonly schemaVersion: 1 }
+
 export interface CreateReportOptions {
   /** The final build context: after optimizations were applied. */
   readonly build: BuildContext
   readonly audit?: AuditResult
   readonly optimization?: OptimizationResult
+  /**
+   * Sizes of the final build output, from `measureBundleMetrics` or
+   * `measureReportMetrics`. `undefined`: the report has no metrics.
+   */
+  readonly metrics?: BundleMetrics | undefined
   /**
    * Exact values to mask everywhere in the report, e.g. detected secrets or
    * known environment values. Unlisted secrets are not detected here.
@@ -420,6 +441,35 @@ function evaluateOutcome(audit?: ReportAudit, optimization?: ReportOptimization)
   return { failBuild: reasons.length > 0, reasons }
 }
 
+function copyTotal(total: MetricsTotal): MetricsTotal {
+  return {
+    artifacts: total.artifacts,
+    raw: total.raw,
+    gzip: total.gzip,
+    ...(total.brotli === undefined ? {} : { brotli: total.brotli }),
+  }
+}
+
+/** The metrics with only the fields of the schema, in a fixed key order. */
+function copyMetrics(metrics: BundleMetrics): ReportMetrics {
+  const { runtime } = metrics
+  const categories = {} as Record<BundleCategory, MetricsTotal>
+  for (const category of ['script', 'style', 'html', 'asset', 'other'] as const) {
+    categories[category] = copyTotal(metrics.categories[category])
+  }
+  return {
+    runtime: {
+      node: runtime.node,
+      zlib: runtime.zlib,
+      ...(runtime.brotli === undefined ? {} : { brotli: runtime.brotli }),
+      gzipLevel: runtime.gzipLevel,
+      ...(runtime.brotliQuality === undefined ? {} : { brotliQuality: runtime.brotliQuality }),
+    },
+    categories,
+    all: copyTotal(metrics.all),
+  }
+}
+
 /**
  * Builds the report for one run. Sanitizes every text and path, sorts
  * findings, and decides the outcome. Never changes its inputs.
@@ -446,6 +496,7 @@ export function createReport(options: CreateReportOptions): Report {
       artifactCount: build.metadata.artifactCount,
       totalSize: build.metadata.totalSize,
     },
+    ...(options.metrics === undefined ? {} : { metrics: copyMetrics(options.metrics) }),
     ...(auditSection === undefined ? {} : { audit: auditSection }),
     ...(optimizationSection === undefined ? {} : { optimization: optimizationSection }),
     diagnostics: builder.diagnostics,

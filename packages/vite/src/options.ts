@@ -9,14 +9,21 @@ import { formatMessage, MESSAGES } from './messages.js'
 export interface ReportOptions {
   /** Path of the JSON report, relative to the Vite root. Opt-in. */
   readonly json?: string
+  /**
+   * Also measure Brotli sizes in the report metrics (slow). Default: `false`;
+   * always on when `budgets.compression` is `'brotli'`.
+   */
+  readonly brotli?: boolean
 }
 
-const REPORT_KEYS: readonly string[] = ['json']
+const REPORT_KEYS: readonly string[] = ['json', 'brotli']
 
 export interface AdapterOptions {
   readonly config: ResolvedConfig
   /** The validated `report.json`, when set. */
   readonly reportJson: string | undefined
+  /** The validated `report.brotli`: `false` when not set. */
+  readonly reportBrotli: boolean
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -32,6 +39,21 @@ function describe(value: unknown): string {
     return String(value)
   }
   return Array.isArray(value) ? 'an array' : `a value of type ${typeof value}`
+}
+
+function readBrotli(report: Record<string, unknown>, issues: ConfigIssue[]): boolean {
+  const brotli = report.brotli
+  if (brotli === undefined) {
+    return false
+  }
+  if (typeof brotli !== 'boolean') {
+    issues.push({
+      path: 'report.brotli',
+      message: formatMessage(MESSAGES.reportBrotliNotBoolean, { received: describe(brotli) }),
+    })
+    return false
+  }
+  return brotli
 }
 
 function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
@@ -78,11 +100,15 @@ export function resolveOptions(options: unknown): AdapterOptions {
   const issues: ConfigIssue[] = []
   let core: unknown = options
   let reportJson: string | undefined
+  let reportBrotli = false
   if (isPlainObject(options) && 'report' in options) {
     const { report, ...rest } = options
     core = rest
     if (report !== undefined) {
       reportJson = readReport(report, issues)
+      if (isPlainObject(report)) {
+        reportBrotli = readBrotli(report, issues)
+      }
     }
   }
   const result = validateConfig(core)
@@ -92,5 +118,5 @@ export function resolveOptions(options: unknown): AdapterOptions {
   if (!result.ok || issues.length > 0) {
     throw new ConfigValidationError(issues)
   }
-  return { config: result.config, reportJson }
+  return { config: result.config, reportJson, reportBrotli }
 }
