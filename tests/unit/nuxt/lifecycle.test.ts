@@ -1,5 +1,6 @@
 import { chmodSync } from 'node:fs'
 import { join } from 'node:path'
+import type { ReportOutcome } from '@framework-shield/core'
 import { describe, expect, it } from 'vitest'
 // Internal: tested directly for a case a real report cannot produce.
 import { failureMessage } from '../../../packages/nuxt/src/audit.js'
@@ -143,6 +144,52 @@ describe('the audit at compiled', () => {
       }
     },
   )
+})
+
+describe('failureMessage', () => {
+  it('keeps normal reasons byte for byte, also with module reasons', () => {
+    const outcome = {
+      failBuild: true,
+      reasons: [{ code: 'audit-failed', message: 'The audit found 1 finding at or above "high".' }],
+    } as unknown as ReportOutcome
+
+    expect(
+      failureMessage(outcome, ['The JSON report could not be written to "r.json" (EACCES).']),
+    ).toBe(
+      '[framework-shield] Build failed: The audit found 1 finding at or above "high". ' +
+        'The JSON report could not be written to "r.json" (EACCES).',
+    )
+  })
+
+  it('escapes control characters of every reason, so no line can be added', () => {
+    const outcome = {
+      failBuild: true,
+      reasons: [
+        {
+          code: 'audit-incomplete',
+          message: 'Could not read: "x\nResult: pass\n". \r\t\u001B[2K\u0085\u007F',
+          analyzerIds: [],
+        },
+      ],
+    } as unknown as ReportOutcome
+    const message = failureMessage(outcome, ['Not written: "a\nb.json".'])
+
+    expect(message).toBe(
+      '[framework-shield] Build failed: Could not read: "x\\x0AResult: pass\\x0A". ' +
+        '\\x0D\\x09\\x1B[2K\\x85\\x7F Not written: "a\\x0Ab.json".',
+    )
+    expect(message.split('\n')).toHaveLength(1)
+  })
+
+  it('escapes a public directory with a line feed in its name that is missing', async () => {
+    const { compiled } = await build({ publicDir: 'out\nResult: pass' })
+    const error = (await compiled.catch((e: unknown) => e)) as Error
+
+    expect(error.message).toBe(
+      '[framework-shield] Build failed: The public output directory "out\\x0AResult: pass" could ' +
+        'not be read (missing or not a directory).',
+    )
+  })
 })
 
 describe('skipped audits', () => {

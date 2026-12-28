@@ -8,12 +8,13 @@ import { pathToFileURL } from 'node:url'
 import { DEFAULT_CONFIG, validateConfig } from '@framework-shield/core'
 import type { ConfigIssue, ResolvedConfig } from '@framework-shield/core'
 import { UsageError } from './args.js'
+import type { TerminalMode } from './args.js'
 import { formatMessage, MESSAGES } from './messages.js'
 
 export const CONFIG_FILES = ['framework-shield.config.json', 'framework-shield.config.mjs'] as const
 
 const EXTENSIONS: readonly string[] = ['.json', '.mjs']
-const REPORT_KEYS: readonly string[] = ['json', 'brotli']
+const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal']
 
 export interface CliConfig {
   readonly config: ResolvedConfig
@@ -25,6 +26,8 @@ export interface CliConfig {
   readonly reportJsonPath: string | undefined
   /** `report.brotli` of the file: `false` when not set. */
   readonly reportBrotli: boolean
+  /** `report.terminal` of the file: `'summary'` when not set. */
+  readonly reportTerminal: TerminalMode
 }
 
 export interface LoadConfigOptions {
@@ -134,6 +137,23 @@ function readBrotli(report: Record<string, unknown>, issues: ConfigIssue[]): boo
   return brotli
 }
 
+function readTerminal(report: Record<string, unknown>, issues: ConfigIssue[]): TerminalMode {
+  const terminal = report.terminal
+  if (terminal === undefined) {
+    return 'summary'
+  }
+  if (terminal !== 'summary' && terminal !== 'detailed') {
+    issues.push({
+      path: 'report.terminal',
+      message: formatMessage(MESSAGES.reportTerminalInvalid, {
+        received: typeof terminal === 'string' ? JSON.stringify(terminal) : describe(terminal),
+      }),
+    })
+    return 'summary'
+  }
+  return terminal
+}
+
 function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
   if (!isPlainObject(report)) {
     issues.push({
@@ -171,6 +191,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
   let core = contents
   let reportJson: string | undefined
   let reportBrotli = false
+  let reportTerminal: TerminalMode = 'summary'
   if (isPlainObject(contents) && 'report' in contents) {
     const { report, ...rest } = contents
     core = rest
@@ -178,6 +199,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
       reportJson = readReport(report, issues)
       if (isPlainObject(report)) {
         reportBrotli = readBrotli(report, issues)
+        reportTerminal = readTerminal(report, issues)
       }
     }
   }
@@ -190,7 +212,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
     const text = issues.map((issue) => `  - ${issue.path}: ${issue.message}`).join('\n')
     throw new UsageError(formatMessage(MESSAGES.invalidConfig, { file, issues: text }))
   }
-  return { config: result.config, file, reportJson, reportBrotli }
+  return { config: result.config, file, reportJson, reportBrotli, reportTerminal }
 }
 
 /**
@@ -208,6 +230,7 @@ export async function loadConfig(options: LoadConfigOptions): Promise<CliConfig>
       reportJson: undefined,
       reportJsonPath: undefined,
       reportBrotli: false,
+      reportTerminal: 'summary',
     }
   }
   const contents = await readConfigFile(found.path, found.file)

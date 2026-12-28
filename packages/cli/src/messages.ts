@@ -11,6 +11,8 @@ export const MESSAGES = {
   repeatedOption: 'Option "{option}" is given more than once.',
   missingDirectory: 'Missing directory: framework-shield audit <directory>.',
   unexpectedArgument: 'Unexpected argument "{argument}".',
+  reportTerminalOption:
+    'Option "--report-terminal" must be "summary" or "detailed", received {received}.',
   helpHint: 'Run "framework-shield --help" for usage.',
 
   // The directory and the report path, exit code 2.
@@ -33,10 +35,11 @@ export const MESSAGES = {
 
   // Issues of the `report` option in a configuration file.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli".',
+  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli", "terminal".',
   reportJsonNotString: 'expected a string, received {received}.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportBrotliNotBoolean: 'expected a boolean, received {received}.',
+  reportTerminalInvalid: 'expected "summary" or "detailed", received {received}.',
 
   // Shown before the audit; neither changes the exit code.
   optimizeWarning:

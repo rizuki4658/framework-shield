@@ -11,8 +11,12 @@ export type ParsedArgs =
       readonly kind: 'audit'
       readonly directory: string
       readonly reportJson?: string
+      readonly reportTerminal?: TerminalMode
       readonly config?: string
     }
+
+/** The values of `--report-terminal` and `report.terminal`. */
+export type TerminalMode = 'summary' | 'detailed'
 
 /** Invalid command-line usage: exit code 2. The message never has a stack. */
 export class UsageError extends Error {
@@ -28,7 +32,7 @@ type Command = (typeof COMMANDS)[number]
 /** Options of each command; `true` takes a value. `--help` is everywhere. */
 const OPTIONS: Readonly<Record<Command | 'global', Readonly<Record<string, boolean>>>> = {
   global: { help: false, version: false },
-  audit: { help: false, 'report-json': true, config: true },
+  audit: { help: false, 'report-json': true, 'report-terminal': true, config: true },
 }
 
 function isCommand(value: string): value is Command {
@@ -42,8 +46,9 @@ function usageError(template: string, values: Readonly<Record<string, string>>):
 /**
  * Parses `argv` (without the node and script paths).
  *
- * @throws {UsageError} for an unknown command or option, a missing or
- *   unexpected value, a repeated option, or a missing or extra argument.
+ * @throws {UsageError} for an unknown command or option, a missing,
+ *   unexpected, or invalid value, a repeated option, or a missing or extra
+ *   argument.
  */
 export function parseArgs(argv: readonly string[]): ParsedArgs {
   const first = argv[0]
@@ -121,11 +126,20 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     throw usageError(MESSAGES.unexpectedArgument, { argument: extra })
   }
   const reportJson = options.get('report-json')
+  const reportTerminal = options.get('report-terminal')
   const config = options.get('config')
+  if (
+    typeof reportTerminal === 'string' &&
+    reportTerminal !== 'summary' &&
+    reportTerminal !== 'detailed'
+  ) {
+    throw usageError(MESSAGES.reportTerminalOption, { received: JSON.stringify(reportTerminal) })
+  }
   return {
     kind: 'audit',
     directory,
     ...(typeof reportJson === 'string' ? { reportJson } : {}),
+    ...(typeof reportTerminal === 'string' ? { reportTerminal } : {}),
     ...(typeof config === 'string' ? { config } : {}),
   }
 }

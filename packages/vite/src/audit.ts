@@ -6,12 +6,15 @@ import {
   createDefaultAnalyzerRegistry,
   createReport,
   formatJsonReport,
+  formatTerminalReport,
   formatTextSummary,
   measureReportMetrics,
+  printable,
   runAudit,
 } from '@framework-shield/core'
 import type { ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
+import type { TerminalMode } from './options.js'
 import { displayPath, unsafeReason, writeReportFile } from './report-file.js'
 import type { Protected } from './report-file.js'
 
@@ -64,7 +67,11 @@ export function failureMessage(
       ? outcome.reasons.map((reason) => reason.message)
       : [MESSAGES.failBuildWithoutReasons]
     : []
-  return formatMessage(MESSAGES.buildFailed, { reasons: [...reasons, ...adapterReasons].join(' ') })
+  // Reasons can name files and directories: their control characters, line
+  // feeds included, are escaped, so a name cannot add a line to the message.
+  return formatMessage(MESSAGES.buildFailed, {
+    reasons: [...reasons, ...adapterReasons].map(printable).join(' '),
+  })
 }
 
 export interface AuditLogger {
@@ -101,6 +108,8 @@ export async function auditOutput(options: {
   readonly watchMode: boolean
   /** `report.brotli`: also measure Brotli sizes in the metrics. */
   readonly brotli?: boolean
+  /** `report.terminal`: what to print. Default: `'summary'`. */
+  readonly terminal?: TerminalMode
 }): Promise<void> {
   const build = await createBuildContext({ rootDir: options.outDir })
   const audit = await runAudit({
@@ -114,7 +123,13 @@ export async function auditOutput(options: {
     brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
   })
   const report = createReport({ build, audit, metrics })
-  options.logger.info(formatTextSummary(report).trimEnd())
+  // Vite's logger often writes to log files and CI: never in color.
+  options.logger.info(
+    (options.terminal === 'detailed'
+      ? formatTerminalReport(report)
+      : formatTextSummary(report)
+    ).trimEnd(),
+  )
 
   const adapterReasons: string[] = []
   const target = options.report

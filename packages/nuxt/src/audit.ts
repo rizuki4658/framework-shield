@@ -7,15 +7,18 @@ import {
   createDefaultAnalyzerRegistry,
   createReport,
   formatJsonReport,
+  formatTerminalReport,
   formatTextSummary,
   isPathInside,
   measureReportMetrics,
+  printable,
   ReportWriteError,
   runAudit,
   writeReportFile,
 } from '@framework-shield/core'
 import type { BuildContext, ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
+import type { TerminalMode } from './options.js'
 
 export interface Logger {
   info(message: string): void
@@ -64,7 +67,11 @@ export function failureMessage(
       ? outcome.reasons.map((reason) => reason.message)
       : [MESSAGES.failBuildWithoutReasons]
     : []
-  return formatMessage(MESSAGES.buildFailed, { reasons: [...reasons, ...adapterReasons].join(' ') })
+  // Reasons can name files and directories: their control characters, line
+  // feeds included, are escaped, so a name cannot add a line to the message.
+  return formatMessage(MESSAGES.buildFailed, {
+    reasons: [...reasons, ...adapterReasons].map(printable).join(' '),
+  })
 }
 
 /** A path for messages: relative to the root, never absolute. */
@@ -153,10 +160,12 @@ async function publicOutput(nitro: NitroLike): Promise<BuildContext> {
     // eslint-disable-next-line preserve-caught-error
     throw new Error(
       formatMessage(MESSAGES.buildFailed, {
-        reasons: formatMessage(MESSAGES.publicDirUnreadable, {
-          path,
-          problem: errorCode(error) ?? 'missing or not a directory',
-        }),
+        reasons: printable(
+          formatMessage(MESSAGES.publicDirUnreadable, {
+            path,
+            problem: errorCode(error) ?? 'missing or not a directory',
+          }),
+        ),
       }),
     )
   }
@@ -177,6 +186,8 @@ export async function auditPublicOutput(
   report?: ReportTarget,
   /** `report.brotli`: also measure Brotli sizes in the metrics. */
   brotli = false,
+  /** `report.terminal`: what to print. */
+  terminal: TerminalMode = 'summary',
 ): Promise<void> {
   const skipped = skipMessage(config, nitro)
   if (skipped !== undefined) {
@@ -191,7 +202,10 @@ export async function auditPublicOutput(
     brotli: brotli || config.budgets.compression === 'brotli',
   })
   const result = createReport({ build, audit, metrics })
-  logger.info(formatTextSummary(result).trimEnd())
+  // Nitro's logger often writes to log files and CI: never in color.
+  logger.info(
+    (terminal === 'detailed' ? formatTerminalReport(result) : formatTextSummary(result)).trimEnd(),
+  )
   const adapterReasons: string[] = []
   if (report !== undefined) {
     const notWritten = await writeReport(report, nitro, formatJsonReport(result), logger)

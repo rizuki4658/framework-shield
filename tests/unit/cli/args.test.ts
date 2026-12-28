@@ -83,4 +83,38 @@ describe('CLI arguments', () => {
       command: 'audit',
     })
   })
+
+  it('parses --report-terminal in both forms', () => {
+    expect(parseArgs(['audit', './dist', '--report-terminal', 'detailed'])).toEqual({
+      kind: 'audit',
+      directory: './dist',
+      reportTerminal: 'detailed',
+    })
+    expect(parseArgs(['audit', '--report-terminal=summary', './dist'])).toEqual({
+      kind: 'audit',
+      directory: './dist',
+      reportTerminal: 'summary',
+    })
+  })
+
+  it.each([
+    [['--report-terminal', 'verbose'], '"verbose"'],
+    [['--report-terminal=Detailed'], '"Detailed"'],
+    [['--report-terminal=\u001B[31m'], '"\\u001b[31m"'],
+  ])('rejects --report-terminal %j', (args, received) => {
+    expect(() => parseArgs(['audit', './dist', ...args])).toThrow(
+      new UsageError(
+        `Option "--report-terminal" must be "summary" or "detailed", received ${received}.`,
+      ),
+    )
+  })
+
+  it('rejects --report-terminal without a value, or given twice', () => {
+    expect(() => parseArgs(['audit', './dist', '--report-terminal'])).toThrow(
+      new UsageError('Option "--report-terminal" requires a value.'),
+    )
+    expect(() =>
+      parseArgs(['audit', './dist', '--report-terminal=summary', '--report-terminal=detailed']),
+    ).toThrow(new UsageError('Option "--report-terminal" is given more than once.'))
+  })
 })

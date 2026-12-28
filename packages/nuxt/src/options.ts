@@ -15,9 +15,18 @@ export interface ReportOptions {
    * always on when `budgets.compression` is `'brotli'`.
    */
   readonly brotli?: boolean
+  /**
+   * What the audit prints: `'summary'`, the text summary (default), or
+   * `'detailed'`, the summary followed by every finding, the bundle metrics,
+   * and the diagnostics. Never in color.
+   */
+  readonly terminal?: TerminalMode
 }
 
-const REPORT_KEYS: readonly string[] = ['json', 'brotli']
+/** The values of `report.terminal`. */
+export type TerminalMode = 'summary' | 'detailed'
+
+const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal']
 
 export interface ModuleOptions {
   readonly config: ResolvedConfig
@@ -25,6 +34,8 @@ export interface ModuleOptions {
   readonly reportJson: string | undefined
   /** The validated `report.brotli`: `false` when not set. */
   readonly reportBrotli: boolean
+  /** The validated `report.terminal`: `'summary'` when not set. */
+  readonly reportTerminal: TerminalMode
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -55,6 +66,23 @@ function readBrotli(report: Record<string, unknown>, issues: ConfigIssue[]): boo
     return false
   }
   return brotli
+}
+
+function readTerminal(report: Record<string, unknown>, issues: ConfigIssue[]): TerminalMode {
+  const terminal = report.terminal
+  if (terminal === undefined) {
+    return 'summary'
+  }
+  if (terminal !== 'summary' && terminal !== 'detailed') {
+    issues.push({
+      path: 'report.terminal',
+      message: formatMessage(MESSAGES.reportTerminalInvalid, {
+        received: typeof terminal === 'string' ? JSON.stringify(terminal) : describe(terminal),
+      }),
+    })
+    return 'summary'
+  }
+  return terminal
 }
 
 function readReport(report: unknown, issues: ConfigIssue[]): string | undefined {
@@ -99,6 +127,7 @@ export function resolveOptions(options: unknown): ModuleOptions {
   let core: unknown = options
   let reportJson: string | undefined
   let reportBrotli = false
+  let reportTerminal: TerminalMode = 'summary'
   if (isPlainObject(options) && 'report' in options) {
     const { report, ...rest } = options
     core = rest
@@ -106,6 +135,7 @@ export function resolveOptions(options: unknown): ModuleOptions {
       reportJson = readReport(report, issues)
       if (isPlainObject(report)) {
         reportBrotli = readBrotli(report, issues)
+        reportTerminal = readTerminal(report, issues)
       }
     }
   }
@@ -116,5 +146,5 @@ export function resolveOptions(options: unknown): ModuleOptions {
   if (!result.ok || issues.length > 0) {
     throw new ConfigValidationError(issues)
   }
-  return { config: result.config, reportJson, reportBrotli }
+  return { config: result.config, reportJson, reportBrotli, reportTerminal }
 }

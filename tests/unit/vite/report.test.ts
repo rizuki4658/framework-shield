@@ -70,7 +70,10 @@ describe('report options', () => {
 
   it('rejects unknown keys in report', () => {
     expect(validationIssues({ report: { json: 'r.json', html: 'r.html' } })).toEqual([
-      { path: 'report', message: 'unknown option "html". Valid options: "json", "brotli".' },
+      {
+        path: 'report',
+        message: 'unknown option "html". Valid options: "json", "brotli", "terminal".',
+      },
     ])
   })
 
@@ -402,5 +405,59 @@ describe('report.brotli and the report metrics', () => {
 
     await expect(result).resolves.toBeUndefined()
     expect(metricsOf('r.json')?.all.brotli).toBeUndefined()
+  })
+})
+
+describe('report.terminal', () => {
+  it.each<[string, unknown, string]>([
+    ['an unknown mode', 'verbose', 'expected "summary" or "detailed", received "verbose".'],
+    ['a boolean', true, 'expected "summary" or "detailed", received true.'],
+    ['an array', ['detailed'], 'expected "summary" or "detailed", received an array.'],
+  ])('rejects report.terminal that is %s', (_case, terminal, message) => {
+    expect(validationIssues({ report: { terminal } })).toEqual([
+      { path: 'report.terminal', message },
+    ])
+  })
+
+  it.each([{ report: { terminal: 'summary' } }, { report: { terminal: 'detailed' } }])(
+    'accepts %j',
+    (options) => {
+      expect(validationIssues(options)).toEqual([])
+    },
+  )
+
+  it.each<[string, FrameworkShieldViteOptions | undefined]>([
+    ['by default', undefined],
+    ['with report.terminal "summary"', { report: { terminal: 'summary' } }],
+  ])('logs the text summary %s', async (_case, options) => {
+    write(root(), 'dist', COMMENTED)
+    const { info, result } = await run(root(), options)
+
+    await expect(result).resolves.toBeUndefined()
+    expect(info.mock.calls).toEqual([
+      [
+        [
+          'Framework Shield',
+          'Audit: passed (fail on: critical)',
+          'Findings: 1 (critical 0, high 0, medium 0, low 0, informational 1)',
+          'Optimization: not run',
+          'Result: pass',
+        ].join('\n'),
+      ],
+    ])
+  })
+
+  it('logs the detailed report with report.terminal "detailed", without color', async () => {
+    write(root(), 'dist', COMMENTED)
+    const { info, result } = await run(root(), { report: { terminal: 'detailed' } })
+
+    await expect(result).resolves.toBeUndefined()
+    const logged = info.mock.calls.map(([message]) => message).join('\n')
+    expect(logged).toMatch(
+      /^Framework Shield\n[\s\S]*\nResult: pass\n\nInformational \(1\)\n {2}hardening\/metadata-comment {2}assets\/a\.js:1:1\n/,
+    )
+    expect(logged).toContain('\n\nBundle without source maps (gzip level 9, Brotli not measured)\n')
+    expect(logged).not.toContain('\u001B')
+    expect(logged.endsWith('\n')).toBe(false)
   })
 })

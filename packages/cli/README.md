@@ -42,7 +42,9 @@ are audited.
 | `--help`    | —                        | Show the main help, or `audit --help`. |
 | `--version` | —                        | Print the installed version.           |
 
-`audit` accepts `--report-json <path>` and `--config <path>` (also as `--option=<path>`). The report
+`audit` accepts `--report-json <path>`, `--report-terminal <summary|detailed>`, and `--config <path>`
+(also as `--option=<value>`). `--report-terminal detailed` prints every finding, the bundle sizes,
+and diagnostics after the summary, in color only on a terminal without `NO_COLOR`. The report
 path must be outside the audited directory, otherwise the command exits `2`; paths are checked with
 Core's `isPathInside`, which compares path segments and resolves symlinks.
 
@@ -52,14 +54,16 @@ scope: it never writes to the audited directory.
 ## Configuration file
 
 The CLI reads the shared Framework Shield configuration (`failOn`, `sourceMaps`, `rules`,
-`budgets`, `audit`, `optimize`) plus `report.json` and `report.brotli` from one file:
+`budgets`, `audit`, `optimize`) plus `report.json`, `report.brotli`, and `report.terminal` from one
+file:
 
 - `--config <path>` (`.json` or `.mjs`, relative to the current directory), or otherwise
 - `framework-shield.config.json` or `framework-shield.config.mjs` in the current directory. Parent
   folders and the audited directory are not searched. When both files exist, the command exits `2`.
 
 Without a file, Core's defaults apply. Values are applied in this order: defaults, then the file,
-then command-line options; `--report-json` replaces `report.json`.
+then command-line options; `--report-json` replaces `report.json`, `--report-terminal` replaces
+`report.terminal`.
 
 <!-- example-file: ci/framework-shield.config.json -->
 

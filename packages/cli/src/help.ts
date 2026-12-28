@@ -33,6 +33,10 @@ summary. Only the files on disk are audited, not pages rendered by a server.
 Options:
   --report-json <path>  Write the JSON report to <path>, outside of <directory>.
                         Overrides report.json of the configuration file.
+  --report-terminal <mode>
+                        What to print: summary (default) or detailed, which
+                        adds every finding, the bundle sizes, and diagnostics.
+                        Overrides report.terminal of the configuration file.
   --config <path>       Read the configuration from <path> (.json or .mjs).
                         Default: framework-shield.config.json or
                         framework-shield.config.mjs in the current directory.
@@ -41,6 +45,7 @@ Options:
 Examples:
   framework-shield audit ./dist
   framework-shield audit ./dist --report-json ./reports/framework-shield.json
+  framework-shield audit ./dist --report-terminal detailed
   framework-shield audit ./dist --config ./ci/framework-shield.config.json
 
 ${EXIT_CODES}

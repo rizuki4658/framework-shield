@@ -48,16 +48,17 @@ the CLI.
 
 `frameworkShield(options)` takes the Framework Shield configuration plus `report`:
 
-| Option          | Default      | Description                                                                                                 |
-| --------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `audit`         | `true`       | Run the audit. `false` skips it.                                                                            |
-| `sourceMaps`    | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                 |
-| `failOn`        | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                         |
-| `rules`         | `{}`         | Rule id to `'off'` or a severity.                                                                           |
-| `budgets`       | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                               |
-| `optimize`      | `false`      | Has no effect in the plugin: there is no built-in optimizer ([optimization.md](optimization.md)). It warns. |
-| `report.json`   | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).             |
-| `report.brotli` | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`. |
+| Option            | Default      | Description                                                                                                                                                        |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `audit`           | `true`       | Run the audit. `false` skips it.                                                                                                                                   |
+| `sourceMaps`      | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                                                                        |
+| `failOn`          | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                                                                                |
+| `rules`           | `{}`         | Rule id to `'off'` or a severity.                                                                                                                                  |
+| `budgets`         | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                                                                                      |
+| `optimize`        | `false`      | Has no effect in the plugin: there is no built-in optimizer ([optimization.md](optimization.md)). It warns.                                                        |
+| `report.json`     | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).                                                                    |
+| `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`.                                                        |
+| `report.terminal` | `'summary'`  | `'detailed'` prints every finding, the bundle sizes, and diagnostics after the summary ([detailed report](reporting.md#detailed-terminal-report)). Never in color. |
 
 The Core options are described in [configuration.md](configuration.md). `report` is read by the
 plugin only: it is removed before Core validates the rest, and is not part of the configuration or
@@ -305,7 +306,7 @@ not see a failure in watch mode.
 
 | Rule                | Behavior                                                                                                                                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json` and `brotli`, `json` a non-empty string, and `brotli` a boolean.                                                                                  |
+| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json`, `brotli`, and `terminal`, `json` a non-empty string, `brotli` a boolean, and `terminal` `'summary'` or `'detailed'`.                             |
 | Metrics             | Raw and gzip sizes per category of the audited output; Brotli sizes too with `report.brotli: true` or `budgets.compression: 'brotli'` ([metrics](reporting.md#metrics)). Not measured when an artifact cannot be read.                 |
 | Forbidden locations | Inside `build.outDir` or `publicDir` (copied into `outDir`): both are deployed. Checked in `configResolved`, before the build, and again in `closeBundle` with the build environment's configuration.                                  |
 | Path checks         | By path segments, not string prefixes: `dist-report/` is allowed next to `dist/`. Symlinks in the existing parent directories are resolved, so a link into `outDir` is rejected too. The report file itself is replaced, not followed. |
@@ -318,6 +319,14 @@ not see a failure in watch mode.
 Several client environments in one build write the same `report.json`: the last one to finish
 replaces the others. Reports are not merged or named per environment. Only one file is written
 atomically; nothing is atomic across several files.
+
+### Detailed terminal report
+
+`report: { terminal: 'detailed' }` logs `formatTerminalReport` instead of the text summary: the same
+summary first, then every finding by severity, the bundle sizes, and the diagnostics
+([detailed terminal report](reporting.md#detailed-terminal-report)). It is one `info` message
+through Vite's logger, without color, since build logs often go to files and CI. It does not need
+`report.json`, and changes nothing else: the JSON report and the build result are the same.
 
 ## Troubleshooting
 
@@ -354,7 +363,8 @@ reinstall it.
 
 ### Invalid `report` option
 
-These follow `report:`, `report.json:`, or `report.brotli:` in a `ConfigValidationError`
+These follow `report:`, `report.json:`, `report.brotli:`, or `report.terminal:` in a
+`ConfigValidationError`
 (`Invalid Framework Shield configuration:`), next to Core's own problems:
 
 ```text
@@ -362,7 +372,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli".
+unknown option "{key}". Valid options: "json", "brotli", "terminal".
 ```
 
 ```text
@@ -377,8 +387,12 @@ expected a non-empty path.
 expected a boolean, received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, and `brotli`, a boolean:
-`report: { json: 'reports/fs.json', brotli: true }`.
+```text
+expected "summary" or "detailed", received {received}.
+```
+
+Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
+`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed' }`.
 
 ```text
 "{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.

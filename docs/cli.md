@@ -56,10 +56,11 @@ output folder of any other tool. The command exits `1` when a finding is at or a
 
 Options of `audit`:
 
-| Option                 | Description                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `--report-json <path>` | Writes the JSON report to `<path>`, relative to the current directory. Replaces `report.json` of the configuration file.     |
-| `--config <path>`      | Reads the configuration from `<path>` (`.json` or `.mjs`), relative to the current directory, instead of looking for a file. |
+| Option                     | Description                                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--report-json <path>`     | Writes the JSON report to `<path>`, relative to the current directory. Replaces `report.json` of the configuration file.                                           |
+| `--report-terminal <mode>` | `summary` (default) or `detailed`: what to print, see [Detailed terminal report](#detailed-terminal-report). Replaces `report.terminal` of the configuration file. |
+| `--config <path>`          | Reads the configuration from `<path>` (`.json` or `.mjs`), relative to the current directory, instead of looking for a file.                                       |
 
 Options also accept `--option=<value>`. An option given twice, an unknown option or command, or a
 missing value exits `2`. There is no `optimize` or `report` command: the CLI only audits.
@@ -67,7 +68,7 @@ missing value exits `2`. There is no `optimize` or `report` command: the CLI onl
 ## Configuration file
 
 The CLI reads the shared Framework Shield options (`failOn`, `sourceMaps`, `rules`, `budgets`,
-`audit`, `optimize`; see [configuration.md](configuration.md)) and `report.json` from at most one
+`audit`, `optimize`; see [configuration.md](configuration.md)) and `report` from at most one
 file:
 
 1. the file given with `--config`, or else
@@ -76,14 +77,15 @@ file:
    exits `2`: keep one, or choose one with `--config`.
 
 Without a file, Core's defaults apply. Values are applied in this order: defaults, then the file,
-then the command line. The only option on the command line is `--report-json`, which replaces
-`report.json`.
+then the command line. On the command line, `--report-json` replaces `report.json` and
+`--report-terminal` replaces `report.terminal`.
 
 | Option                                     | In the file                                                                                                                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `failOn`, `sourceMaps`, `rules`, `budgets` | As in [configuration.md](configuration.md).                                                                                                                    |
 | `report.json`                              | Report path, relative to the folder of the configuration file.                                                                                                 |
 | `report.brotli`                            | `true` to also measure Brotli sizes in the report metrics (slow). Default `false`; always on when `budgets.compression` is `'brotli'`. No command-line option. |
+| `report.terminal`                          | `"summary"` (default) or `"detailed"`: what to print. `--report-terminal` replaces it.                                                                         |
 | `audit: false`                             | Skips the audit: see [Audit skipped](#audit-skipped).                                                                                                          |
 | `optimize: true`                           | Prints a warning and changes nothing: see [`optimize`](#optimize-has-no-effect).                                                                               |
 
@@ -239,6 +241,25 @@ of the audited directory: raw and gzip sizes per category, and Brotli sizes with
 npx framework-shield audit ./dist --report-json ./dist/report.json
 ```
 
+### Detailed terminal report
+
+`--report-terminal detailed`, or `report.terminal: "detailed"`, prints `formatTerminalReport` instead
+of the summary: the same summary first, then every finding by severity, the bundle sizes, and the
+diagnostics ([detailed terminal report](reporting.md#detailed-terminal-report)).
+
+<!-- example-run: exit=0 -->
+
+```bash
+npx framework-shield audit ./dist --report-terminal detailed
+```
+
+| Rule      | Behavior                                                                                                                                       |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Colors    | Only when stdout is a terminal and `NO_COLOR` is not set or empty; `FORCE_COLOR` is not read. Only the severity headings and `pass` or `fail`. |
+| Pipes, CI | No color. The text is the same as with color, without the escape sequences.                                                                    |
+| Exit code | The same as with the summary: the report decides.                                                                                              |
+| Summary   | `--report-terminal summary` (the default) prints the summary of five or more lines, never in color.                                            |
+
 ### Audit skipped
 
 `audit: false` in the configuration file skips the audit: no analyzer runs, no report is written, and
@@ -292,6 +313,10 @@ Missing directory: framework-shield audit <directory>.
 
 ```text
 Unexpected argument "{argument}".
+```
+
+```text
+Option "--report-terminal" must be "summary" or "detailed", received {received}.
 ```
 
 Printed after each usage error:
@@ -370,7 +395,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli".
+unknown option "{key}". Valid options: "json", "brotli", "terminal".
 ```
 
 ```text
@@ -385,8 +410,12 @@ expected a non-empty path.
 expected a boolean, received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, and `brotli`, a boolean:
-`"report": { "json": "reports/fs.json", "brotli": true }`.
+```text
+expected "summary" or "detailed", received {received}.
+```
+
+Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
+`"summary"` or `"detailed"`: `"report": { "json": "reports/fs.json", "terminal": "detailed" }`.
 
 ### `optimize` has no effect
 

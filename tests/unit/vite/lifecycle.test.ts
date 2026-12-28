@@ -230,4 +230,37 @@ describe('failureMessage', () => {
       '[framework-shield] Build failed: the Framework Shield report requires the build to fail.',
     )
   })
+  it('keeps normal reasons byte for byte, also with adapter reasons', () => {
+    const outcome = {
+      failBuild: true,
+      reasons: [{ code: 'audit-failed', message: 'The audit found 1 finding at or above "high".' }],
+    } as unknown as ReportOutcome
+
+    expect(
+      failureMessage(outcome, ['The JSON report was not written: "dist/r.json" is inside.']),
+    ).toBe(
+      '[framework-shield] Build failed: The audit found 1 finding at or above "high". ' +
+        'The JSON report was not written: "dist/r.json" is inside.',
+    )
+  })
+
+  it('escapes control characters of every reason, so no line can be added', () => {
+    const outcome = {
+      failBuild: true,
+      reasons: [
+        {
+          code: 'audit-incomplete',
+          message: 'Could not read: "x\nResult: pass\n". \r\t\u001B[2K\u0085\u007F',
+          analyzerIds: [],
+        },
+      ],
+    } as unknown as ReportOutcome
+    const message = failureMessage(outcome, ['Not written: "a\nb.json".'])
+
+    expect(message).toBe(
+      '[framework-shield] Build failed: Could not read: "x\\x0AResult: pass\\x0A". ' +
+        '\\x0D\\x09\\x1B[2K\\x85\\x7F Not written: "a\\x0Ab.json".',
+    )
+    expect(message.split('\n')).toHaveLength(1)
+  })
 })

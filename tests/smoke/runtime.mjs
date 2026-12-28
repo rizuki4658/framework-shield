@@ -380,6 +380,45 @@ await check('core: measureBundleMetrics and report metrics', async () => {
   }
 })
 
+await check('core: formatTerminalReport', async () => {
+  const {
+    createBuildContext,
+    createDefaultAnalyzerRegistry,
+    createReport,
+    formatTerminalReport,
+    formatTextSummary,
+    measureBundleMetrics,
+    resolveConfig,
+    runAudit,
+  } = await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const build = await createBuildContext({ rootDir: join(fixtures, 'vite-spa-sourcemap/output') })
+  const audit = await runAudit({
+    registry: createDefaultAnalyzerRegistry(),
+    build,
+    config: resolveConfig({ failOn: 'medium' }),
+  })
+  const report = createReport({ build, audit, metrics: await measureBundleMetrics(build) })
+  const plain = formatTerminalReport(report)
+  const colored = formatTerminalReport(report, { color: true })
+  if (
+    !plain.startsWith(formatTextSummary(report)) ||
+    !plain.includes('\nMedium (1)\n  hardening/source-map-policy  assets/index-D1eu51MO.js\n') ||
+    !plain.includes('\n  script        1  65.0 kB') ||
+    plain.includes('\u001B') ||
+    plain.includes(fixtures)
+  ) {
+    throw new Error('unexpected terminal report')
+  }
+  if (
+    !colored.includes('\u001B[33mMedium (1)\u001B[0m') ||
+    // eslint-disable-next-line no-control-regex -- matching escape sequences is the purpose
+    colored.replace(/\u001B\[[0-9;]*m/g, '') !== plain
+  ) {
+    throw new Error('unexpected colored terminal report')
+  }
+})
+
 await check('core: metadata analyzer', async () => {
   const { createBuildContext, createMetadataAnalyzer, resolveConfig } =
     await import('@framework-shield/core')
@@ -473,6 +512,21 @@ await check('cli: audit a build directory', () => {
     if (result.status !== 0 || !result.stdout.includes('Result: pass')) {
       throw new Error(
         `unexpected audit: ${String(result.status)} ${result.stdout.trim()} ${result.stderr.trim()}`,
+      )
+    }
+    const detailed = spawnSync(
+      process.execPath,
+      [builtCliBin(), 'audit', output, '--report-terminal', 'detailed'],
+      { encoding: 'utf8' },
+    )
+    if (detailed.error) throw detailed.error
+    if (
+      detailed.status !== 0 ||
+      !detailed.stdout.includes('\nBundle without source maps') ||
+      detailed.stdout.includes('\u001B')
+    ) {
+      throw new Error(
+        `unexpected detailed audit: ${String(detailed.status)} ${detailed.stderr.trim()}`,
       )
     }
   } finally {

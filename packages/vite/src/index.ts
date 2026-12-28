@@ -54,7 +54,7 @@ function protectedDirs(config: BuildConfig): Protected[] {
  */
 export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
   assertCompatible({ node: process.versions.node, vite: viteVersion })
-  const { config, reportJson, reportBrotli } = resolveOptions(options)
+  const { config, reportJson, reportBrotli, reportTerminal } = resolveOptions(options)
   let viteConfig: ViteResolvedConfig | undefined
 
   return {
@@ -102,6 +102,7 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
         logger: build.logger,
         watchMode: meta?.watchMode === true,
         brotli: reportBrotli,
+        terminal: reportTerminal,
         report:
           reportJson === undefined
             ? undefined

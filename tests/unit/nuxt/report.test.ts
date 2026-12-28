@@ -72,7 +72,10 @@ describe('report options', () => {
       }),
     ).toEqual([
       expect.objectContaining({ path: 'failOn' }),
-      { path: 'report', message: 'unknown option "html". Valid options: "json", "brotli".' },
+      {
+        path: 'report',
+        message: 'unknown option "html". Valid options: "json", "brotli", "terminal".',
+      },
     ])
   })
 
@@ -316,5 +319,46 @@ describe('report.brotli and the report metrics', () => {
     expect(metrics?.all.brotli).toBeGreaterThan(0)
     expect(metrics?.runtime.brotliQuality).toBe(11)
     expect(validate(readReport('r.json'))).toBe(true)
+  })
+})
+
+describe('report.terminal', () => {
+  it.each<[string, unknown, string]>([
+    ['an unknown mode', 'verbose', 'expected "summary" or "detailed", received "verbose".'],
+    ['a boolean', true, 'expected "summary" or "detailed", received true.'],
+    ['an array', ['detailed'], 'expected "summary" or "detailed", received an array.'],
+  ])('rejects report.terminal that is %s', async (_case, terminal, message) => {
+    expect(await issues({ options: { report: { terminal } } as never })).toEqual([
+      { path: 'report.terminal', message },
+    ])
+  })
+
+  it('prints the text summary by default', async () => {
+    write('.output/public', COMMENTED)
+    const { printed, compiled } = await build({ options: { report: { terminal: 'summary' } } })
+
+    await expect(compiled).resolves.toBeUndefined()
+    expect(printed.map((p) => p.message)).toEqual([
+      [
+        'Framework Shield',
+        'Audit: passed (fail on: critical)',
+        'Findings: 1 (critical 0, high 0, medium 0, low 0, informational 1)',
+        'Optimization: not run',
+        'Result: pass',
+      ].join('\n'),
+    ])
+  })
+
+  it('prints the detailed report with report.terminal "detailed", without color', async () => {
+    write('.output/public', COMMENTED)
+    const { printed, compiled } = await build({ options: { report: { terminal: 'detailed' } } })
+
+    await expect(compiled).resolves.toBeUndefined()
+    const logged = printed.map((p) => p.message).join('\n')
+    expect(logged).toMatch(
+      /^Framework Shield\n[\s\S]*\nResult: pass\n\nInformational \(1\)\n {2}hardening\/metadata-comment {2}_nuxt\/entry\.js:1:1\n/,
+    )
+    expect(logged).toContain('\n\nBundle without source maps (gzip level 9, Brotli not measured)\n')
+    expect(logged).not.toContain('\u001B')
   })
 })

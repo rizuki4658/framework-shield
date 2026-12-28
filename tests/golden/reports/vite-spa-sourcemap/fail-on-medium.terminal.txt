@@ -1,0 +1,37 @@
+Framework Shield
+Audit: failed (fail on: medium)
+Findings: 8 (critical 0, high 0, medium 1, low 0, informational 7)
+Optimization: not run
+Result: fail
+  - The audit found 1 finding at or above "medium".
+
+Medium (1)
+  hardening/source-map-policy  assets/index-D1eu51MO.js
+    "assets/index-D1eu51MO.js" references its source map "assets/index-D1eu51MO.js.map" through sourceMappingURL, which sourceMaps: 'hidden' does not allow.
+
+Informational (7)
+  fingerprint/vue-app-container-attribute
+    Signature "vue-app-container-attribute": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.
+  fingerprint/vue-app-container-property
+    Signature "vue-app-container-property": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.
+  fingerprint/vue-global-flag
+    Signature "vue-global-flag": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.
+  fingerprint/vue-instance-setters-global
+    Signature "vue-instance-setters-global": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/vue-reactive-flag
+    Signature "vue-reactive-flag": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/vue-runtime-error-reference
+    Signature "vue-runtime-error-reference": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.
+  hardening/source-map-embedded-source  assets/index-D1eu51MO.js.map
+    Source map "assets/index-D1eu51MO.js.map" embeds the original source of 7 files in sourcesContent.
+
+Bundle without source maps (gzip level 9, Brotli not measured)
+  Category  Files      Raw     Gzip
+  script        1  65.0 kB  25.3 kB
+  style         1     98 B    106 B
+  html          1    397 B    262 B
+  asset         0      0 B      0 B
+  other         0      0 B      0 B
+  all           3  65.5 kB  25.6 kB

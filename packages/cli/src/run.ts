@@ -23,6 +23,19 @@ export interface Io {
 export interface RunOptions {
   /** The working directory for relative paths and the configuration file. Default: `process.cwd()`. */
   readonly cwd?: string
+  /** Color the detailed report, see `supportsColor`. Default: `false`. */
+  readonly color?: boolean
+}
+
+/**
+ * Whether the detailed report may use color: only on a terminal, and only when
+ * `NO_COLOR` is not set or empty (https://no-color.org). `FORCE_COLOR` is not read.
+ */
+export function supportsColor(
+  stream: { readonly isTTY?: boolean },
+  env: Readonly<Record<string, string | undefined>>,
+): boolean {
+  return stream.isTTY === true && (env['NO_COLOR'] === undefined || env['NO_COLOR'] === '')
 }
 
 /** The version of the installed package, read from its package.json. */
@@ -115,6 +128,9 @@ export async function run(
       directory,
       config: loaded.config,
       brotli: loaded.reportBrotli,
+      // --report-terminal wins over report.terminal of the file.
+      terminal: args.reportTerminal ?? loaded.reportTerminal,
+      color: options.color === true,
       ...(report === undefined ? {} : { reportJson: report.path }),
     })
     io.stdout.write(result.summary)

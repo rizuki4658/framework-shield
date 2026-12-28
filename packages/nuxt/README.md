@@ -35,16 +35,17 @@ finding is at or above `failOn` (default `'critical'`). The module does nothing 
 
 Under the `frameworkShield` key of `nuxt.config` (`frameworkShield: false` disables the module):
 
-| Option          | Default      | Description                                                                                      |
-| --------------- | ------------ | ------------------------------------------------------------------------------------------------ |
-| `audit`         | `true`       | Run the audit.                                                                                   |
-| `sourceMaps`    | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'`.                                         |
-| `failOn`        | `'critical'` | Lowest severity that fails the build, or `'never'`.                                              |
-| `rules`         | `{}`         | Rule id to `'off'` or a severity.                                                                |
-| `budgets`       | `{}`         | Size limits in bytes per category.                                                               |
-| `optimize`      | `false`      | No effect: there is no built-in optimizer. It warns.                                             |
-| `report.json`   | not set      | Path of the JSON report, relative to the Nuxt root. Module only.                                 |
-| `report.brotli` | `false`      | Also measure Brotli sizes in the report metrics (slow). On with `budgets.compression: 'brotli'`. |
+| Option            | Default      | Description                                                                                      |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------ |
+| `audit`           | `true`       | Run the audit.                                                                                   |
+| `sourceMaps`      | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'`.                                         |
+| `failOn`          | `'critical'` | Lowest severity that fails the build, or `'never'`.                                              |
+| `rules`           | `{}`         | Rule id to `'off'` or a severity.                                                                |
+| `budgets`         | `{}`         | Size limits in bytes per category.                                                               |
+| `optimize`        | `false`      | No effect: there is no built-in optimizer. It warns.                                             |
+| `report.json`     | not set      | Path of the JSON report, relative to the Nuxt root. Module only.                                 |
+| `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). On with `budgets.compression: 'brotli'`. |
+| `report.terminal` | `'summary'`  | `'detailed'` also prints every finding, the bundle sizes, and diagnostics.                       |
 
 Options are validated when Nuxt sets the module up. Options passed in `modules` are rejected. The five
 analyzers use their default `required` settings; turning a rule `off` drops its findings but does not

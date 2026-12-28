@@ -6,6 +6,7 @@ import {
   createDefaultAnalyzerRegistry,
   createReport,
   formatJsonReport,
+  formatTerminalReport,
   formatTextSummary,
   isPathInside,
   measureReportMetrics,
@@ -14,6 +15,7 @@ import {
   writeReportFile,
 } from '@framework-shield/core'
 import type { Report, ResolvedConfig } from '@framework-shield/core'
+import type { TerminalMode } from './args.js'
 import { formatMessage, MESSAGES } from './messages.js'
 
 export interface AuditDirectoryOptions {
@@ -25,10 +27,15 @@ export interface AuditDirectoryOptions {
   readonly reportJson?: string | undefined
   /** `report.brotli` of the configuration file: also measure Brotli sizes. */
   readonly brotli?: boolean
+  /** What `summary` holds: the text summary (default) or the detailed report. */
+  readonly terminal?: TerminalMode
+  /** Color the detailed report. The text summary is never in color. */
+  readonly color?: boolean
 }
 
 export interface AuditDirectoryResult {
   readonly report: Report
+  /** The text to print: the text summary, or the detailed report. */
   readonly summary: string
   /** `true` when a JSON report was requested and written. */
   readonly reportWritten?: boolean | undefined
@@ -65,7 +72,10 @@ export async function auditDirectory(
     brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
   })
   const report = createReport({ build, audit, metrics })
-  const summary = formatTextSummary(report)
+  const summary =
+    options.terminal === 'detailed'
+      ? formatTerminalReport(report, { color: options.color === true })
+      : formatTextSummary(report)
 
   const { reportJson } = options
   if (reportJson === undefined) {

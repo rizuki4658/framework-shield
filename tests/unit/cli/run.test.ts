@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Io } from '../../../packages/cli/src/run.js'
-import { EXIT, run, withoutPaths } from '../../../packages/cli/src/run.js'
+import { EXIT, run, supportsColor, withoutPaths } from '../../../packages/cli/src/run.js'
 
 interface Capture {
   readonly io: Io
@@ -59,6 +59,7 @@ describe('CLI shell (STEP 1)', () => {
     expect(await run(['audit', '--help'], audit.io)).toBe(EXIT.passed)
     expect(audit.out()).toContain('Usage: framework-shield audit <directory> [options]')
     expect(audit.out()).toContain('--report-json <path>')
+    expect(audit.out()).toContain('--report-terminal <mode>')
   })
 
   it('prints the installed version with exit 0', async () => {
@@ -156,5 +157,25 @@ describe('CLI audit (STEP 2)', () => {
     )
     expect(io.out()).toContain('Result: pass')
     expect(io.err()).toContain('framework-shield: The JSON report could not be written (')
+  })
+})
+
+describe('supportsColor', () => {
+  it.each<[string, { isTTY?: boolean }, Record<string, string | undefined>, boolean]>([
+    ['a terminal', { isTTY: true }, {}, true],
+    ['a terminal with an empty NO_COLOR', { isTTY: true }, { NO_COLOR: '' }, true],
+    ['a terminal with NO_COLOR', { isTTY: true }, { NO_COLOR: '1' }, false],
+    ['a terminal with NO_COLOR=0', { isTTY: true }, { NO_COLOR: '0' }, false],
+    ['a pipe', {}, {}, false],
+    ['a pipe with isTTY false', { isTTY: false }, {}, false],
+    ['a pipe with FORCE_COLOR', {}, { FORCE_COLOR: '3' }, false],
+    [
+      'a terminal with NO_COLOR and FORCE_COLOR',
+      { isTTY: true },
+      { NO_COLOR: '1', FORCE_COLOR: '1' },
+      false,
+    ],
+  ])('%s: %s', (_case, stream, env, expected) => {
+    expect(supportsColor(stream, env)).toBe(expected)
   })
 })

@@ -2,8 +2,8 @@
 
 `@framework-shield/core` turns the results of one run into a **report**: an immutable, sanitized
 model that every output format reads. Phase 2 provided the model, JSON output, and a minimal
-plain-text summary; Phase 9 adds bundle metrics (schema version 2), and later detailed terminal and
-HTML reports, fingerprint exposure, budget compliance, and build comparison.
+plain-text summary; Phase 9 adds bundle metrics (schema version 2) and a detailed terminal report,
+and later an HTML report, fingerprint exposure, budget compliance, and build comparison.
 
 ```ts
 import {
@@ -172,6 +172,10 @@ Privacy is the default, not an option:
 
 `formatTextSummary` prints the audit status, the number of findings per severity, the
 optimization status, and the reasons for a failed build. It has no colors, tables, or scores.
+Control characters in the values it takes from the report, line feeds included, are written as
+`\xHH`, so a value such as a directory name can never add a line, like a second `Result:`. The same
+escaping is exported as `printable(text)`; the Vite plugin and the Nuxt module use it for the
+reasons of `Build failed: …`.
 
 ```
 Framework Shield
@@ -181,6 +185,72 @@ Optimization: completed (dry run, 1 file can be optimized, 4 bytes can be saved)
 Result: fail
   - The audit found 1 finding at or above "high".
 ```
+
+## Detailed terminal report
+
+`formatTerminalReport(report, { color })` is the summary followed by everything the report holds,
+for reading in a terminal. The Vite plugin, the Nuxt module, and the CLI print it with
+`report.terminal: 'detailed'` (CLI: also `--report-terminal detailed`) instead of the summary.
+
+```
+Framework Shield
+Audit: failed (fail on: medium)
+Findings: 8 (critical 0, high 0, medium 1, low 1, informational 6)
+Optimization: not run
+Result: fail
+  - The audit found 1 finding at or above "medium".
+
+Medium (1)
+  hardening/source-map-policy  assets/index-D1eu51MO.js
+    "assets/index-D1eu51MO.js" references its source map "assets/index-D1eu51MO.js.map" through sourceMappingURL, which sourceMaps: 'hidden' does not allow.
+
+Low (1)
+  fingerprint/vue-app-container-attribute
+    Signature "vue-app-container-attribute": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.
+    Severity set by config (was informational).
+
+Informational (6)
+  fingerprint/vue-instance-setters-global
+    Signature "vue-instance-setters-global": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  …
+
+Bundle without source maps (gzip level 9, Brotli not measured)
+  Category  Files      Raw     Gzip
+  script        1  65.0 kB  25.3 kB
+  style         1     98 B    106 B
+  html          1    397 B    262 B
+  asset         0      0 B      0 B
+  other         0      0 B      0 B
+  all           3  65.5 kB  25.6 kB
+```
+
+- **The summary comes first, unchanged:** the first lines are exactly `formatTextSummary(report)`.
+- **Findings** follow in sections from critical to informational, each in the order of the report
+  (rule id, then location). Sections without findings are left out; informational findings are all
+  shown. Each finding has its rule id and location (`file`, `file:line`, or `file:line:column`), the
+  message, the remediation summary when there is one, and a note when the configuration changed its
+  severity.
+- **Bundle** shows the [metrics](#metrics): the Brotli column only when Brotli was measured, and no
+  section when the report has no metrics (for example when an artifact could not be read). Sizes are
+  in SI units: bytes below 1000, otherwise kilobytes with one decimal, rounded half up (1450 bytes
+  are `1.5 kB`). The exact bytes are in the JSON report.
+- **Diagnostics** lists every diagnostic of the report, the audit, each analyzer, and the
+  optimization, with its level, code, file, and source.
+- **Control characters are escaped.** Every text taken from the report is printed with C0 and C1
+  control characters, DEL, tab, and line breaks written as `\xHH`. `createReport` already replaces
+  most of them but keeps line feeds, so a file name with a line feed is shown with `\x0A` instead of
+  starting a new line, and a report from another source cannot send escape sequences to the
+  terminal.
+- **Colors are off by default.** With `{ color: true }`, only the severity headings and the result
+  (`pass` or `fail`) are colored; removing the escape sequences gives exactly the text without color.
+  Core does not decide: the CLI colors only when stdout is a terminal and `NO_COLOR` is not set or
+  empty, and ignores `FORCE_COLOR`. The Vite plugin and the Nuxt module never color, since their
+  logs often go to files and CI.
+- **It only reads the report:** no compression and no file access. The same report always gives the
+  same text.
+
+Long lines are not wrapped: terminals wrap them, and a fixed width would cut paths and messages.
 
 ## Writing a report file
 

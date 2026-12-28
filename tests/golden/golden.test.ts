@@ -1,5 +1,5 @@
-// Golden reports: the JSON report and the text summary of every fingerprint
-// fixture under a few configurations, compared with the committed files in
+// Golden reports: the JSON report, the text summary, and the detailed terminal
+// report of every fingerprint fixture under a few configurations, compared with the committed files in
 // golden/reports/. Any change to an analyzer, the catalog, the report, or the
 // summary shows up as a diff here.
 //
@@ -16,11 +16,13 @@ import {
   createDefaultAnalyzerRegistry,
   createReport,
   formatJsonReport,
+  formatTerminalReport,
   formatTextSummary,
   measureBundleMetrics,
   resolveConfig,
   runAudit,
 } from '@framework-shield/core'
+import type { Report } from '@framework-shield/core'
 import { describe, expect, it } from 'vitest'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
@@ -70,7 +72,28 @@ async function audit(fixture: string, config: Readonly<Record<string, unknown>>)
   })
   const metrics = await measureBundleMetrics(build)
   const report = createReport({ build, audit: result, metrics })
-  return { json: normalize(formatJsonReport(report)), text: formatTextSummary(report) }
+  return { report, json: normalize(formatJsonReport(report)), text: formatTextSummary(report) }
+}
+
+/**
+ * The detailed terminal report. Its bundle table shows compressed sizes, which
+ * depend on the zlib and Brotli versions: when golden JSON is given, the sizes
+ * of the golden report are shown instead, so the terminal files compare on any
+ * runtime. The sizes themselves are compared by the compressed sizes test.
+ */
+function terminal(report: Report, goldenJson?: string): string {
+  if (goldenJson === undefined) {
+    return formatTerminalReport(report)
+  }
+  const copy = JSON.parse(formatJsonReport(report)) as Report & { metrics?: MetricsJson }
+  const golden = (JSON.parse(goldenJson) as { metrics?: MetricsJson }).metrics
+  if (copy.metrics !== undefined && golden !== undefined) {
+    for (const [name, totals] of Object.entries(golden.categories)) {
+      Object.assign(copy.metrics.categories[name] ?? {}, totals)
+    }
+    Object.assign(copy.metrics.all, golden.all)
+  }
+  return formatTerminalReport(copy)
 }
 
 interface Totals {
@@ -135,6 +158,7 @@ const CASES = FIXTURES.flatMap((fixture) =>
 const EXPECTED_FILES = CASES.flatMap(({ fixture, config }) => [
   `${fixture}/${config}.json`,
   `${fixture}/${config}.txt`,
+  `${fixture}/${config}.terminal.txt`,
 ]).sort()
 
 function goldenFiles(): string[] {
@@ -206,10 +230,11 @@ describe.runIf(UPDATE)('golden reports: update', () => {
       if (!EXPECTED_FILES.includes(path)) rmSync(join(GOLDEN_DIR, path))
     }
     for (const { fixture, config } of CASES) {
-      const { json, text } = await audit(fixture, CONFIGS[config] ?? {})
+      const { report, json, text } = await audit(fixture, CONFIGS[config] ?? {})
       mkdirSync(join(GOLDEN_DIR, fixture), { recursive: true })
       writeFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), json)
       writeFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), text)
+      writeFileSync(join(GOLDEN_DIR, fixture, `${config}.terminal.txt`), terminal(report))
     }
     expect(goldenFiles()).toEqual(EXPECTED_FILES)
     console.log('Golden reports written. Review them with: git diff tests/golden/reports')
@@ -217,17 +242,20 @@ describe.runIf(UPDATE)('golden reports: update', () => {
 })
 
 describe.skipIf(UPDATE)('golden reports', () => {
-  it('has exactly one JSON report and one summary per fixture and configuration', () => {
+  it('has exactly one JSON report, one summary, and one terminal report per fixture and configuration', () => {
     expect(goldenFiles()).toEqual(EXPECTED_FILES)
   })
 
   it.each(CASES)('$fixture with $config matches the golden files', async ({ fixture, config }) => {
-    const { json, text } = await audit(fixture, CONFIGS[config] ?? {})
+    const { report, json, text } = await audit(fixture, CONFIGS[config] ?? {})
     const golden = readFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), 'utf8')
     const hint = `Run \`pnpm golden:update\` and review the diff if the change is intended.`
 
     expect(withoutRuntime(json), hint).toBe(withoutRuntime(golden))
     expect(text, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), 'utf8'))
+    expect(terminal(report, golden), hint).toBe(
+      readFileSync(join(GOLDEN_DIR, fixture, `${config}.terminal.txt`), 'utf8'),
+    )
   })
 
   // Compressed sizes depend on the zlib version: they are compared only on the

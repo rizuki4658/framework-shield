@@ -48,16 +48,17 @@ The module does nothing in `nuxi dev`.
 
 The options go under the `frameworkShield` key of `nuxt.config`:
 
-| Option          | Default      | Description                                                                                                 |
-| --------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `audit`         | `true`       | Run the audit. `false` skips it.                                                                            |
-| `sourceMaps`    | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                 |
-| `failOn`        | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                         |
-| `rules`         | `{}`         | Rule id to `'off'` or a severity.                                                                           |
-| `budgets`       | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                               |
-| `optimize`      | `false`      | Has no effect in the module: there is no built-in optimizer ([optimization.md](optimization.md)). It warns. |
-| `report.json`   | not set      | Path of the JSON report, relative to the Nuxt root directory. Module only ([JSON report](#json-report)).    |
-| `report.brotli` | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`. |
+| Option            | Default      | Description                                                                                                                                                        |
+| ----------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `audit`           | `true`       | Run the audit. `false` skips it.                                                                                                                                   |
+| `sourceMaps`      | `'hidden'`   | Source map policy: `'hidden'`, `'forbid'`, or `'allow'` ([source-maps.md](source-maps.md)).                                                                        |
+| `failOn`          | `'critical'` | Lowest severity that fails the build, or `'never'`.                                                                                                                |
+| `rules`           | `{}`         | Rule id to `'off'` or a severity.                                                                                                                                  |
+| `budgets`         | `{}`         | Size limits in bytes per category ([budgets.md](budgets.md)).                                                                                                      |
+| `optimize`        | `false`      | Has no effect in the module: there is no built-in optimizer ([optimization.md](optimization.md)). It warns.                                                        |
+| `report.json`     | not set      | Path of the JSON report, relative to the Nuxt root directory. Module only ([JSON report](#json-report)).                                                           |
+| `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`.                                                        |
+| `report.terminal` | `'summary'`  | `'detailed'` prints every finding, the bundle sizes, and diagnostics after the summary ([detailed report](reporting.md#detailed-terminal-report)). Never in color. |
 
 `frameworkShield: false` disables the module. The Core options are described in
 [configuration.md](configuration.md). `report` is read by the module only: it is removed before Core
@@ -382,10 +383,18 @@ opt-in, and its validation messages are the same as the Vite plugin's.
 | Skipped audits      | With `audit: false` or `noPublicDir`, nothing is written or deleted, and the skip message ends with `The JSON report was not updated.`                                                                                                                    |
 | Failed builds       | When the client build or prerendering fails, Nitro never reaches `compiled`: the previous report stays as it was, and no message says so.                                                                                                                 |
 
+### Detailed terminal report
+
+`report: { terminal: 'detailed' }` prints `formatTerminalReport` instead of the text summary: the
+same summary first, then every finding by severity, the bundle sizes, and the diagnostics
+([detailed terminal report](reporting.md#detailed-terminal-report)). It is one `info` message
+through the module's logger (see [Logging](#logging)), without color, since build logs often go to
+files and CI. It does not need `report.json`, and changes nothing else.
+
 ### Logging
 
 The module prints through a logger derived from Nitro's, `nitro.logger.create({ level:
-nuxt.options.logLevel })`: the summary and the skip messages as `info`, the `optimize` warning as
+nuxt.options.logLevel })`: the summary (or the detailed report) and the skip messages as `info`, the `optimize` warning as
 `warn`. Nuxt 4 sets Nitro's own logger to warnings only during builds (`logLevel: 1` for Nitro in
 `@nuxt/nitro-server` 4.7.1; Nuxt 3 keeps 3), which would hide the summary. The derived logger follows
 the Nuxt log level instead and does not change Nitro's logger:
@@ -441,7 +450,8 @@ Move the options from `modules: [['@framework-shield/nuxt', { … }]]` to `frame
 
 ### Invalid `report` option
 
-These follow `report:`, `report.json:`, or `report.brotli:` in a `ConfigValidationError`
+These follow `report:`, `report.json:`, `report.brotli:`, or `report.terminal:` in a
+`ConfigValidationError`
 (`Invalid Framework Shield configuration:`), next to Core's own problems:
 
 ```text
@@ -449,7 +459,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli".
+unknown option "{key}". Valid options: "json", "brotli", "terminal".
 ```
 
 ```text
@@ -464,8 +474,12 @@ expected a non-empty path.
 expected a boolean, received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, and `brotli`, a boolean:
-`report: { json: 'reports/fs.json', brotli: true }`.
+```text
+expected "summary" or "detailed", received {received}.
+```
+
+Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
+`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed' }`.
 
 ```text
 "{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-import { EXIT, run, withoutPaths } from './run.js'
+import { EXIT, run, supportsColor, withoutPaths } from './run.js'
 
-run(process.argv.slice(2), process).then(
+run(process.argv.slice(2), process, { color: supportsColor(process.stdout, process.env) }).then(
   (code) => {
     process.exitCode = code
   },

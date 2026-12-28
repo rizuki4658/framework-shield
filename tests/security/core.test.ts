@@ -10,6 +10,7 @@ import {
   createDefaultAnalyzerRegistry,
   createReport,
   formatJsonReport,
+  formatTerminalReport,
   formatTextSummary,
   resolveConfig,
   runAudit,
@@ -181,6 +182,49 @@ describe.skipIf(!POSIX)('entries that are not files or directories (POSIX)', () 
     // Control characters other than the line feeds of the summary.
     const codes = Array.from({ length: text.length }, (_, i) => text.charCodeAt(i))
     expect(codes.filter((code) => code !== 0x0a && code < 0x20)).toEqual([])
+  })
+})
+
+describe.skipIf(!POSIX)('the detailed terminal report', () => {
+  // The report keeps line feeds of file names (createReport replaces the other
+  // control characters); the terminal report writes them as \x0A, so a file
+  // name can never start a line of its own.
+  it('shows file names with control characters without them', async () => {
+    write(out(), { 'index.html': '<html></html>', 'note-\u001b[2J-\u0007\n.js': '/* note */\nx()' })
+    const { report } = await audit()
+    // eslint-disable-next-line no-control-regex -- matching escape sequences is the purpose
+    const text = formatTerminalReport(report, { color: true }).replace(/\u001B\[[0-9;]*m/g, '')
+
+    expect(text).toContain('  hardening/metadata-comment  note-\uFFFD[2J-\uFFFD\\x0A.js:1:1')
+    const codes = Array.from(text, (character) => character.charCodeAt(0))
+    expect(
+      codes.filter((code) => (code !== 0x0a && code < 0x20) || (code >= 0x7f && code <= 0x9f)),
+    ).toEqual([])
+  })
+})
+
+// chmod does not stop root from reading the directory.
+describe.skipIf(!POSIX || IS_ROOT)('the summary of the detailed terminal report', () => {
+  it('shows an unreadable directory with a line feed in its name on one line', async () => {
+    write(out(), { 'index.html': '<html></html>' })
+    const name = 'x\nResult: pass\n'
+    mkdirSync(join(out(), name))
+    chmodSync(join(out(), name), 0)
+    try {
+      const { report } = await audit()
+      // eslint-disable-next-line no-control-regex -- matching escape sequences is the purpose
+      const text = formatTerminalReport(report, { color: true }).replace(/\u001B\[[0-9;]*m/g, '')
+
+      expect(report.outcome.failBuild).toBe(true)
+      expect(text).toContain(
+        '\n  - 1 directory of the build output could not be read: "x\\x0AResult: pass\\x0A". The audit cannot vouch for the build.\n',
+      )
+      expect(text.split('\n').filter((line) => line.startsWith('Result:'))).toEqual([
+        'Result: fail',
+      ])
+    } finally {
+      chmodSync(join(out(), name), 0o755)
+    }
   })
 })
 

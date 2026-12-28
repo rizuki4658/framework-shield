@@ -1,0 +1,33 @@
+Framework Shield
+Audit: passed (fail on: critical)
+Findings: 7 (critical 0, high 0, medium 1, low 0, informational 6)
+Optimization: not run
+Result: pass
+
+Medium (1)
+  hardening/vue-development-build  vue.global.js
+    "vue.global.js" contains the Vue development build (the HMR runtime, development warnings, the development build notice).
+
+Informational (6)
+  fingerprint/vue-app-container-attribute
+    Signature "vue-app-container-attribute": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.
+  fingerprint/vue-app-container-property
+    Signature "vue-app-container-property": Vue stores the application instance on its mount container as the __vue_app__ property. Found 3 occurrences in 1 file.
+  fingerprint/vue-global-flag
+    Signature "vue-global-flag": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.
+  fingerprint/vue-reactive-flag
+    Signature "vue-reactive-flag": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  hardening/metadata-comment  app.js:1:1
+    "app.js" contains 1 comment at the start of the file that is neither a license comment nor a functional marker. Review whether production needs them.
+  hardening/metadata-license-comment  vue.global.js:1:1
+    "vue.global.js" starts with 1 license or copyright comment. Keep it: the license of the code may require it. It contains 1 version identifier.
+
+Bundle without source maps (gzip level 9, Brotli not measured)
+  Category  Files       Raw      Gzip
+  script        2  616.0 kB  137.5 kB
+  style         0       0 B       0 B
+  html          1     334 B     217 B
+  asset         0       0 B       0 B
+  other         0       0 B       0 B
+  all           3  616.3 kB  137.7 kB

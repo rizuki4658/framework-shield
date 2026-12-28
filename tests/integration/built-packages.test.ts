@@ -70,6 +70,7 @@ describe('built packages', () => {
       'createSourceMapAnalyzer',
       'defineConfig',
       'formatJsonReport',
+      'formatTerminalReport',
       'formatTextSummary',
       'isConfidence',
       'isPathInside',
@@ -81,6 +82,7 @@ describe('built packages', () => {
       'measureBundle',
       'measureBundleMetrics',
       'measureReportMetrics',
+      'printable',
       'redact',
       'resolveConfig',
       'runAudit',
@@ -583,6 +585,27 @@ describe('built packages', () => {
       const { stdout } = await execFileAsync(process.execPath, [resolveCliBin(), 'audit', output])
       expect(stdout).toContain('Framework Shield\n')
       expect(stdout).toContain('Result: pass')
+    } finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('prints the detailed report without color when stdout is not a terminal', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'framework-shield-bin-'))
+    try {
+      const output = join(root, 'out')
+      await mkdir(output)
+      await writeFile(join(output, 'app.js'), '/* note */\nconsole.log("ok");\n')
+      // A pipe is not a terminal: no color, whatever NO_COLOR and FORCE_COLOR say.
+      for (const env of [{}, { NO_COLOR: '' }, { FORCE_COLOR: '3' }]) {
+        const { stdout } = await execFileAsync(
+          process.execPath,
+          [resolveCliBin(), 'audit', output, '--report-terminal', 'detailed'],
+          { env: { ...process.env, NO_COLOR: undefined, FORCE_COLOR: undefined, ...env } },
+        )
+        expect(stdout).toContain('\nInformational (1)\n  hardening/metadata-comment  app.js:1:1\n')
+        expect(stdout).not.toContain('\u001B')
+      }
     } finally {
       await rm(root, { recursive: true, force: true })
     }

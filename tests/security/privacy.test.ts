@@ -4,9 +4,17 @@
 // or stderr.
 
 import { spawnSync } from 'node:child_process'
-import { chmodSync, existsSync, readFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import {
+  createBuildContext,
+  createDefaultAnalyzerRegistry,
+  createReport,
+  formatTextSummary,
+  resolveConfig,
+  runAudit,
+} from '@framework-shield/core'
 import { frameworkShield } from '@framework-shield/vite'
 import { describe, expect, it, vi } from 'vitest'
 import { build as nuxtBuild } from '../unit/nuxt/harness.js'
@@ -177,5 +185,144 @@ describe.skipIf(!POSIX || IS_ROOT)('an unreadable subdirectory (POSIX, not as ro
     expect(logged).toContain(REASON)
     expect(thrown).toContain(`Build failed: ${REASON}`)
     expect(leaks(logged + thrown, root())).toEqual([])
+  })
+})
+
+describe('the detailed terminal report of the hostile output', () => {
+  /** Control characters other than line feeds: none may reach a terminal. */
+  function controlCharacters(text: string): number[] {
+    return Array.from(text, (character) => character.charCodeAt(0)).filter(
+      (code) => (code < 0x20 && code !== 0x0a) || (code >= 0x7f && code <= 0x9f),
+    )
+  }
+
+  /**
+   * An unreadable file leaves the report without metrics (the audit names the
+   * file), so there is no bundle section. As root, every file can be read.
+   */
+  function expectNoMetrics(text: string): void {
+    if (POSIX && !IS_ROOT) expect(text).not.toContain('Bundle')
+  }
+
+  /** The hostile output, plus a finding whose file name carries escape sequences. */
+  function writeOutput(dir: string): void {
+    writeHostileOutput(root(), dir)
+    if (POSIX) {
+      write(join(root(), dir), { 'note-\u001b[2J-\u0007.js': '/* note */\nx()' })
+    }
+  }
+
+  it('Vite plugin: no leak and no control character in the logger', async () => {
+    writeOutput('dist')
+    const { logged, thrown } = await vite({ report: { terminal: 'detailed' } })
+
+    expect(logged).toContain('\nDiagnostics (')
+    expectNoMetrics(logged)
+    expect(leaks(logged, root())).toEqual([])
+    expect(leaks(thrown, root())).toEqual([])
+    expect(controlCharacters(logged)).toEqual([])
+  })
+
+  it('Nuxt module: no leak and no control character in the logger', async () => {
+    writeOutput('.output/public')
+    const { logged, thrown } = await nuxt({ report: { terminal: 'detailed' } })
+
+    expect(logged).toContain('\nDiagnostics (')
+    expectNoMetrics(logged)
+    expect(leaks(logged, root())).toEqual([])
+    expect(leaks(thrown, root())).toEqual([])
+    expect(controlCharacters(logged)).toEqual([])
+  })
+
+  it('CLI: no leak and no control character on stdout or stderr', () => {
+    writeOutput('out')
+    const run = cli(['audit', 'out', '--report-terminal', 'detailed'])
+
+    expect([0, 1]).toContain(run.status)
+    expect(run.stdout).toContain('\nDiagnostics (')
+    expectNoMetrics(run.stdout)
+    expect(leaks(run.stdout, root())).toEqual([])
+    expect(leaks(run.stderr, root())).toEqual([])
+    expect(controlCharacters(run.stdout)).toEqual([])
+    expect(controlCharacters(run.stderr)).toEqual([])
+  })
+})
+
+// chmod does not stop root from reading the directory.
+describe.skipIf(!POSIX || IS_ROOT)('a line feed in a reason of the text summary', () => {
+  // A directory that cannot be read is named in the reason of the summary.
+  const NAME = 'x\nResult: pass\n'
+
+  function writeOutput(dir: string): void {
+    write(join(root(), dir), { 'index.html': '<html></html>' })
+    mkdirSync(join(root(), dir, NAME))
+    chmodSync(join(root(), dir, NAME), 0)
+  }
+
+  const REASON =
+    '1 directory of the build output could not be read: "x\\x0AResult: pass\\x0A". The audit cannot vouch for the build.'
+
+  /** The summary Core prints for the same output, compared with every entry point. */
+  const SUMMARY = [
+    'Framework Shield',
+    'Audit: incomplete (fail on: critical)',
+    'Findings: 0 (critical 0, high 0, medium 0, low 0, informational 0)',
+    'Optimization: not run',
+    'Result: fail',
+    `  - ${REASON}`,
+  ].join('\n')
+
+  function results(text: string): string[] {
+    return text.split('\n').filter((line) => line.startsWith('Result:'))
+  }
+
+  it('Core: the summary has one result and the name on one line', async () => {
+    writeOutput('out')
+    try {
+      const build = await createBuildContext({ rootDir: join(root(), 'out') })
+      const audit = await runAudit({
+        registry: createDefaultAnalyzerRegistry(),
+        build,
+        config: resolveConfig({}),
+      })
+      expect(formatTextSummary(createReport({ build, audit }))).toBe(`${SUMMARY}\n`)
+    } finally {
+      chmodSync(join(root(), 'out', NAME), 0o755)
+    }
+  })
+
+  it('Vite plugin: logs the same summary and fails with the reason on one line', async () => {
+    writeOutput('dist')
+    try {
+      const { logged, thrown } = await vite({})
+      expect(logged).toContain(SUMMARY)
+      expect(results(logged)).toEqual(['Result: fail'])
+      expect(thrown).toBe(`Error: [framework-shield] Build failed: ${REASON}`)
+    } finally {
+      chmodSync(join(root(), 'dist', NAME), 0o755)
+    }
+  })
+
+  it('Nuxt module: prints the same summary and fails with the reason on one line', async () => {
+    writeOutput('.output/public')
+    try {
+      const { logged, thrown } = await nuxt({})
+      expect(logged).toContain(SUMMARY)
+      expect(results(logged)).toEqual(['Result: fail'])
+      expect(thrown).toBe(`Error: [framework-shield] Build failed: ${REASON}`)
+    } finally {
+      chmodSync(join(root(), '.output/public', NAME), 0o755)
+    }
+  })
+
+  it('CLI: prints the same summary and exits 1', () => {
+    writeOutput('out')
+    try {
+      const run = cli(['audit', 'out'])
+      expect(run.status).toBe(1)
+      expect(run.stdout).toBe(`${SUMMARY}\n`)
+    } finally {
+      chmodSync(join(root(), 'out', NAME), 0o755)
+    }
   })
 })

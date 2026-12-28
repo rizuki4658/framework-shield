@@ -487,6 +487,25 @@ async function main() {
         )
         e.ok(hashTree(output) === before, 'the output changed during the audit')
         results.record(`${name}: default and .mjs configuration`, e.failed)
+
+        // The detailed terminal report: the same summary first, one block per
+        // finding, no color through a pipe, and no local path.
+        const t = expectations()
+        const detailed = cli(nodeVersion, ['audit', output, '--report-terminal', 'detailed'], {
+          cwd,
+        })
+        t.status(detailed, audit.status)
+        const [summary] = detailed.out.split('\n\n')
+        t.ok(audit.out.startsWith(`${summary}\n`), 'the detailed report changes the summary')
+        const blocks = detailed.out.match(/^ {2}[a-z]+\/[a-z0-9-]+(?: {2}.*)?$/gm) ?? []
+        t.ok(
+          blocks.length === (report?.audit?.findings.length ?? -1),
+          `${String(blocks.length)} finding blocks for ${String(report?.audit?.findings.length)} findings`,
+        )
+        t.has(detailed, '\nBundle without source maps (gzip level 9, Brotli not measured)\n')
+        t.lacks(detailed, '\u001B')
+        t.lacks(detailed, work)
+        results.record(`${name}: --report-terminal detailed`, t.failed)
       }
 
       for (const [name, output] of outputs.filter(([n]) => MEDIUM_OUTPUTS.includes(n))) {

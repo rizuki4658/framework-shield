@@ -65,6 +65,7 @@ describe('CLI configuration files: discovery', () => {
       reportJson: undefined,
       reportJsonPath: undefined,
       reportBrotli: false,
+      reportTerminal: 'summary',
     })
   })
 
@@ -158,7 +159,7 @@ describe('CLI configuration files: contents', () => {
       /^framework-shield\.config\.json: Invalid configuration:\n {2}- failOn: /,
     )
     expect(message).toContain(
-      '\n  - report: unknown option "html". Valid options: "json", "brotli".',
+      '\n  - report: unknown option "html". Valid options: "json", "brotli", "terminal".',
     )
     expect(message).toContain('\n  - report.json: expected a string, received 1.')
   })
@@ -270,5 +271,104 @@ describe('CLI configuration files: report.brotli and the report metrics', () => 
     expect(metrics?.all.gzip).toBeGreaterThan(0)
     expect(metrics?.all.brotli === undefined).toBe(!brotli)
     expect(metrics?.runtime.brotliQuality).toBe(brotli ? 11 : undefined)
+  })
+})
+
+describe('CLI configuration files: report.terminal and --report-terminal', () => {
+  // out/app.js has no finding; a leading comment adds an informational one.
+  beforeEach(() => {
+    writeFileSync(join(root, 'out', 'app.js'), '/* note */\nconsole.log("ok");\n')
+  })
+
+  it('reads report.terminal, "summary" by default', async () => {
+    write('framework-shield.config.json', '{ "report": { "terminal": "detailed" } }')
+    expect((await loadConfig({ cwd: root })).reportTerminal).toBe('detailed')
+    write('framework-shield.config.json', '{}')
+    expect((await loadConfig({ cwd: root })).reportTerminal).toBe('summary')
+  })
+
+  it.each<[string, string]>([
+    ['"verbose"', 'expected "summary" or "detailed", received "verbose".'],
+    ['false', 'expected "summary" or "detailed", received false.'],
+    ['{}', 'expected "summary" or "detailed", received a value of type object.'],
+  ])('rejects report.terminal %s', async (value, message) => {
+    write('framework-shield.config.json', `{ "report": { "terminal": ${value} } }`)
+    expect(await loadError()).toContain(`\n  - report.terminal: ${message}`)
+  })
+
+  const SUMMARY_LINES = 5
+
+  it.each<[string, string | undefined, readonly string[], boolean]>([
+    ['the text summary by default', undefined, [], false],
+    ['the detailed report from report.terminal', '"detailed"', [], true],
+    [
+      'the detailed report from --report-terminal',
+      undefined,
+      ['--report-terminal', 'detailed'],
+      true,
+    ],
+    [
+      'the text summary when --report-terminal replaces report.terminal',
+      '"detailed"',
+      ['--report-terminal=summary'],
+      false,
+    ],
+    [
+      'the detailed report when --report-terminal replaces report.terminal',
+      '"summary"',
+      ['--report-terminal', 'detailed'],
+      true,
+    ],
+  ])('prints %s', async (_case, terminal, args, detailed) => {
+    if (terminal !== undefined) {
+      write('framework-shield.config.json', `{ "report": { "terminal": ${terminal} } }`)
+    }
+    const io = capture()
+    expect(await run(['audit', 'out', ...args], io.io, { cwd: root })).toBe(EXIT.passed)
+
+    const lines = io.out().trimEnd().split('\n')
+    if (detailed) {
+      expect(lines.slice(SUMMARY_LINES)).toEqual([
+        '',
+        'Informational (1)',
+        '  hardening/metadata-comment  app.js:1:1',
+        expect.stringContaining('"app.js" contains 1 comment'),
+        '',
+        'Bundle without source maps (gzip level 9, Brotli not measured)',
+        expect.stringMatching(/^ {2}Category {2}Files {3}Raw +Gzip$/),
+        expect.stringMatching(/^ {2}script {8}1 {2}30 B +\d+ B$/),
+        '  style         0   0 B   0 B',
+        '  html          0   0 B   0 B',
+        '  asset         0   0 B   0 B',
+        '  other         0   0 B   0 B',
+        expect.stringMatching(/^ {2}all {11}1 {2}30 B +\d+ B$/),
+      ])
+    } else {
+      expect(lines).toHaveLength(SUMMARY_LINES)
+    }
+    expect(io.out()).not.toContain('\u001B')
+    expect(io.err()).toBe('')
+  })
+
+  it('colors the detailed report only when run() is told to', async () => {
+    const plain = capture()
+    const colored = capture()
+    await run(['audit', 'out', '--report-terminal', 'detailed'], plain.io, { cwd: root })
+    await run(['audit', 'out', '--report-terminal', 'detailed'], colored.io, {
+      cwd: root,
+      color: true,
+    })
+
+    expect(colored.out()).toContain('\u001B[2mInformational (1)\u001B[0m')
+    expect(colored.out()).toContain('Result: \u001B[32mpass\u001B[0m')
+    // eslint-disable-next-line no-control-regex -- matching escape sequences is the purpose
+    expect(colored.out().replace(/\u001B\[[0-9;]*m/g, '')).toBe(plain.out())
+  })
+
+  it('never colors the text summary', async () => {
+    const io = capture()
+    await run(['audit', 'out'], io.io, { cwd: root, color: true })
+
+    expect(io.out()).not.toContain('\u001B')
   })
 })
