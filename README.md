@@ -189,18 +189,18 @@ framework-shield/
 
 ## Roadmap
 
-| Phase | Scope                                                               | Status         |
-| ----- | ------------------------------------------------------------------- | -------------- |
-| 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done        |
-| 2     | Core Engine                                                         | ✅ Done        |
-| 3     | Fingerprint Detection                                               | ✅ Done        |
-| 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done        |
-| 5     | Vite Adapter                                                        | ✅ Done        |
-| 6     | Nuxt Adapter                                                        | ✅ Done        |
-| 7     | Standalone CLI                                                      | ✅ Done        |
-| 8     | Quality Assurance                                                   | 🚧 In progress |
-| 9     | Reporting                                                           | ⏳             |
-| 10    | Release                                                             | ⏳             |
+| Phase | Scope                                                               | Status  |
+| ----- | ------------------------------------------------------------------- | ------- |
+| 1     | Foundation: monorepo, TypeScript, package config, lint, test, build | ✅ Done |
+| 2     | Core Engine                                                         | ✅ Done |
+| 3     | Fingerprint Detection                                               | ✅ Done |
+| 4     | Optimization Engine, development artifact and source map auditing   | ✅ Done |
+| 5     | Vite Adapter                                                        | ✅ Done |
+| 6     | Nuxt Adapter                                                        | ✅ Done |
+| 7     | Standalone CLI                                                      | ✅ Done |
+| 8     | Quality Assurance                                                   | ✅ Done |
+| 9     | Reporting                                                           | ⏳      |
+| 10    | Release                                                             | ⏳      |
 
 ### Phase 2 — Core Engine
 
@@ -283,14 +283,14 @@ CLI's scope.
 Evidence about the existing packages; no report schema changes, product features, or optimizers.
 Results are recorded in [docs/quality.md](docs/quality.md).
 
-| Step | Scope                                                                                                                                                                       | Status                  |
-| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------- |
-| 1    | Coverage baseline (`pnpm test:coverage`), without thresholds ([docs](docs/quality.md#coverage-baseline-phase-8-step-1))                                                     | ✅ Done                 |
-| 2    | Golden reports of the fixtures, with a reviewed update script ([docs](docs/quality.md#golden-reports-phase-8-step-2))                                                       | ✅ Done                 |
-| 3    | Security regression suite: hostile build directories, malformed inputs, privacy checks, dependency audit ([docs](docs/quality.md#security-regression-suite-phase-8-step-3)) | ✅ Done                 |
-| 4    | Build comparison: example output with and without the adapters ([docs](docs/quality.md#build-comparison-phase-8-step-4))                                                    | ✅ Done                 |
-| 5    | Performance benchmarks, informational ([docs](docs/quality.md#performance-benchmarks-phase-8-step-5))                                                                       | ✅ Done                 |
-| 6    | CI integration, GitHub Actions ([docs](docs/quality.md#continuous-integration-phase-8-step-6))                                                                              | 🚧 Pending verification |
+| Step | Scope                                                                                                                                                                       | Status  |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Coverage baseline (`pnpm test:coverage`), without thresholds ([docs](docs/quality.md#coverage-baseline-phase-8-step-1))                                                     | ✅ Done |
+| 2    | Golden reports of the fixtures, with a reviewed update script ([docs](docs/quality.md#golden-reports-phase-8-step-2))                                                       | ✅ Done |
+| 3    | Security regression suite: hostile build directories, malformed inputs, privacy checks, dependency audit ([docs](docs/quality.md#security-regression-suite-phase-8-step-3)) | ✅ Done |
+| 4    | Build comparison: example output with and without the adapters ([docs](docs/quality.md#build-comparison-phase-8-step-4))                                                    | ✅ Done |
+| 5    | Performance benchmarks, informational ([docs](docs/quality.md#performance-benchmarks-phase-8-step-5))                                                                       | ✅ Done |
+| 6    | CI integration, GitHub Actions ([docs](docs/quality.md#continuous-integration-phase-8-step-6))                                                                              | ✅ Done |
 
 ## License
 

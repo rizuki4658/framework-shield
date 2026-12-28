@@ -408,10 +408,8 @@ Run on 2026-12-28: Node.js 22.24.0, macOS 14.2 (Darwin 23.2.0) arm64, Apple M2 (
 
 ## Continuous integration (Phase 8 STEP 6)
 
-Two GitHub Actions workflows. **Status: written and checked locally, not yet run on GitHub.** The
-behavior of the Linux and Windows runners is not verified, and no platform support is claimed until
-the jobs have passed there. The results of the first runs, including the compatibility matrices,
-will be recorded in this section.
+Two GitHub Actions workflows. **Status: every job of both workflows passed on GitHub-hosted runners
+on 2026-12-28, at commit `1d396ec`** (see [Results on GitHub Actions](#results-on-github-actions)).
 
 ### `.github/workflows/ci.yml` (every push to `main` and every pull request)
 
@@ -443,7 +441,7 @@ will be recorded in this section.
   `FS_EXPECTED_NODE_MAJOR`, which the `test` job sets to the matrix version. A dedicated step runs it
   with `--silent=false` so the version is in the log; it also runs in the whole suite. Without the
   variable (local runs) it only prints the version.
-- **The Windows subset** (`test:core-cli`, 27 files, 746 tests locally on macOS) is
+- **The Windows subset** (`test:core-cli`, 27 files, 750 tests locally on macOS) is
   `tests/unit/core`, `tests/unit/cli`, the golden reports, `tests/security/core.test.ts`, and
   `tests/examples/cli.test.ts` (the built CLI bin on the documented commands). No Vite or Nuxt test
   is part of it. Tests that rely on POSIX file modes, permissions, FIFOs, or symbolic links are
@@ -465,6 +463,44 @@ Each Linux x64 archive is downloaded from `https://nodejs.org/dist/` (`curl --pr
 line in the release's `SHASUMS256.txt` is checked with `sha256sum -c` (a mismatch or a missing line
 stops the job, under `set -euo pipefail`), and only then extracted; the archive is removed afterwards.
 The versions reach the shell through an environment variable and must match `x.y.z`.
+
+### Results on GitHub Actions
+
+All at commit `1d396ec` on `main`.
+
+**CI #2** ([run 52260430920](https://github.com/rizuki4658/framework-shield/actions/runs/52260430920),
+`push`, 2026-12-28 08:51–08:53 UTC):
+
+| Job                                                               | Runner           | Duration | Result     |
+| ----------------------------------------------------------------- | ---------------- | -------- | ---------- |
+| Build, typecheck, lint, format, Node.js 14 and 20 runtime (Linux) | `ubuntu-latest`  | 54 s     | ✅ success |
+| Tests on Node.js 22 (Linux)                                       | `ubuntu-latest`  | 102 s    | ✅ success |
+| Tests on Node.js 24 (Linux)                                       | `ubuntu-latest`  | 101 s    | ✅ success |
+| Core and CLI tests (Windows)                                      | `windows-latest` | 71 s     | ✅ success |
+
+**Compatibility #1**
+([run 52261634325](https://github.com/rizuki4658/framework-shield/actions/runs/52261634325),
+`workflow_dispatch`, 2026-12-28 09:00–09:08 UTC):
+
+| Job                | Node.js                                     | Duration | Result     |
+| ------------------ | ------------------------------------------- | -------- | ---------- |
+| `test:compat:vite` | 20.19.1, 22.24.0                            | 67 s     | ✅ success |
+| `test:compat:cli`  | 14.18.0, 16.20.2, 20.19.1, 22.24.0, 24.24.0 | 70 s     | ✅ success |
+| `test:compat:nuxt` | 20.18.3, 20.19.1, 22.24.0, 24.24.0          | 473 s    | ✅ success |
+
+The exact 22.x and 24.x patch versions of `ci.yml` are in the job logs; the runtime step of the
+`test` job fails unless the major version of the test process is the matrix version.
+
+**Windows failure on the first run, and its fix.** CI #1
+([run 52256940583](https://github.com/rizuki4658/framework-shield/actions/runs/52256940583), commit
+`fe2a958`) passed on Linux but failed on Windows in
+`tests/security/core.test.ts > does not quote an absolute path that is not in the build output`: the
+finding called `sourceMappingURL=D:\a\…\secret.js.map` "an external URL" instead of a map that is not
+in the build output. The source map analyzer read the drive letter `D:` as a URL scheme. The path was
+not quoted either way, so nothing leaked, but the classification was wrong on every platform (an
+output built on Windows and audited on Linux too). Commit `1d396ec` treats Windows drive paths
+(`C:\…`, `C:/…`) and network paths (`\\server\…`) as file references, and adds unit tests for them, so
+Linux runs cover the case as well. No assertion was changed.
 
 ### Security
 
@@ -495,8 +531,11 @@ machine where the workflows were written, so it could not be tested; it is not p
   `…/packages/vite/dist/index.js`, and the Vite example build printed the summary with
   `Result: pass` (checked with Node.js 22 locally; see the `act` run for 20.19.0).
 - `test:core-cli` on macOS, and the checksum filter with a matching and a tampered file.
+- The `checks` and `test` jobs with [`act`](https://github.com/nektos/act) 0.2.99 in arm64 containers
+  (Docker Desktop, Apple M2), before the GitHub runs: as root, the user name checks and two `chmod`
+  tests of the disk writer failed; both now skip as root.
 
-Not checked: any run on GitHub, Windows itself, and Linux.
+The GitHub runs above superseded these local checks for Linux and Windows.
 
 ## Skipped tests
 
