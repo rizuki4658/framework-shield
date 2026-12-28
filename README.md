@@ -278,6 +278,20 @@ CLI's scope.
 | 4    | Compatibility tests with packed packages on Node.js 14.18–24 and on Vite 2–4 and Nuxt 3.14 build output    | ✅ Done |
 | 5    | Documentation and examples                                                                                 | ✅ Done |
 
+### Phase 8 — Quality Assurance
+
+Evidence about the existing packages; no report schema changes, product features, or optimizers.
+Results are recorded in [docs/quality.md](docs/quality.md).
+
+| Step | Scope                                                                                                                   | Status  |
+| ---- | ----------------------------------------------------------------------------------------------------------------------- | ------- |
+| 1    | Coverage baseline (`pnpm test:coverage`), without thresholds ([docs](docs/quality.md#coverage-baseline-phase-8-step-1)) | ✅ Done |
+| 2    | Golden reports of the fixtures, with a reviewed update script                                                           | ⏳      |
+| 3    | Security regression suite: hostile build directories, malformed inputs, privacy checks, dependency audit                | ⏳      |
+| 4    | Build comparison: example output with and without the adapters                                                          | ⏳      |
+| 5    | Performance benchmarks (informational)                                                                                  | ⏳      |
+| 6    | CI integration (GitHub Actions)                                                                                         | ⏳      |
+
 ## License
 
 MIT

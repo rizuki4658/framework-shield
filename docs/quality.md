@@ -12,7 +12,8 @@ pnpm test:coverage
 Builds the packages, then runs every Vitest project (`unit`, `fingerprint`, `hardening`,
 `performance`, `integration`, `examples`) with V8 coverage over `packages/*/src/**/*.ts`. The text
 report is printed; `tests/coverage/` (ignored by Git) holds `coverage-summary.json` and an HTML
-report. No threshold is set: the numbers below are a baseline for review.
+report. No threshold is set: the numbers below are a baseline, and thresholds are reconsidered
+after the security regression suite (STEP 3).
 
 ### What is measured
 
@@ -50,38 +51,38 @@ Every line the baseline reports as not executed, classified:
 - **Defensive:** a fallback for a state the callers do not produce today; a test needs a contrived
   input.
 
-| File                                      | Lines      | What                                                                                    | Kind        |
-| ----------------------------------------- | ---------- | --------------------------------------------------------------------------------------- | ----------- |
-| `cli/src/bin.ts`                          | 4–12       | The process entry point.                                                                | Measurement |
-| `cli/src/args.ts`                         | 111        | A second positional argument (`audit a b`) → `unexpectedArgument`.                      | Gap         |
-| `cli/src/config.ts`                       | 47         | `describe()` of an array or a string in a `report` issue.                               | Gap         |
-| `cli/src/config.ts`                       | 98         | A `.json` file that exists but cannot be read (for example `EACCES`).                   | Gap         |
-| `cli/src/config.ts`                       | 122–126    | `report` that is not an object (`reportNotObject`).                                     | Gap         |
-| `cli/src/config.ts`                       | 135        | `report` without `json`.                                                                | Gap         |
-| `cli/src/config.ts`                       | 145–146    | An empty `report.json` (`reportJsonEmpty`).                                             | Gap         |
-| `cli/src/run.ts`                          | 61         | A directory `stat` error other than `ENOENT` (for example `EACCES`), rethrown → exit 3. | Gap         |
-| `cli/src/run.ts`                          | 134        | A thrown value that is not an `Error`.                                                  | Defensive   |
-| `core/src/build/context.ts`               | 45         | Two artifacts with the same path in the sort.                                           | Defensive   |
-| `core/src/build/context.ts`               | 79         | An entry that is neither a file nor a directory (FIFO, socket) → `unsupported-entry`.   | Gap         |
-| `core/src/build/context.ts`               | 107        | A root `stat` error other than `ENOENT`, rethrown.                                      | Gap         |
-| `core/src/config/validate.ts`             | 191        | A budget entry whose value is `undefined`.                                              | Gap         |
-| `core/src/fingerprint/analyzer.ts`        | 72         | A custom signature whose `runtimeRequired` is not a boolean.                            | Gap         |
-| `core/src/fingerprint/catalog/summary.ts` | 31         | Two equal rule IDs in the sort.                                                         | Defensive   |
-| `core/src/fingerprint/match.ts`           | 62         | A snippet whose end would split a surrogate pair.                                       | Gap         |
-| `core/src/hardening/source-maps.ts`       | 94         | A source map that is valid JSON but not an object.                                      | Gap         |
-| `core/src/hardening/source-maps.ts`       | 110        | A `data:` source map URL without a comma.                                               | Gap         |
-| `core/src/hardening/source-maps.ts`       | 119        | A `data:` source map URL that cannot be decoded.                                        | Gap         |
-| `core/src/optimization/pipeline.ts`       | 89         | An optimizer that throws something other than an `Error`.                               | Gap         |
-| `core/src/optimization/pipeline.ts`       | 181        | A read error other than invalid UTF-8 while optimizing.                                 | Gap         |
-| `core/src/optimization/pipeline.ts`       | 218        | An artifact kind the optimizer does not handle, in the write loop.                      | Gap         |
-| `core/src/optimization/protection.ts`     | 27, 35, 49 | SRI URLs that cannot be parsed or decoded, or are empty.                                | Gap         |
-| `core/src/performance/budgets.ts`         | 37–40      | The tie-break by path of two files with the same size in a budget finding.              | Gap         |
-| `core/src/report/report-file.ts`          | 38         | A report path whose every parent is missing up to the file system root.                 | Defensive   |
-| `core/src/report/sanitize.ts`             | 43         | `os.homedir()` throwing.                                                                | Defensive   |
-| `core/src/report/sanitize.ts`             | 54         | A build root, working directory, or home directory that is a file system root.          | Gap         |
-| `nuxt/src/messages.ts`                    | 54         | `formatMessage` with a missing value (tested for Vite and the CLI, not for Nuxt).       | Gap         |
-| `nuxt/src/options.ts`                     | 53         | `report` without `json`.                                                                | Gap         |
-| `vite/src/index.ts`                       | 84         | `closeBundle` without a resolved configuration.                                         | Defensive   |
+| File                                      | Lines      | What                                                                                                                                                  | Kind        |
+| ----------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| `cli/src/bin.ts`                          | 4–12       | The process entry point. It runs in every CLI child process (integration, examples, smoke, compatibility), which in-process coverage does not record. | Measurement |
+| `cli/src/args.ts`                         | 111        | A second positional argument (`audit a b`) → `unexpectedArgument`.                                                                                    | Gap         |
+| `cli/src/config.ts`                       | 47         | `describe()` of an array or a string in a `report` issue.                                                                                             | Gap         |
+| `cli/src/config.ts`                       | 98         | A `.json` file that exists but cannot be read (for example `EACCES`).                                                                                 | Gap         |
+| `cli/src/config.ts`                       | 122–126    | `report` that is not an object (`reportNotObject`).                                                                                                   | Gap         |
+| `cli/src/config.ts`                       | 135        | `report` without `json`.                                                                                                                              | Gap         |
+| `cli/src/config.ts`                       | 145–146    | An empty `report.json` (`reportJsonEmpty`).                                                                                                           | Gap         |
+| `cli/src/run.ts`                          | 61         | A directory `stat` error other than `ENOENT` (for example `EACCES`), rethrown → exit 3.                                                               | Gap         |
+| `cli/src/run.ts`                          | 134        | A thrown value that is not an `Error`.                                                                                                                | Defensive   |
+| `core/src/build/context.ts`               | 45         | Two artifacts with the same path in the sort.                                                                                                         | Defensive   |
+| `core/src/build/context.ts`               | 79         | An entry that is neither a file nor a directory (FIFO, socket) → `unsupported-entry`.                                                                 | Gap         |
+| `core/src/build/context.ts`               | 107        | A root `stat` error other than `ENOENT`, rethrown.                                                                                                    | Gap         |
+| `core/src/config/validate.ts`             | 191        | A budget entry whose value is `undefined`.                                                                                                            | Gap         |
+| `core/src/fingerprint/analyzer.ts`        | 72         | A custom signature whose `runtimeRequired` is not a boolean.                                                                                          | Gap         |
+| `core/src/fingerprint/catalog/summary.ts` | 31         | Two equal rule IDs in the sort.                                                                                                                       | Defensive   |
+| `core/src/fingerprint/match.ts`           | 62         | A snippet whose end would split a surrogate pair.                                                                                                     | Gap         |
+| `core/src/hardening/source-maps.ts`       | 94         | A source map that is valid JSON but not an object.                                                                                                    | Gap         |
+| `core/src/hardening/source-maps.ts`       | 110        | A `data:` source map URL without a comma.                                                                                                             | Gap         |
+| `core/src/hardening/source-maps.ts`       | 119        | A `data:` source map URL that cannot be decoded.                                                                                                      | Gap         |
+| `core/src/optimization/pipeline.ts`       | 89         | An optimizer that throws something other than an `Error`.                                                                                             | Gap         |
+| `core/src/optimization/pipeline.ts`       | 181        | A read error other than invalid UTF-8 while optimizing.                                                                                               | Gap         |
+| `core/src/optimization/pipeline.ts`       | 218        | An artifact kind the optimizer does not handle, in the write loop.                                                                                    | Gap         |
+| `core/src/optimization/protection.ts`     | 27, 35, 49 | SRI URLs that cannot be parsed or decoded, or are empty.                                                                                              | Gap         |
+| `core/src/performance/budgets.ts`         | 37–40      | The tie-break by path of two files with the same size in a budget finding.                                                                            | Gap         |
+| `core/src/report/report-file.ts`          | 38         | A report path whose every parent is missing up to the file system root.                                                                               | Defensive   |
+| `core/src/report/sanitize.ts`             | 43         | `os.homedir()` throwing.                                                                                                                              | Defensive   |
+| `core/src/report/sanitize.ts`             | 54         | A build root, working directory, or home directory that is a file system root.                                                                        | Gap         |
+| `nuxt/src/messages.ts`                    | 54         | `formatMessage` with a missing value (tested for Vite and the CLI, not for Nuxt).                                                                     | Gap         |
+| `nuxt/src/options.ts`                     | 53         | `report` without `json`.                                                                                                                              | Gap         |
+| `vite/src/index.ts`                       | 84         | `closeBundle` without a resolved configuration.                                                                                                       | Defensive   |
 
 Paths are below `packages/`.
 
@@ -99,17 +100,28 @@ Branches are the weakest number (92.8 %). Files below 85 %:
 | `cli/src/config.ts`              | 80.7 %   | `report` validation (see above).                                            |
 | `cli/src/audit.ts`               | 83.3 %   | Line 71: a report write error that is not a `ReportWriteError` (`UNKNOWN`). |
 
-### Gaps for the next steps
+### Follow-up
 
-- **File system errors and unusual entries** (`EACCES`, FIFO, sockets, unreadable files) are not
-  tested in Core or the CLI. They belong to the security suite (STEP 3).
-- **Malformed source maps** (non-object JSON, broken `data:` URLs) are not tested: STEP 3.
-- **CLI `report` validation** has three untested issues (not an object, missing `json`, empty path),
-  although the same rules are tested in the Vite plugin and the Nuxt module.
-- **Optimization pipeline** error paths are untested. The pipeline has no built-in optimizers, so they
-  only run with optimizers registered by callers.
-- **Child processes are not measured.** The CLI bin and the real builds are covered by other tests,
-  but coverage cannot show it.
+The baseline adds no tests. The gaps are grouped by where they are addressed:
+
+**Security regression suite (STEP 3):**
+
+- file system errors and unusual entries (`EACCES`, FIFO, sockets, unreadable files) in Core and the
+  CLI;
+- malformed source maps (non-object JSON, broken `data:` URLs).
+
+**Follow-up regression tests** (recorded here, not part of STEP 1):
+
+- CLI `report` validation: not an object, missing `json`, and an empty path. The same rules are
+  tested in the Vite plugin and the Nuxt module.
+- A second positional argument to the CLI (`audit a b`).
+- `formatMessage` of the Nuxt module.
+- Error paths of the optimization pipeline with a registered custom optimizer. The pipeline has no
+  built-in optimizers, so these paths only run with optimizers registered by callers.
+
+**Not measured, not untested:** the CLI bin and the real Vite and Nuxt builds run in child processes,
+which coverage of the Vitest process cannot record. They are exercised by `tests/integration`,
+`tests/examples`, `tests/smoke`, and `pnpm test:compat:*`.
 
 ## Skipped tests
 
