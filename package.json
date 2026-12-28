@@ -34,6 +34,7 @@
     "fixtures:update": "node tests/fingerprint/scripts/update-fixtures.mjs",
     "golden:update": "pnpm --filter @framework-shield/tests run golden:update",
     "evidence:verify": "pnpm --filter @framework-shield/tests run evidence:verify",
+    "benchmark": "pnpm build && node tests/benchmark/benchmark.mjs",
     "measure:baseline": "pnpm --filter @framework-shield/measure run baseline",
     "measure:check": "pnpm --filter @framework-shield/measure run check"
   },
