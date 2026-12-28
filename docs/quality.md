@@ -305,6 +305,50 @@ figure fell from 95.2 % to 94.4 %: its `publicDirUnreadable` handling now only r
 public directory, because an unreadable one no longer throws. The CLI numbers are unchanged: the
 suite runs the CLI as a child process. No threshold is set yet.
 
+## Build comparison (Phase 8 STEP 4)
+
+`tests/examples/build-comparison.test.ts` (Vitest project `examples`, part of `pnpm test`) builds
+each example three times in the same temporary directory, with the built adapters of the
+workspace: **without** the adapter, **with** it (writing a JSON report to `reports/fs.json`, outside
+the output), and **without** it again as a **control**. It compares every file of the output by
+relative path and SHA-256.
+
+A file may differ between the builds with and without the adapter only if it also differs between
+the two control builds, and only in values that the normalization below explains; the normalization
+must also make the two control builds identical. Any other difference fails the test. A deliberate
+change (a plugin that emits an extra file, a module hook that appends to `robots.txt`) failed it.
+
+### Results
+
+Run on 2026-12-28 (macOS 14.2 arm64, Node.js 22.24.0):
+
+| Example                      | Command      | Output    | Files | Identical | Differ only in build timestamps |
+| ---------------------------- | ------------ | --------- | ----- | --------- | ------------------------------- |
+| `examples/vite` (Vite 8.4.4) | `vite build` | `dist`    | 2     | 2         | 0                               |
+| `examples/nuxt` (Nuxt 4.7.1) | `nuxi build` | `.output` | 130   | 124       | 6                               |
+
+The Vite output is byte for byte identical, and so are its control builds. For Nuxt, the adapter
+leaves the whole `.output` (public and server) unchanged apart from what changes between any two
+Nuxt builds.
+
+### Nondeterminism of Nuxt builds
+
+Found by building `examples/nuxt` twice without the module, then removing each cause:
+
+| Cause                                                            | Effect between two builds without the module                                                                                                  | Handling                                                                       |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Build directory name (copies in different folders)               | Server chunks contain comments with the project-relative path (`// .fs-test-…/app/app.vue`), so their hashed file names change                | All builds run in the same directory                                           |
+| Random `buildId` (a UUID per build)                              | The id is in `latest.json`, `_payload.json`, the prerendered HTML, `nitro.mjs`, and the file name `builds/meta/<id>.json` (16 files differed) | `buildId: 'build-comparison'` in both configurations                           |
+| Time of the build                                                | `nitro.json` `date`, `latest.json` and `builds/meta/*.json` `timestamp`, `prerenderedAt` in `about/_payload.json` and `about/index.html`      | ISO dates and millisecond timestamps within the run's time are replaced        |
+| Nitro's public asset manifest in `server/chunks/nitro/nitro.mjs` | Entry order changes between runs; `mtime` is the file time; `etag` changes with the files that contain timestamps                             | Entries sorted; each `etag` and `size` checked against its file, then replaced |
+
+With these, 6 files differ between the builds with and without the module, the same 6 that differ
+between the control builds, and they are identical after normalization. The list of these files is
+pinned in the test, so a new difference is investigated rather than accepted.
+
+Not covered: `nuxi generate`, the Vite example's SSR build (`--app`), and other Vite or Nuxt
+versions.
+
 ## Skipped tests
 
 All 77 skipped tests of the coverage baseline are in `tests/fingerprint/source-evidence.test.ts`.
