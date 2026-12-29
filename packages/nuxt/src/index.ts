@@ -1,11 +1,11 @@
 import { isAbsolute, resolve } from 'node:path'
-import { ConfigValidationError } from '@framework-shield/core'
+import { ConfigValidationError, isSamePath } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import type { NuxtModule } from 'nuxt/schema'
-import { auditPublicOutput, unsafeReason } from './audit.js'
+import { auditPublicOutput, displayPath, unsafeReason } from './audit.js'
 import type { NitroLike, ReportTarget } from './audit.js'
 import { assertCompatible } from './compatibility.js'
-import { MESSAGES } from './messages.js'
+import { formatMessage, MESSAGES } from './messages.js'
 import { resolveOptions } from './options.js'
 import type { ReportOptions } from './options.js'
 
@@ -48,21 +48,28 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
   if (Object.keys(inlineOptions).length > 0) {
     throw new Error(MESSAGES.inlineOptions)
   }
-  const { config, reportJson, reportBrotli, reportTerminal } = resolveOptions(options)
+  const { config, reportJson, reportBrotli, reportTerminal, reportHtml } = resolveOptions(options)
   if (nuxt.options.dev || nuxt.options._prepare) {
     return
   }
   const { rootDir, srcDir } = nuxt.options
   const publicDir = nuxt.options.dir.public
-  const report: ReportTarget | undefined =
-    reportJson === undefined
+  // Nuxt 3 keeps `dir.public` relative to the source directory; Nuxt 4 resolves it.
+  const sourcePublicDir = isAbsolute(publicDir) ? publicDir : resolve(srcDir, publicDir)
+  const target = (kind: 'json' | 'html', path: string | undefined): ReportTarget | undefined =>
+    path === undefined
       ? undefined
-      : {
-          root: rootDir,
-          file: resolve(rootDir, reportJson),
-          // Nuxt 3 keeps `dir.public` relative to the source directory; Nuxt 4 resolves it.
-          sourcePublicDir: isAbsolute(publicDir) ? publicDir : resolve(srcDir, publicDir),
-        }
+      : { kind, root: rootDir, file: resolve(rootDir, path), sourcePublicDir }
+  const report = target('json', reportJson)
+  const html = target('html', reportHtml)
+  if (report !== undefined && html !== undefined && isSamePath(report.file, html.file)) {
+    throw new ConfigValidationError([
+      {
+        path: 'report.html',
+        message: formatMessage(MESSAGES.reportSamePath, { path: displayPath(rootDir, html.file) }),
+      },
+    ])
+  }
   nuxt.hook('nitro:init', (instance) => {
     const nitro = instance as unknown as NitroLike & {
       hooks: { hook(name: 'compiled', handler: () => Promise<void>): void }
@@ -72,9 +79,14 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
     // changing Nitro's.
     // Checked before the build, when the Nitro output directories are known, and
     // again before the report is written.
-    const unsafe = report === undefined ? undefined : unsafeReason(report, nitro)
-    if (unsafe !== undefined) {
-      throw new ConfigValidationError([{ path: 'report.json', message: unsafe }])
+    const issues = [report, html].flatMap((item) => {
+      const unsafe = item === undefined ? undefined : unsafeReason(item, nitro)
+      return item === undefined || unsafe === undefined
+        ? []
+        : [{ path: `report.${item.kind ?? 'json'}`, message: unsafe }]
+    })
+    if (issues.length > 0) {
+      throw new ConfigValidationError(issues)
     }
     const logger = nitro.logger.create({ level: nuxt.options.logLevel })
     if (config.optimize) {
@@ -83,7 +95,7 @@ const frameworkShield: NuxtModule<FrameworkShieldNuxtOptions> = (inlineOptions, 
     // Public assets, prerendered pages, and compressed variants are complete
     // at `compiled`; at `prerender:done`, only the prerendered pages exist.
     nitro.hooks.hook('compiled', () =>
-      auditPublicOutput(config, nitro, logger, report, reportBrotli, reportTerminal),
+      auditPublicOutput(config, nitro, logger, report, reportBrotli, reportTerminal, html),
     )
   })
 }

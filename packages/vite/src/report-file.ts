@@ -1,5 +1,5 @@
-// Where the JSON report may be written, and writing it, with Core's
-// isPathInside and writeReportFile; the messages are the plugin's.
+// Where the JSON and HTML reports may be written, and writing them, with
+// Core's isPathInside and writeReportFile; the messages are the plugin's.
 
 import {
   isPathInside,
@@ -46,19 +46,27 @@ export function unsafeReason(
   return undefined
 }
 
+/** The format of a report file. */
+export type ReportKind = 'json' | 'html'
+
 /**
  * Writes the report atomically with Core's `writeReportFile`.
  *
  * @throws {Error} naming the path relative to `root` and the error code only.
  */
-export async function writeReportFile(root: string, file: string, content: string): Promise<void> {
+export async function writeReportFile(
+  root: string,
+  file: string,
+  content: string,
+  kind: ReportKind = 'json',
+): Promise<void> {
   try {
     await writeFile(file, content)
   } catch (error) {
     // Core's error has no path; the message here names it relative to the root.
     // eslint-disable-next-line preserve-caught-error
     throw new Error(
-      formatMessage(MESSAGES.reportWriteFailed, {
+      formatMessage(kind === 'json' ? MESSAGES.reportWriteFailed : MESSAGES.htmlReportWriteFailed, {
         path: displayPath(root, file),
         code: error instanceof ReportWriteError ? error.code : 'UNKNOWN',
       }),
@@ -66,6 +74,6 @@ export async function writeReportFile(root: string, file: string, content: strin
   }
 }
 
-export function reportFilePath(root: string, json: string): string {
-  return resolve(root, json)
+export function reportFilePath(root: string, path: string): string {
+  return resolve(root, path)
 }

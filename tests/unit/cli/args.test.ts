@@ -117,4 +117,21 @@ describe('CLI arguments', () => {
       parseArgs(['audit', './dist', '--report-terminal=summary', '--report-terminal=detailed']),
     ).toThrow(new UsageError('Option "--report-terminal" is given more than once.'))
   })
+
+  it('parses --report-html in both forms', () => {
+    expect(parseArgs(['audit', './dist', '--report-html', 'r.html'])).toEqual({
+      kind: 'audit',
+      directory: './dist',
+      reportHtml: 'r.html',
+    })
+    expect(parseArgs(['audit', '--report-html=r.html', '--report-json=r.json', './dist'])).toEqual({
+      kind: 'audit',
+      directory: './dist',
+      reportJson: 'r.json',
+      reportHtml: 'r.html',
+    })
+    expect(() => parseArgs(['audit', './dist', '--report-html'])).toThrow(
+      new UsageError('Option "--report-html" requires a value.'),
+    )
+  })
 })

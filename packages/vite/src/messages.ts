@@ -17,12 +17,15 @@ export const MESSAGES = {
   viteUnreadable: `${PLUGIN} supports ${SUPPORTED_VITE}, but the Vite version "{version}" could not be read. ${CLI_HINT}`,
 
   // Issues of a ConfigValidationError, shown after `report:`, `report.json:`,
-  // `report.brotli:`, or `report.terminal:`.
+  // `report.brotli:`, `report.terminal:`, or `report.html:`.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli", "terminal".',
+  reportUnknownOption:
+    'unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".',
   reportJsonNotString: 'expected a string, received {received}.',
   reportBrotliNotBoolean: 'expected a boolean, received {received}.',
   reportTerminalInvalid: 'expected "summary" or "detailed", received {received}.',
+  reportSamePath:
+    'report.json and report.html are the same file "{path}". Choose two different paths.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportInsideDeployed:
     '"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.',
@@ -36,6 +39,8 @@ export const MESSAGES = {
   skippedAuditDisabled: `${PREFIX} Audit skipped: audit is disabled in the Framework Shield options.`,
   /** Appended to a skip message when `report.json` is set. */
   reportNotUpdated: 'The JSON report was not updated.',
+  /** Appended to a skip message when `report.html` is set. */
+  htmlReportNotUpdated: 'The HTML report was not updated.',
   reportWritten: `${PREFIX} Report written to {path}`,
 
   // The build failure: thrown, or logged as an error in watch mode.
@@ -43,6 +48,8 @@ export const MESSAGES = {
   failBuildWithoutReasons: 'the Framework Shield report requires the build to fail.',
   reportWriteFailed: 'The JSON report could not be written to "{path}" ({code}).',
   reportNotWritten: 'The JSON report was not written: {reason}',
+  htmlReportWriteFailed: 'The HTML report could not be written to "{path}" ({code}).',
+  htmlReportNotWritten: 'The HTML report was not written: {reason}',
 } as const
 
 /** Fills in the `{name}` values of a message. */

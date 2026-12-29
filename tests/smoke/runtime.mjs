@@ -419,6 +419,26 @@ await check('core: formatTerminalReport', async () => {
   }
 })
 
+await check('core: formatHtmlReport', async () => {
+  const { createHash } = await import('node:crypto')
+  const { createBuildContext, createReport, formatHtmlReport, measureBundleMetrics } =
+    await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const build = await createBuildContext({ rootDir: join(fixtures, 'vite-spa-sourcemap/output') })
+  const html = formatHtmlReport(createReport({ build, metrics: await measureBundleMetrics(build) }))
+  const css = html.slice(html.indexOf('<style>') + 7, html.indexOf('</style>'))
+  const hash = createHash('sha256').update(css).digest('base64')
+  if (
+    !html.startsWith('<!doctype html>\n') ||
+    !html.includes(`style-src 'sha256-${hash}'`) ||
+    !html.includes('<title>Framework Shield report: pass</title>') ||
+    /<script/i.test(html) ||
+    html.includes(fixtures)
+  ) {
+    throw new Error('unexpected HTML report')
+  }
+})
+
 await check('core: metadata analyzer', async () => {
   const { createBuildContext, createMetadataAnalyzer, resolveConfig } =
     await import('@framework-shield/core')
@@ -448,8 +468,9 @@ await check('core: default analyzer registry', async () => {
   }
 })
 
-await check('core: writeReportFile and isPathInside', async () => {
-  const { isPathInside, ReportWriteError, writeReportFile } = await import('@framework-shield/core')
+await check('core: writeReportFile, isPathInside, and isSamePath', async () => {
+  const { isPathInside, isSamePath, ReportWriteError, writeReportFile } =
+    await import('@framework-shield/core')
   const root = mkdtempSync(join(tmpdir(), 'framework-shield-smoke-'))
   try {
     await writeReportFile(join(root, 'a', 'r.json'), 'one')
@@ -473,6 +494,14 @@ await check('core: writeReportFile and isPathInside', async () => {
     ].join(',')
     if (inside !== 'true,false,true') {
       throw new Error(`unexpected isPathInside results: ${inside}`)
+    }
+    const same = [
+      isSamePath(join(root, 'a', 'r.json'), join(root, 'link', 'r.json')),
+      isSamePath(join(root, 'a', 'new', 'r.json'), join(root, 'link', 'new', 'r.json')),
+      isSamePath(join(root, 'a', 'r.json'), join(root, 'a', 'r.html')),
+    ].join(',')
+    if (same !== 'true,true,false') {
+      throw new Error(`unexpected isSamePath results: ${same}`)
     }
   } finally {
     rmSync(root, { recursive: true, force: true })
@@ -527,6 +556,22 @@ await check('cli: audit a build directory', () => {
     ) {
       throw new Error(
         `unexpected detailed audit: ${String(detailed.status)} ${detailed.stderr.trim()}`,
+      )
+    }
+    const html = join(root, 'report.html')
+    const withHtml = spawnSync(
+      process.execPath,
+      [builtCliBin(), 'audit', output, '--report-html', html],
+      { encoding: 'utf8' },
+    )
+    if (withHtml.error) throw withHtml.error
+    if (
+      withHtml.status !== 0 ||
+      !withHtml.stdout.includes('HTML report written to') ||
+      !readFileSync(html, 'utf8').startsWith('<!doctype html>\n')
+    ) {
+      throw new Error(
+        `unexpected HTML report: ${String(withHtml.status)} ${withHtml.stderr.trim()}`,
       )
     }
   } finally {

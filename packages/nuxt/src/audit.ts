@@ -6,10 +6,12 @@ import {
   createBuildContext,
   createDefaultAnalyzerRegistry,
   createReport,
+  formatHtmlReport,
   formatJsonReport,
   formatTerminalReport,
   formatTextSummary,
   isPathInside,
+  isSamePath,
   measureReportMetrics,
   printable,
   ReportWriteError,
@@ -80,9 +82,11 @@ export function displayPath(root: string, path: string): string {
 }
 
 export interface ReportTarget {
+  /** `'json'` (default) or `'html'`. */
+  readonly kind?: 'json' | 'html'
   /** The Nuxt root directory, which messages show paths relative to. */
   readonly root: string
-  /** Absolute path of the JSON report. */
+  /** Absolute path of the report. */
   readonly file: string
   /** The resolved source `public/` directory of Nuxt, to name it in messages. */
   readonly sourcePublicDir: string
@@ -116,22 +120,25 @@ export function unsafeReason(target: ReportTarget, nitro: NitroLike): string | u
   return undefined
 }
 
-/** Writes the JSON report, or returns why it was not written. */
+/** Writes the JSON or HTML report, or returns why it was not written. */
 async function writeReport(
   target: ReportTarget,
   nitro: NitroLike,
   content: string,
   logger: Logger,
 ): Promise<string | undefined> {
+  const json = (target.kind ?? 'json') === 'json'
   const unsafe = unsafeReason(target, nitro)
   if (unsafe !== undefined) {
-    return formatMessage(MESSAGES.reportNotWritten, { reason: unsafe })
+    return formatMessage(json ? MESSAGES.reportNotWritten : MESSAGES.htmlReportNotWritten, {
+      reason: unsafe,
+    })
   }
   const path = displayPath(target.root, target.file)
   try {
     await writeReportFile(target.file, content)
   } catch (error) {
-    return formatMessage(MESSAGES.reportWriteFailed, {
+    return formatMessage(json ? MESSAGES.reportWriteFailed : MESSAGES.htmlReportWriteFailed, {
       path,
       code: error instanceof ReportWriteError ? error.code : 'UNKNOWN',
     })
@@ -173,11 +180,11 @@ async function publicOutput(nitro: NitroLike): Promise<BuildContext> {
 
 /**
  * Audits the public output of Nitro, unless it is skipped, prints the text
- * summary through `logger`, and writes the JSON report when one is requested,
- * before the build can fail.
+ * summary through `logger`, and writes the JSON and HTML reports that are
+ * requested, in that order, before the build can fail.
  *
  * @throws {Error} when the report outcome fails the build, the public
- *   directory cannot be read, or the requested JSON report cannot be written.
+ *   directory cannot be read, or a requested report cannot be written.
  */
 export async function auditPublicOutput(
   config: ResolvedConfig,
@@ -188,10 +195,18 @@ export async function auditPublicOutput(
   brotli = false,
   /** `report.terminal`: what to print. */
   terminal: TerminalMode = 'summary',
+  /** `report.html`: the HTML report, written after the JSON report. */
+  html?: ReportTarget,
 ): Promise<void> {
   const skipped = skipMessage(config, nitro)
   if (skipped !== undefined) {
-    logger.info(report === undefined ? skipped : `${skipped} ${MESSAGES.reportNotUpdated}`)
+    logger.info(
+      [
+        skipped,
+        ...(report === undefined ? [] : [MESSAGES.reportNotUpdated]),
+        ...(html === undefined ? [] : [MESSAGES.htmlReportNotUpdated]),
+      ].join(' '),
+    )
     return
   }
   const build = await publicOutput(nitro)
@@ -207,8 +222,25 @@ export async function auditPublicOutput(
     (terminal === 'detailed' ? formatTerminalReport(result) : formatTextSummary(result)).trimEnd(),
   )
   const adapterReasons: string[] = []
-  if (report !== undefined) {
-    const notWritten = await writeReport(report, nitro, formatJsonReport(result), logger)
+  for (const [target, content] of [
+    [report, () => formatJsonReport(result)],
+    [html, () => formatHtmlReport(result)],
+  ] as const) {
+    if (target === undefined) {
+      continue
+    }
+    // Checked when the module is set up too; a symlink may have changed since.
+    if (target === html && report !== undefined && isSamePath(report.file, html.file)) {
+      adapterReasons.push(
+        formatMessage(MESSAGES.htmlReportNotWritten, {
+          reason: formatMessage(MESSAGES.reportSamePath, {
+            path: displayPath(html.root, html.file),
+          }),
+        }),
+      )
+      continue
+    }
+    const notWritten = await writeReport(target, nitro, content(), logger)
     if (notWritten !== undefined) {
       adapterReasons.push(notWritten)
     }

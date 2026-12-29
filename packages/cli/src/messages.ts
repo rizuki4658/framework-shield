@@ -19,6 +19,8 @@ export const MESSAGES = {
   directoryNotFound: 'Build output directory not found: {directory}.',
   directoryNotDirectory: 'Build output path is not a directory: {directory}.',
   reportInsideDirectory: 'The JSON report path is inside the audited directory.',
+  htmlReportInsideDirectory: 'The HTML report path is inside the audited directory.',
+  reportSamePath: 'The JSON report and the HTML report have the same path: {path}.',
 
   // Configuration files, exit code 2. {file} is the file name, or the
   // --config value as given.
@@ -35,7 +37,8 @@ export const MESSAGES = {
 
   // Issues of the `report` option in a configuration file.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli", "terminal".',
+  reportUnknownOption:
+    'unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".',
   reportJsonNotString: 'expected a string, received {received}.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportBrotliNotBoolean: 'expected a boolean, received {received}.',
@@ -44,11 +47,15 @@ export const MESSAGES = {
   // Shown before the audit; neither changes the exit code.
   optimizeWarning:
     'optimize is enabled in {file}, but the CLI performs no optimization and does not modify the build output.',
-  auditDisabled: 'Audit skipped: audit is disabled in {file}. No JSON report was written.',
+  auditDisabled: 'Audit skipped: audit is disabled in {file}. No report was written.',
 
-  // The JSON report, shown after the summary. A write failure exits 1.
+  // The reports, shown after the summary. A write failure exits 1.
   reportWritten: 'JSON report written to {path}.',
   reportWriteFailed: 'The JSON report could not be written ({code}).',
+  htmlReportWritten: 'HTML report written to {path}.',
+  htmlReportWriteFailed: 'The HTML report could not be written ({code}).',
+  htmlReportSameFile:
+    'The HTML report was not written: it is now the same file as the JSON report.',
 
   // Unexpected errors, exit code 3. Absolute paths are removed from {message}.
   unexpectedError:

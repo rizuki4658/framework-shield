@@ -2,8 +2,8 @@
 
 `@framework-shield/core` turns the results of one run into a **report**: an immutable, sanitized
 model that every output format reads. Phase 2 provided the model, JSON output, and a minimal
-plain-text summary; Phase 9 adds bundle metrics (schema version 2) and a detailed terminal report,
-and later an HTML report, fingerprint exposure, budget compliance, and build comparison.
+plain-text summary; Phase 9 adds bundle metrics (schema version 2), a detailed terminal report, and
+an HTML report, and later fingerprint exposure, budget compliance, and build comparison.
 
 ```ts
 import {
@@ -167,6 +167,24 @@ Privacy is the default, not an option:
 - **Only the report contract is copied.** Objects are rebuilt field by field, so properties an
   analyzer adds outside the contract never reach the report. Measurements that are not finite
   numbers are removed with an `evidence-removed` diagnostic.
+- **Snippets quote deployed artifacts only.** A snippet is kept only when its location is an artifact
+  of the build output that is not a source map: a source map can contain the original sources
+  (`sourcesContent`). A snippet of a source map, one without a location, or one whose location was
+  removed is dropped with an `evidence-removed` diagnostic. The built-in catalog searches scripts and
+  HTML only; this applies to custom signatures.
+- **Snippets are masked at their edges too.** A snippet is cut out of an artifact around the match,
+  so the cut can split a secret or a local directory, which whole-text masking would miss. A part of
+  4 or more characters at either edge is masked as well: the start or end of a secret as
+  `[REDACTED]`, and the start or end of a directory, when it contains a path separator, by the
+  directory's placeholder.
+- **The local user name is masked in snippets.** The user name is the last segment of the home
+  directory, the one user-specific value the sanitizer knows. In a snippet it is masked as `<user>`
+  wherever it is a whole word, with or without a path separator around it, and a part of 4 or more
+  characters of it at either edge is masked too. It is not masked inside a longer identifier, and not
+  at all when it is shorter than 4 characters or a generic account name such as `root`, `runner`,
+  `admin`, or `node`, since masking those would mask ordinary words and code. At an edge, a cut name
+  and an ordinary word cannot be told apart, so such a word is masked as well. Other text fields are
+  not affected.
 
 ## Plain-text summary
 
@@ -252,6 +270,46 @@ Bundle without source maps (gzip level 9, Brotli not measured)
 
 Long lines are not wrapped: terminals wrap them, and a fixed width would cut paths and messages.
 
+## HTML report
+
+`formatHtmlReport(report)` turns a report into one self-contained HTML document, to open in a browser,
+keep as a CI artifact, or send to someone. The Vite plugin, the Nuxt module, and the CLI write it with
+`report.html` (CLI: also `--report-html <path>`), under the same location rules as the JSON report.
+
+- **Contents:** the result and its reasons; the values of the summary (audit, findings per severity,
+  optimization), the schema version, and `generatedAt` when the report has one; every finding by
+  severity with its location, pillar, confidence, message, remediation, configuration override, and
+  evidence (redacted snippets, measurements, artifact paths); the [bundle metrics](#metrics) with
+  the exact bytes as tooltips; and the diagnostics. Informational findings are in a `<details>`
+  element that starts open.
+- **Deterministic:** durations (`timings`) are left out, so the same report always gives the same
+  document, byte for byte.
+- **Escaped:** every text of the report is written with control characters as `\xHH`, like the
+  terminal report, and then with `& < > " '` as entities, in content and in attribute values alike.
+- **No script, nothing loaded, no links.** The document has no JavaScript, loads no font, image, or
+  style sheet, and links nowhere: a `docsUrl` of a remediation is shown as text. Its Content Security
+  Policy, declared before the style sheet, is
+  `default-src 'none'; script-src 'none'; style-src 'sha256-…'; img-src 'none'; base-uri 'none'; form-action 'none'`:
+  only its own style sheet is allowed, by hash, so a browser would refuse a script even if one got
+  in. `referrer` is `no-referrer` and `robots` is `noindex`.
+- **Private, as far as the report is:** it is made from the sanitized report only. Its footer says
+  exactly what that guarantees: "No absolute filesystem paths or full source files are embedded.
+  Evidence snippets, when present, are redacted." Snippets are short excerpts of deployed artifacts,
+  masked as described in [Privacy and redaction](#privacy-and-redaction); only listed secrets are
+  masked.
+- **Layout:** light and dark color schemes, a readable width, and a print style. Severities are
+  labeled with text as well as color. The print style does not change the screen.
+- **Printing folded findings depends on the browser.** Informational findings, the only folded part,
+  start open, so they are printed unless someone folds them first. A folded `<details>` is printed
+  open only in browsers that support `::details-content`: verified in Chrome 159 (a folded report
+  printed 5 pages, the same as an open one, against 2 pages without the print rules). Safari and
+  Firefox were not tested; in a browser without that support, open the section before printing.
+- **It only reads the report:** no compression and no file access. It works on Node.js 14.18.
+
+The golden reports include the HTML report of every fixture and configuration; a structure check in
+the tests accepts only the tags and attributes the report writes, balanced, with no raw `<` or `>` in
+text.
+
 ## Writing a report file
 
 `writeReportFile(file, content)` writes a report, such as `formatJsonReport(report)`, to a file:
@@ -265,8 +323,12 @@ string prefixes, and also with symlinks resolved in the existing parts of both p
 `dir`, or a path below it that does not exist yet, counts as inside. Relative paths are resolved
 against the working directory; Windows paths are compared without regard to case, as Node.js does.
 
-Both work on Node.js 14.18. The Vite plugin and the Nuxt module use them to keep the JSON report out
-of the deployed output.
+`isSamePath(a, b)` tells whether two paths are the same file, by the same rules: as written, and with
+symlinks resolved in the existing parts, so `reports/fs.json` and `reports-alias/fs.json` are the
+same file when `reports-alias` links to `reports`, also before the file exists.
+
+All three work on Node.js 14.18. The Vite plugin, the Nuxt module, and the CLI use them to keep the
+reports out of the deployed output and to keep the JSON and HTML reports apart.
 
 ## Limitations
 
@@ -275,6 +337,11 @@ of the deployed output.
   Do not treat a report as free of secrets.
 - **Directory masking is literal.** It masks the build, working, and home directories as written.
   Other absolute paths in free text, such as a global package cache, are not detected. Masking
-  is case-sensitive, even for Windows paths.
+  is case-sensitive, even for Windows paths. A part of a directory at the edge of a snippet is
+  masked only when it has 4 or more characters and a path separator; the user name of the home
+  directory is masked in snippets as described above.
+- **Only known local values are masked.** The guarantee covers the build, working, and home
+  directories, the user name of the home directory (not generic or very short ones), and the listed
+  secrets. Other names in an artifact, such as an author in a license comment, are not detected.
 - **Removing a path loses information,** such as a finding's location. The finding itself is kept.
 - **Free text is truncated** to 1000 characters, paths to 500.

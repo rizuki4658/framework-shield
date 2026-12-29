@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 // Internal: the messages of both adapters, which must not drift apart.
 import { MESSAGES as NUXT } from '../../../packages/nuxt/src/messages.js'
 import { MESSAGES as VITE } from '../../../packages/vite/src/messages.js'
+import { htmlProblems } from '../helpers/html.js'
 import { build as buildIn, CLEAN, COMMENTED, useTempRoot, write as writeIn } from './harness.js'
 import type { Run } from './harness.js'
 
@@ -68,13 +69,13 @@ describe('report options', () => {
   it('rejects unknown keys, after Core problems', async () => {
     expect(
       await issues({
-        options: { failOn: 'urgent', report: { json: 'r.json', html: 'x' } } as never,
+        options: { failOn: 'urgent', report: { json: 'r.json', pdf: 'x' } } as never,
       }),
     ).toEqual([
       expect.objectContaining({ path: 'failOn' }),
       {
         path: 'report',
-        message: 'unknown option "html". Valid options: "json", "brotli", "terminal".',
+        message: 'unknown option "pdf". Valid options: "json", "brotli", "terminal", "html".',
       },
     ])
   })
@@ -361,4 +362,139 @@ describe('report.terminal', () => {
     expect(logged).toContain('\n\nBundle without source maps (gzip level 9, Brotli not measured)\n')
     expect(logged).not.toContain('\u001B')
   })
+})
+
+describe('report.html', () => {
+  const readText = (path: string) => readFileSync(join(root(), path), 'utf8')
+
+  it.each<[string, unknown, string]>([
+    ['a number', 1, 'expected a string, received 1.'],
+    ['an empty path', ' ', 'expected a non-empty path.'],
+  ])('rejects report.html that is %s', async (_case, html, message) => {
+    expect(await issues({ options: { report: { html } } as never })).toEqual([
+      { path: 'report.html', message },
+    ])
+  })
+
+  it('writes the HTML report after the JSON report, relative to the root', async () => {
+    write('.output/public', COMMENTED)
+    const { printed, compiled } = await build({
+      options: { report: { json: 'reports/fs.json', html: 'reports/fs.html' } },
+    })
+
+    await expect(compiled).resolves.toBeUndefined()
+    const html = readText('reports/fs.html')
+    expect(htmlProblems(html)).toEqual([])
+    expect(html).toContain('<code>hardening/metadata-comment</code>')
+    expect(printed.slice(-2).map((p) => p.message)).toEqual([
+      '[framework-shield] Report written to reports/fs.json',
+      '[framework-shield] Report written to reports/fs.html',
+    ])
+  })
+
+  it('fails the build when it cannot be written, after writing the JSON report', async () => {
+    write('.output/public', CLEAN)
+    write('.', { blocker: 'a file' })
+    const { compiled } = await build({
+      options: { report: { json: 'r.json', html: 'blocker/r.html' } },
+    })
+
+    await expect(compiled).rejects.toThrow(
+      /^\[framework-shield\] Build failed: The HTML report could not be written to "blocker\/r\.html" \(E[A-Z]+\)\.$/,
+    )
+    expect(existsSync(join(root(), 'r.json'))).toBe(true)
+  })
+
+  it('rejects a path inside the output at nitro:init, before the build', async () => {
+    expect(await issues({ options: { report: { html: '.output/r.html' } } })).toEqual([
+      {
+        path: 'report.html',
+        message:
+          '".output/r.html" is inside nitro.output.dir (".output"), which is deployed. Choose a path outside of it.',
+      },
+    ])
+  })
+
+  it('rejects the same file for report.json and report.html', async () => {
+    expect(
+      await issues({ options: { report: { json: 'reports/fs', html: './reports/fs' } } }),
+    ).toEqual([
+      {
+        path: 'report.html',
+        message:
+          'report.json and report.html are the same file "reports/fs". Choose two different paths.',
+      },
+    ])
+  })
+
+  it('checks again at compiled, before writing', async () => {
+    write('.output/public', CLEAN)
+    write('dist/public', CLEAN)
+    const { compiled } = await build({
+      options: { report: { html: 'dist/r.html' } },
+      beforeCompiled: (nitro) => {
+        nitro.options.output.dir = join(root(), 'dist')
+      },
+    })
+
+    await expect(compiled).rejects.toThrow(
+      '[framework-shield] Build failed: The HTML report was not written: "dist/r.html" is ' +
+        'inside nitro.output.dir ("dist"), which is deployed. Choose a path outside of it.',
+    )
+    expect(existsSync(join(root(), 'dist', 'r.html'))).toBe(false)
+  })
+
+  it('neither writes nor deletes the HTML report with audit: false', async () => {
+    write('.', { 'r.html': 'previous' })
+    const { printed, compiled } = await build({
+      options: { audit: false, report: { json: 'r.json', html: 'r.html' } },
+    })
+
+    await expect(compiled).resolves.toBeUndefined()
+    expect(readText('r.html')).toBe('previous')
+    expect(printed.map((p) => p.message)).toEqual([
+      expect.stringMatching(
+        /^\[framework-shield\] Audit skipped: .* The JSON report was not updated\. The HTML report was not updated\.$/,
+      ),
+    ])
+  })
+
+  // Symlinks need privileges on Windows.
+  it.skipIf(process.platform === 'win32')(
+    'rejects report.json and report.html that reach the same file through a symlink (POSIX only)',
+    async () => {
+      mkdirSync(join(root(), 'reports'))
+      symlinkSync(join(root(), 'reports'), join(root(), 'reports-alias'))
+
+      expect(
+        await issues({ options: { report: { json: 'reports/fs', html: 'reports-alias/fs' } } }),
+      ).toEqual([
+        {
+          path: 'report.html',
+          message:
+            'report.json and report.html are the same file "reports-alias/fs". Choose two different paths.',
+        },
+      ])
+    },
+  )
+
+  it.skipIf(process.platform === 'win32')(
+    'checks again at compiled, when a symlink appears after the setup (POSIX only)',
+    async () => {
+      write('.output/public', CLEAN)
+      mkdirSync(join(root(), 'reports'))
+      const { compiled } = await build({
+        options: { report: { json: 'reports/fs', html: 'alias/fs' } },
+        beforeCompiled: () => {
+          symlinkSync(join(root(), 'reports'), join(root(), 'alias'))
+        },
+      })
+
+      await expect(compiled).rejects.toThrow(
+        '[framework-shield] Build failed: The HTML report was not written: report.json and ' +
+          'report.html are the same file "alias/fs". Choose two different paths.',
+      )
+      expect(readReport('reports/fs').outcome.failBuild).toBe(false)
+    },
+  )
 })

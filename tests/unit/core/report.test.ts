@@ -343,11 +343,19 @@ describe('createReport', () => {
         }),
       })
 
-      expect(result.audit?.findings[0]?.finding.evidence).toEqual([{ kind: 'snippet', text: 'x' }])
+      // A snippet whose location is removed no longer quotes an artifact: removed too.
+      expect(result.audit?.findings[0]?.finding.evidence).toEqual([])
       expect(result.audit?.diagnostics).toEqual([diagnostic()])
       expect(result.optimization?.changes).toEqual([])
       expect(result.optimization?.files).toEqual([])
-      expect(result.diagnostics.map((d) => d.code)).toEqual(Array(5).fill('path-removed'))
+      expect(result.diagnostics.map((d) => d.code)).toEqual([
+        'path-removed',
+        'path-removed',
+        'evidence-removed',
+        'path-removed',
+        'path-removed',
+        'path-removed',
+      ])
       expect(formatJsonReport(result)).not.toContain('/etc/passwd')
     })
 
@@ -410,7 +418,11 @@ describe('createReport', () => {
                 message: `Key ${SECRET} found.`,
                 location: { file: `keys/${SECRET}.js` },
                 evidence: [
-                  { kind: 'snippet', text: text(`const key = "${SECRET}"`) },
+                  {
+                    kind: 'snippet',
+                    text: text(`const key = "${SECRET}"`),
+                    location: { file: 'assets/a.js' },
+                  },
                   { kind: 'measurement', metric: SECRET, value: 1, unit: 'count' },
                   { kind: 'artifact', path: `${SECRET}.txt` },
                 ],

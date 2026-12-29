@@ -59,6 +59,7 @@ the CLI.
 | `report.json`     | not set      | Path of the JSON report, relative to the Vite root. Adapter only ([JSON report](#json-report)).                                                                    |
 | `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`.                                                        |
 | `report.terminal` | `'summary'`  | `'detailed'` prints every finding, the bundle sizes, and diagnostics after the summary ([detailed report](reporting.md#detailed-terminal-report)). Never in color. |
+| `report.html`     | not set      | Path of the HTML report, relative to the Vite root ([HTML report](#html-report)).                                                                                  |
 
 The Core options are described in [configuration.md](configuration.md). `report` is read by the
 plugin only: it is removed before Core validates the rest, and is not part of the configuration or
@@ -280,7 +281,7 @@ The plugin prints the text summary, writes the JSON report when requested, and t
 
 - `report.outcome.failBuild` of the report is `true`: a finding at or above `failOn`, or a required
   analyzer that failed. The reasons are the report's. The plugin has no failure logic of its own.
-- The requested JSON report could not be written. This reason comes after the report's.
+- A requested JSON or HTML report could not be written. These reasons come after the report's.
 
 `vite build` then exits with code 1. Vite prints the stack trace of the error, as for every plugin
 error; the stack trace contains absolute paths, the messages of the plugin do not.
@@ -306,7 +307,7 @@ not see a failure in watch mode.
 
 | Rule                | Behavior                                                                                                                                                                                                                               |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json`, `brotli`, and `terminal`, `json` a non-empty string, `brotli` a boolean, and `terminal` `'summary'` or `'detailed'`.                             |
+| Validation          | When `frameworkShield()` is called: `report` must be a plain object with only `json`, `brotli`, `terminal`, and `html`, `json` and `html` non-empty strings, `brotli` a boolean, and `terminal` `'summary'` or `'detailed'`.           |
 | Metrics             | Raw and gzip sizes per category of the audited output; Brotli sizes too with `report.brotli: true` or `budgets.compression: 'brotli'` ([metrics](reporting.md#metrics)). Not measured when an artifact cannot be read.                 |
 | Forbidden locations | Inside `build.outDir` or `publicDir` (copied into `outDir`): both are deployed. Checked in `configResolved`, before the build, and again in `closeBundle` with the build environment's configuration.                                  |
 | Path checks         | By path segments, not string prefixes: `dist-report/` is allowed next to `dist/`. Symlinks in the existing parent directories are resolved, so a link into `outDir` is rejected too. The report file itself is replaced, not followed. |
@@ -319,6 +320,20 @@ not see a failure in watch mode.
 Several client environments in one build write the same `report.json`: the last one to finish
 replaces the others. Reports are not merged or named per environment. Only one file is written
 atomically; nothing is atomic across several files.
+
+### HTML report
+
+`report: { html: 'reports/framework-shield.html' }` writes `formatHtmlReport`, a self-contained page
+for a browser or a CI artifact ([HTML report](reporting.md#html-report)), to that path, resolved
+against the Vite root. It is opt-in and works with or without `report.json`.
+
+| Rule      | Behavior                                                                                                                                               |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Locations | The same as `report.json`: never inside `build.outDir` or `publicDir`, checked before the build and again before writing.                              |
+| Same file | `report.json` and `report.html` must be different files; the same file, also through a symlink, is rejected before the build and again before writing. |
+| Order     | After the summary and the JSON report, before the build fails.                                                                                         |
+| Writing   | Atomic, like the JSON report. A write failure fails the build with `The HTML report could not be written to "{path}" ({code}).`                        |
+| Skipped   | Nothing is written or deleted; the skip message ends with `The HTML report was not updated.`                                                           |
 
 ### Detailed terminal report
 
@@ -363,8 +378,8 @@ reinstall it.
 
 ### Invalid `report` option
 
-These follow `report:`, `report.json:`, `report.brotli:`, or `report.terminal:` in a
-`ConfigValidationError`
+These follow `report:`, `report.json:`, `report.brotli:`, `report.terminal:`, or `report.html:`
+in a `ConfigValidationError`
 (`Invalid Framework Shield configuration:`), next to Core's own problems:
 
 ```text
@@ -372,7 +387,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli", "terminal".
+unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".
 ```
 
 ```text
@@ -391,8 +406,15 @@ expected a boolean, received {received}.
 expected "summary" or "detailed", received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
-`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed' }`.
+```text
+report.json and report.html are the same file "{path}". Choose two different paths.
+```
+
+Give the HTML report its own path, for example `reports/fs.html` next to `reports/fs.json`.
+
+Set `report` to an object with only `json` and `html`, non-empty paths, `brotli`, a boolean, and
+`terminal`,
+`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed', html: 'reports/fs.html' }`.
 
 ```text
 "{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.
@@ -448,6 +470,12 @@ When `report.json` is set, a skip message ends with:
 The JSON report was not updated.
 ```
 
+When `report.html` is set, it ends with:
+
+```text
+The HTML report was not updated.
+```
+
 A report from an earlier build is kept as it was. Check its contents before relying on it.
 
 ### JSON report
@@ -489,6 +517,19 @@ The JSON report was not written: {reason}
 A build environment writes to `build.outDir` or `publicDir` that the main configuration did not, so
 the check before the build could not catch it. `{reason}` is the `"{path}" is inside …` message
 above. Move the report outside of the environment's output.
+
+```text
+The HTML report could not be written to "{path}" ({code}).
+```
+
+The same for the HTML report, which is written after the JSON report: a JSON report that could
+be written is kept.
+
+```text
+The HTML report was not written: {reason}
+```
+
+The same as for the JSON report: `{reason}` is the `"{path}" is inside …` message above.
 
 ## Compatibility
 

@@ -60,6 +60,7 @@ describe('CLI shell (STEP 1)', () => {
     expect(audit.out()).toContain('Usage: framework-shield audit <directory> [options]')
     expect(audit.out()).toContain('--report-json <path>')
     expect(audit.out()).toContain('--report-terminal <mode>')
+    expect(audit.out()).toContain('--report-html <path>')
   })
 
   it('prints the installed version with exit 0', async () => {

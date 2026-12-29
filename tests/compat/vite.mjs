@@ -285,9 +285,13 @@ const LIVE_SCENARIOS = {
       FS_REPORT: 'reports/watch.json',
     })
     const settle = () => new Promise((r) => setTimeout(r, 500))
+    // The summary is printed before the report is written: wait for the
+    // report message before reading the report.
+    const written = (n) => watch.waitFor((out) => count(out, /Report written to /g) >= n)
     try {
       e.ok(await watch.waitFor((out) => count(out, /Result: /g) >= 1), 'no initial audit')
       e.ok(watch.state.out.includes('Result: pass'), 'initial build did not pass')
+      e.ok(await written(1), 'no initial report message')
       e.ok(readReport(dir, 'reports/watch.json')?.outcome.failBuild === false, 'initial report')
       await settle()
 
@@ -300,6 +304,7 @@ const LIVE_SCENARIOS = {
       e.ok(watch.state.out.includes('Result: fail'), 'failing rebuild did not fail the audit')
       e.ok(watch.state.out.includes(AUDIT_FAILED), 'audit failure not printed')
       e.ok(watch.state.exit === undefined, `watcher exited (${String(watch.state.exit)})`)
+      e.ok(await written(2), 'no report message after the failing rebuild')
       e.ok(readReport(dir, 'reports/watch.json')?.outcome.failBuild === true, 'failing report')
 
       writeFileSync(join(dir, 'src', 'main.js'), MAIN)
@@ -307,6 +312,7 @@ const LIVE_SCENARIOS = {
       await settle()
       e.ok(count(watch.state.out, /Result: pass/g) === 2, 'fixed rebuild did not pass')
       e.ok(watch.state.exit === undefined, `watcher exited (${String(watch.state.exit)})`)
+      e.ok(await written(3), 'no report message after the fix')
       e.ok(
         readReport(dir, 'reports/watch.json')?.outcome.failBuild === false,
         'report not replaced',

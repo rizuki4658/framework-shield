@@ -2,7 +2,7 @@ import type { AuditFinding } from '../analysis/audit.js'
 import type { BundleCategory, MetricsTotal } from '../performance/bundle.js'
 import { SEVERITIES } from '../types/classification.js'
 import type { Severity } from '../types/classification.js'
-import type { Diagnostic } from '../types/finding.js'
+import type { Diagnostic, SourceLocation } from '../types/finding.js'
 import { printable, summaryLines } from './format.js'
 import type { Report, ReportMetrics } from './report.js'
 
@@ -26,7 +26,7 @@ const COLORS: Readonly<Record<Severity | 'pass' | 'fail', string>> = {
   fail: '\u001B[31m',
 }
 
-const HEADINGS: Readonly<Record<Severity, string>> = {
+export const HEADINGS: Readonly<Record<Severity, string>> = {
   critical: 'Critical',
   high: 'High',
   medium: 'Medium',
@@ -34,7 +34,7 @@ const HEADINGS: Readonly<Record<Severity, string>> = {
   informational: 'Informational',
 }
 
-const CATEGORIES: readonly BundleCategory[] = ['script', 'style', 'html', 'asset', 'other']
+export const CATEGORIES: readonly BundleCategory[] = ['script', 'style', 'html', 'asset', 'other']
 
 /**
  * Bytes in SI units: below 1000 as bytes, otherwise kilobytes with one decimal,
@@ -52,17 +52,19 @@ function paint(text: string, color: string, enabled: boolean): string {
   return enabled ? `${color}${text}${RESET}` : text
 }
 
-function location(finding: AuditFinding): string | undefined {
-  const { location } = finding.finding
-  if (location === undefined) {
-    return undefined
-  }
+/** `file`, `file:line`, or `file:line:column`; a column without a line is left out. */
+export function formatLocation(location: SourceLocation): string {
   const line = location.line === undefined ? '' : `:${String(location.line)}`
   const column =
     location.line === undefined || location.column === undefined
       ? ''
       : `:${String(location.column)}`
   return `${location.file}${line}${column}`
+}
+
+function location(finding: AuditFinding): string | undefined {
+  const { location } = finding.finding
+  return location === undefined ? undefined : formatLocation(location)
 }
 
 function findingLines(finding: AuditFinding): string[] {

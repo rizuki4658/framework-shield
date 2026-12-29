@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DEFAULT_CONFIG } from '@framework-shield/core'
@@ -66,6 +74,8 @@ describe('CLI configuration files: discovery', () => {
       reportJsonPath: undefined,
       reportBrotli: false,
       reportTerminal: 'summary',
+      reportHtml: undefined,
+      reportHtmlPath: undefined,
     })
   })
 
@@ -152,14 +162,14 @@ describe('CLI configuration files: contents', () => {
   it('lists every Core and report issue', async () => {
     write(
       'framework-shield.config.json',
-      JSON.stringify({ failOn: 'bogus', report: { json: 1, html: 'x' } }),
+      JSON.stringify({ failOn: 'bogus', report: { json: 1, pdf: 'x' } }),
     )
     const message = await loadError()
     expect(message).toMatch(
       /^framework-shield\.config\.json: Invalid configuration:\n {2}- failOn: /,
     )
     expect(message).toContain(
-      '\n  - report: unknown option "html". Valid options: "json", "brotli", "terminal".',
+      '\n  - report: unknown option "pdf". Valid options: "json", "brotli", "terminal", "html".',
     )
     expect(message).toContain('\n  - report.json: expected a string, received 1.')
   })
@@ -213,7 +223,7 @@ describe('CLI configuration files: run', () => {
     const io = capture()
     expect(await run(['audit', 'out'], io.io, { cwd: root })).toBe(EXIT.passed)
     expect(io.out()).toBe(
-      'framework-shield: Audit skipped: audit is disabled in framework-shield.config.json. No JSON report was written.\n',
+      'framework-shield: Audit skipped: audit is disabled in framework-shield.config.json. No report was written.\n',
     )
     expect(existsSync(join(root, 'r.json'))).toBe(false)
   })
@@ -370,5 +380,129 @@ describe('CLI configuration files: report.terminal and --report-terminal', () =>
     await run(['audit', 'out'], io.io, { cwd: root, color: true })
 
     expect(io.out()).not.toContain('\u001B')
+  })
+})
+
+describe('CLI configuration files: report.html and --report-html', () => {
+  it('reads report.html relative to the folder of the file', async () => {
+    write('ci/framework-shield.config.json', '{ "report": { "html": "../reports/r.html" } }')
+    const loaded = await loadConfig({ cwd: root, configPath: 'ci/framework-shield.config.json' })
+
+    expect(loaded.reportHtml).toBe('../reports/r.html')
+    expect(loaded.reportHtmlPath).toBe(join(root, 'reports', 'r.html'))
+  })
+
+  it.each<[string, string]>([
+    ['1', 'expected a string, received 1.'],
+    ['" "', 'expected a non-empty path.'],
+  ])('rejects report.html %s', async (value, message) => {
+    write('framework-shield.config.json', `{ "report": { "html": ${value} } }`)
+    expect(await loadError()).toContain(`\n  - report.html: ${message}`)
+  })
+
+  it('writes the HTML report after the JSON report, exit 0', async () => {
+    const io = capture()
+    expect(
+      await run(['audit', 'out', '--report-json', 'r/a.json', '--report-html', 'r/a.html'], io.io, {
+        cwd: root,
+      }),
+    ).toBe(EXIT.passed)
+
+    expect(io.out().split('\n').slice(-3)).toEqual([
+      'JSON report written to r/a.json.',
+      'HTML report written to r/a.html.',
+      '',
+    ])
+    const html = readFileSync(join(root, 'r', 'a.html'), 'utf8')
+    expect(html.startsWith('<!doctype html>\n')).toBe(true)
+    expect(html).toContain('<title>Framework Shield report: pass</title>')
+  })
+
+  it('takes report.html from the file, and --report-html replaces it', async () => {
+    write('framework-shield.config.json', '{ "report": { "html": "from-file.html" } }')
+    const fromFile = capture()
+    const fromFlag = capture()
+    await run(['audit', 'out'], fromFile.io, { cwd: root })
+    await run(['audit', 'out', '--report-html', 'from-flag.html'], fromFlag.io, { cwd: root })
+
+    expect(fromFile.out()).toContain('HTML report written to from-file.html.')
+    expect(fromFlag.out()).toContain('HTML report written to from-flag.html.')
+    expect(existsSync(join(root, 'from-flag.html'))).toBe(true)
+  })
+
+  it('exits 2 for a path inside the audited directory, before auditing', async () => {
+    const io = capture()
+    expect(await run(['audit', 'out', '--report-html', 'out/r.html'], io.io, { cwd: root })).toBe(
+      EXIT.usage,
+    )
+    expect(io.err()).toContain(
+      'framework-shield: The HTML report path is inside the audited directory.\n',
+    )
+    expect(io.out()).toBe('')
+  })
+
+  it('exits 2 when the JSON and HTML reports have the same path', async () => {
+    write('framework-shield.config.json', '{ "report": { "json": "r/same" } }')
+    const io = capture()
+    expect(await run(['audit', 'out', '--report-html', 'r/same'], io.io, { cwd: root })).toBe(
+      EXIT.usage,
+    )
+    expect(io.err()).toContain(
+      'framework-shield: The JSON report and the HTML report have the same path: r/same.\n',
+    )
+  })
+
+  it('exits 1 when the HTML report cannot be written, keeping the JSON report', async () => {
+    write('blocker', 'a file')
+    const io = capture()
+    expect(
+      await run(
+        ['audit', 'out', '--report-json', 'r.json', '--report-html', 'blocker/r.html'],
+        io.io,
+        {
+          cwd: root,
+        },
+      ),
+    ).toBe(EXIT.failed)
+
+    expect(io.out()).toContain('JSON report written to r.json.')
+    expect(io.out()).not.toContain('HTML report written')
+    expect(io.err()).toMatch(
+      /^framework-shield: The HTML report could not be written \(E[A-Z]+\)\.\n$/,
+    )
+  })
+
+  // Symlinks need privileges on Windows.
+  it.skipIf(process.platform === 'win32')(
+    'exits 2 when the reports reach the same file through a symlink (POSIX only)',
+    async () => {
+      mkdirSync(join(root, 'reports'))
+      symlinkSync(join(root, 'reports'), join(root, 'reports-alias'))
+      const io = capture()
+      expect(
+        await run(
+          ['audit', 'out', '--report-json', 'reports/fs', '--report-html', 'reports-alias/fs'],
+          io.io,
+          { cwd: root },
+        ),
+      ).toBe(EXIT.usage)
+      expect(io.err()).toContain(
+        'framework-shield: The JSON report and the HTML report have the same path: reports-alias/fs.\n',
+      )
+      expect(existsSync(join(root, 'reports', 'fs'))).toBe(false)
+    },
+  )
+
+  it('accepts different paths in the same folder', async () => {
+    const io = capture()
+    expect(
+      await run(
+        ['audit', 'out', '--report-json', 'r/fs.json', '--report-html', 'r/fs.html'],
+        io.io,
+        {
+          cwd: root,
+        },
+      ),
+    ).toBe(EXIT.passed)
   })
 })

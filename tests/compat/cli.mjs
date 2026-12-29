@@ -506,6 +506,28 @@ async function main() {
         t.lacks(detailed, '\u001B')
         t.lacks(detailed, work)
         results.record(`${name}: --report-terminal detailed`, t.failed)
+
+        // The HTML report: a self-contained document without scripts or local paths.
+        const h = expectations()
+        const htmlReport = join(reports, `${name}-${nodeVersion}.html`)
+        const withHtml = cli(nodeVersion, ['audit', output, '--report-html', htmlReport], { cwd })
+        h.status(withHtml, audit.status)
+        h.has(withHtml, 'HTML report written to ')
+        let html = ''
+        try {
+          html = readFileSync(htmlReport, 'utf8')
+        } catch {
+          h.ok(false, 'the HTML report was not written')
+        }
+        h.ok(html.startsWith('<!doctype html>\n'), 'the HTML report has no doctype')
+        h.ok(!/<script/i.test(html), 'the HTML report contains a script')
+        h.ok(!html.includes(work), 'the HTML report contains a local path')
+        h.ok(
+          html.split('<article class="finding').length - 1 ===
+            (report?.audit?.findings.length ?? -1),
+          'the HTML report does not have one article per finding',
+        )
+        results.record(`${name}: --report-html`, h.failed)
       }
 
       for (const [name, output] of outputs.filter(([n]) => MEDIUM_OUTPUTS.includes(n))) {

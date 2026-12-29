@@ -12,7 +12,7 @@ import {
 import * as fs from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path, { join, relative } from 'node:path'
-import { isPathInside, ReportWriteError, writeReportFile } from '@framework-shield/core'
+import { isPathInside, isSamePath, ReportWriteError, writeReportFile } from '@framework-shield/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // Internal: the lexical check, tested with Windows path semantics too.
 import { isInsideLexically } from '../../../packages/core/src/report/report-file.js'
@@ -34,6 +34,44 @@ afterEach(() => {
 
 const isRoot = process.getuid?.() === 0
 const posixOnly = process.platform === 'win32'
+
+// Symlinks need privileges on Windows: the symlink cases run on POSIX only.
+describe('isSamePath', () => {
+  it.each([
+    ['/a/r.json', '/a/r.json', true],
+    ['/a/r.json', '/a/./b/../r.json', true],
+    ['/a/r.json', '/a/r.html', false],
+    ['/a/r.json', '/a/r.json/x', false],
+    ['/a/reports/r', '/a/reports-alias/r', false],
+  ])('%s and %s: %s', (a, b, same) => {
+    expect(isSamePath(a, b)).toBe(same)
+  })
+
+  it.skipIf(posixOnly)(
+    'is the same file through a symlinked parent, before the file exists (POSIX only)',
+    () => {
+      mkdirSync(join(root, 'reports'))
+      symlinkSync(join(root, 'reports'), join(root, 'reports-alias'))
+
+      expect(isSamePath(join(root, 'reports/fs.json'), join(root, 'reports-alias/fs.json'))).toBe(
+        true,
+      )
+      expect(
+        isSamePath(join(root, 'reports/new/fs.json'), join(root, 'reports-alias/new/fs.json')),
+      ).toBe(true)
+      expect(isSamePath(join(root, 'reports/fs.json'), join(root, 'reports-alias/fs.html'))).toBe(
+        false,
+      )
+    },
+  )
+
+  it.skipIf(posixOnly)('is the same file through a symlink to the file (POSIX only)', () => {
+    writeFileSync(join(root, 'r.json'), '{}')
+    symlinkSync(join(root, 'r.json'), join(root, 'link.json'))
+
+    expect(isSamePath(join(root, 'r.json'), join(root, 'link.json'))).toBe(true)
+  })
+})
 
 describe('isPathInside', () => {
   it.each([

@@ -15,6 +15,11 @@ export interface ReportOptions {
    */
   readonly brotli?: boolean
   /**
+   * Path of the HTML report, relative to the Vite root. Opt-in. A self-contained
+   * page without scripts; it must not be the same file as `json`.
+   */
+  readonly html?: string
+  /**
    * What the audit prints: `'summary'`, the text summary (default), or
    * `'detailed'`, the summary followed by every finding, the bundle metrics,
    * and the diagnostics. Never in color.
@@ -25,7 +30,7 @@ export interface ReportOptions {
 /** The values of `report.terminal`. */
 export type TerminalMode = 'summary' | 'detailed'
 
-const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal']
+const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal', 'html']
 
 export interface AdapterOptions {
   readonly config: ResolvedConfig
@@ -35,6 +40,8 @@ export interface AdapterOptions {
   readonly reportBrotli: boolean
   /** The validated `report.terminal`: `'summary'` when not set. */
   readonly reportTerminal: TerminalMode
+  /** The validated `report.html`, when set. */
+  readonly reportHtml: string | undefined
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -100,22 +107,31 @@ function readReport(report: unknown, issues: ConfigIssue[]): string | undefined 
       })
     }
   }
-  const json = report.json
-  if (json === undefined) {
+  return readPath(report, 'json', issues)
+}
+
+/** `report.json` or `report.html`: a non-empty path, when set. */
+function readPath(
+  report: Record<string, unknown>,
+  key: 'json' | 'html',
+  issues: ConfigIssue[],
+): string | undefined {
+  const value = report[key]
+  if (value === undefined) {
     return undefined
   }
-  if (typeof json !== 'string') {
+  if (typeof value !== 'string') {
     issues.push({
-      path: 'report.json',
-      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(json) }),
+      path: `report.${key}`,
+      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(value) }),
     })
     return undefined
   }
-  if (json.trim() === '') {
-    issues.push({ path: 'report.json', message: MESSAGES.reportJsonEmpty })
+  if (value.trim() === '') {
+    issues.push({ path: `report.${key}`, message: MESSAGES.reportJsonEmpty })
     return undefined
   }
-  return json
+  return value
 }
 
 /**
@@ -130,6 +146,7 @@ export function resolveOptions(options: unknown): AdapterOptions {
   let reportJson: string | undefined
   let reportBrotli = false
   let reportTerminal: TerminalMode = 'summary'
+  let reportHtml: string | undefined
   if (isPlainObject(options) && 'report' in options) {
     const { report, ...rest } = options
     core = rest
@@ -138,6 +155,7 @@ export function resolveOptions(options: unknown): AdapterOptions {
       if (isPlainObject(report)) {
         reportBrotli = readBrotli(report, issues)
         reportTerminal = readTerminal(report, issues)
+        reportHtml = readPath(report, 'html', issues)
       }
     }
   }
@@ -148,5 +166,5 @@ export function resolveOptions(options: unknown): AdapterOptions {
   if (!result.ok || issues.length > 0) {
     throw new ConfigValidationError(issues)
   }
-  return { config: result.config, reportJson, reportBrotli, reportTerminal }
+  return { config: result.config, reportJson, reportBrotli, reportTerminal, reportHtml }
 }

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-hKLvHqBR7YNMjLWl0hy+FnTyGa/6stqApd2GtPtHnR4='; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework Shield report: pass</title>
+<style>
+:root { color-scheme: light dark; --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --card: #f6f8fa; --line: #d1d9e0;
+  --critical: #a40e26; --high: #cf222e; --medium: #9a6700; --low: #0969da; --informational: #59636e; --pass: #1a7f37; --fail: #cf222e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f0f6fc; --muted: #9198a1; --bg: #0d1117; --card: #151b23; --line: #3d444d;
+    --critical: #ff7b72; --high: #ff7b72; --medium: #d29922; --low: #58a6ff; --informational: #9198a1; --pass: #3fb950; --fail: #ff7b72; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; display: inline; }
+h4 { font-size: 1rem; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin: .25rem 0; }
+.result { font-size: 1.15rem; margin: 0 0 .5rem; }
+.result strong { padding: 0 .5rem; border-radius: 6px; color: var(--bg); }
+.pass strong { background: var(--pass); }
+.fail strong { background: var(--fail); }
+dl.overview { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 1rem 0 0; }
+dl.overview dt, dl.facts dt { color: var(--muted); }
+dl.overview dd, dl.facts dd { margin: 0; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0 1rem; margin: .25rem 0; }
+.finding { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--severity); border-radius: 6px; padding: .75rem 1rem; margin: .5rem 0; }
+.finding p { margin: .35rem 0; }
+.label { display: inline-block; min-width: 7.5rem; font-weight: 600; color: var(--severity); }
+.critical { --severity: var(--critical); }
+.high { --severity: var(--high); }
+.medium { --severity: var(--medium); }
+.low { --severity: var(--low); }
+.informational { --severity: var(--informational); }
+summary { cursor: pointer; margin: 1.25rem 0 .5rem; }
+ul.evidence { margin: .25rem 0; padding-left: 1.25rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+.muted, footer { color: var(--muted); }
+footer { margin-top: 2.5rem; font-size: .9rem; }
+@media print {
+  body { background: none; color: #000; }
+  .finding { background: none; break-inside: avoid; }
+  summary { list-style: none; }
+  details > * { display: block; }
+  details::details-content { display: contents; content-visibility: visible; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Framework Shield report</h1>
+<p class="result pass">Result: <strong>pass</strong></p>
+<dl class="overview">
+<dt>Audit</dt><dd>passed (fail on: medium)</dd>
+<dt>Findings</dt><dd>15 (critical 0, high 0, medium 0, low 0, informational 15)</dd>
+<dt>Optimization</dt><dd>not run</dd>
+<dt>Schema version</dt><dd>2</dd>
+</dl>
+</header>
+<section aria-labelledby="findings">
+<h2 id="findings">Findings</h2>
+<section aria-labelledby="severity-informational">
+<details open><summary><h3 id="severity-informational" class="label informational">Informational (15)</h3></summary>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-app-context-global</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;nuxt-app-context-global&quot;: The Nuxt client keeps its app contexts in the global __nuxt_app_ctx__ object. Found 1 occurrence in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:55352</code>:<pre><code>eturn nh(n.slice(),t,0)}},ch=globalThis.__nuxt_app_ctx__||={};function lh(e){return ch[e]||=(()=</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-data-element-id</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;nuxt-data-element-id&quot;: The Nuxt client looks up its serialized payload in the __NUXT_DATA__ element. Found 2 occurrences in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 2 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:43732</code>:<pre><code>eturn s6;let e=document.getElementById(`__NUXT_DATA__`);if(!e)return{};let t=await l6(e.textC</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:76062</code>:<pre><code>erverRendered??document.getElementById(`__NUXT_DATA__`)?.dataset.ssr===`true`);t&amp;&amp;await(windo</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-entry-import-map</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;nuxt-entry-import-map&quot;: Nuxt pins the #entry specifier to the hashed entry chunk with an import map. Found 4 occurrences in 4 files.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 4 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>200.html:1:143</code>:<pre><code>itial-scale=1&quot;&gt;&lt;script type=&quot;importmap&quot;&gt;{&quot;imports&quot;:{&quot;#entry&quot;:&quot;/_nuxt/ozj05Xx0.js&quot;}}&lt;/script&gt;&lt;link rel</code></pre></li>
+<li>Snippet in <code>404.html:1:143</code>:<pre><code>itial-scale=1&quot;&gt;&lt;script type=&quot;importmap&quot;&gt;{&quot;imports&quot;:{&quot;#entry&quot;:&quot;/_nuxt/ozj05Xx0.js&quot;}}&lt;/script&gt;&lt;link rel</code></pre></li>
+<li>Snippet in <code>about/index.html:1:163</code>:<pre><code>e&gt;About&lt;/title&gt;&lt;script type=&quot;importmap&quot;&gt;{&quot;imports&quot;:{&quot;#entry&quot;:&quot;/_nuxt/ozj05Xx0.js&quot;}}&lt;/script&gt;&lt;link rel</code></pre></li>
+<li>Snippet in <code>index.html:1:163</code>:<pre><code>e&gt;Todos&lt;/title&gt;&lt;script type=&quot;importmap&quot;&gt;{&quot;imports&quot;:{&quot;#entry&quot;:&quot;/_nuxt/ozj05Xx0.js&quot;}}&lt;/script&gt;&lt;link rel</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-inline-config-script</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;nuxt-inline-config-script&quot;: Nuxt inlines the public runtime config into window.__NUXT__.config. Found 4 occurrences in 4 files.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 4 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>200.html:1:428</code>:<pre><code>ports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:&quot;/&quot;,buildId:&quot;fix</code></pre></li>
+<li>Snippet in <code>404.html:1:428</code>:<pre><code>ports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:&quot;/&quot;,buildId:&quot;fix</code></pre></li>
+<li>Snippet in <code>about/index.html:1:757</code>:<pre><code>ports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:&quot;/&quot;,buildId:&quot;fix</code></pre></li>
+<li>Snippet in <code>index.html:1:1207</code>:<pre><code>ports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window.__NUXT__.config={public:{},app:{baseURL:&quot;/&quot;,buildId:&quot;fix</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-payload-element</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;nuxt-payload-element&quot;: The Nuxt payload &lt;script&gt; element with id __NUXT_DATA__. Found 4 occurrences in 4 files.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 4 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>200.html:1:617</code>:<pre><code>a-nuxt-data=&quot;nuxt-app&quot; data-ssr=&quot;false&quot; id=&quot;__NUXT_DATA__&quot;&gt;[{&quot;prerenderedAt&quot;:1,&quot;serverRendered&quot;:2}</code></pre></li>
+<li>Snippet in <code>404.html:1:617</code>:<pre><code>a-nuxt-data=&quot;nuxt-app&quot; data-ssr=&quot;false&quot; id=&quot;__NUXT_DATA__&quot;&gt;[{&quot;prerenderedAt&quot;:1,&quot;serverRendered&quot;:2}</code></pre></li>
+<li>Snippet in <code>about/index.html:1:945</code>:<pre><code>ta-nuxt-data=&quot;nuxt-app&quot; data-ssr=&quot;true&quot; id=&quot;__NUXT_DATA__&quot; data-src=&quot;/about/_payload.json?_b=fixtu</code></pre></li>
+<li>Snippet in <code>index.html:1:1395</code>:<pre><code>ta-nuxt-data=&quot;nuxt-app&quot; data-ssr=&quot;true&quot; id=&quot;__NUXT_DATA__&quot; data-src=&quot;/_payload.json?_b=fixture&quot;&gt;[{</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-payload-global</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;nuxt-payload-global&quot;: The Nuxt client reads its payload and runtime config from the global window.__NUXT__. Found 5 occurrences in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 5 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:1497</code>:<pre><code>_payloadRevivers:{},...e};{let e=window.__NUXT__;if(e)for(let t in e)switch(t){case`data</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:39021</code>:<pre><code>csBase:mh,reporters:hh}),t3=()=&gt;window?.__NUXT__?.config||window?.useNuxtApp?.().payload</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:43916</code>:<pre><code>):void 0;return(s6={...t,...n,...window.__NUXT__}).config?.public&amp;&amp;(s6.config.public=vr(</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:47083</code>:<pre><code>ait e.runWithContext(c6)),delete window.__NUXT__}}),T6={};function E6(e){return e[`~head</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:6:76011</code>:<pre><code>unction(){if(e)return e;let t=!!(window.__NUXT__?.serverRendered??document.getElementByI</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-root-element</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;nuxt-root-element&quot;: The Nuxt application root element with its default id. Found 4 occurrences in 4 files.</p>
+<ul class="evidence">
+<li>Measurement: files 4 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>200.html:1:357</code>:<pre><code> crossorigin&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script</code></pre></li>
+<li>Snippet in <code>404.html:1:357</code>:<pre><code> crossorigin&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script</code></pre></li>
+<li>Snippet in <code>about/index.html:1:623</code>:<pre><code> crossorigin&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;!--[--&gt;&lt;main&gt;&lt;h1&gt;About&lt;/h1&gt;&lt;a href=&quot;/&quot;</code></pre></li>
+<li>Snippet in <code>index.html:1:809</code>:<pre><code> crossorigin&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;!--[--&gt;&lt;main data-v-30560679&gt;&lt;h1 data-</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/nuxt-teleport-element</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>low</dd></dl>
+<p>Signature &quot;nuxt-teleport-element&quot;: The Nuxt teleport target element with its default id. Found 4 occurrences in 4 files.</p>
+<ul class="evidence">
+<li>Measurement: files 4 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>200.html:1:380</code>:<pre><code>/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window</code></pre></li>
+<li>Snippet in <code>404.html:1:380</code>:<pre><code>/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window</code></pre></li>
+<li>Snippet in <code>about/index.html:1:709</code>:<pre><code>f=&quot;/&quot;&gt;Home&lt;/a&gt;&lt;/main&gt;&lt;!--]--&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window</code></pre></li>
+<li>Snippet in <code>index.html:1:1159</code>:<pre><code>0679&gt;About&lt;/a&gt;&lt;/main&gt;&lt;!--]--&gt;&lt;/div&gt;&lt;div id=&quot;teleports&quot;&gt;&lt;/div&gt;&lt;script&gt;window.__NUXT__={};window</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-attribute</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-attribute&quot;: Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:51569</code>:<pre><code>oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t}),wm=((...e)=&gt;{let t=(xm=Sm?</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-property</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-property&quot;: Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 2 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:12582</code>:<pre><code>t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,_f(u.component)}},onUnmount(e){o.push</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:12714</code>:<pre><code>(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-global-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-global-flag&quot;: Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:18709</code>:<pre><code>[e]},V=nd;function cu(e,i){let a=ue();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-instance-setters-global</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-instance-setters-global&quot;: Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:5:40635</code>:<pre><code>th&gt;1?r.forEach(t=&gt;t(e)):r[0](e)}};af=t(`__VUE_INSTANCE_SETTERS__`,e=&gt;q=e),of=t(`__VUE_SSR_SETTERS__`,e=&gt;</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-reactive-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-reactive-flag&quot;: Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:3:14134</code>:<pre><code>s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:3:17119</code>:<pre><code>(e,t){let n=cr(e,t);return(r,i,a)=&gt;i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:3:17669</code>:<pre><code>(e,t,n,r,i){if(!y(e)||e.__v_raw&amp;&amp;!(t&amp;&amp;e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r</code></pre></li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:3:17892</code>:<pre><code>r(e){return Cr(e)?Sr(e.__v_raw):!!(e&amp;&amp;e.__v_isReactive)}function Cr(e){return!!(e&amp;&amp;e.__v_isRea</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-runtime-error-reference</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-runtime-error-reference&quot;: Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>_nuxt/ozj05Xx0.js:3:22473</code>:<pre><code>ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&amp;&amp;!t.isUnm</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-ssr-fragment-marker</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-ssr-fragment-marker&quot;: Vue server-side rendering marks fragments with &lt;!--[--&gt; and &lt;!--]--&gt; comments. Found 3 occurrences in 2 files.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 2 count</li>
+<li>Measurement: occurrences 3 count</li>
+<li>Snippet in <code>about/index.html:1:635</code>:<pre><code>&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;!--[--&gt;&lt;main&gt;&lt;h1&gt;About&lt;/h1&gt;&lt;a href=&quot;/&quot;&gt;Home&lt;/a&gt;</code></pre></li>
+<li>Snippet in <code>index.html:1:821</code>:<pre><code>&gt;&lt;/script&gt;&lt;/head&gt;&lt;body&gt;&lt;div id=&quot;__nuxt&quot;&gt;&lt;!--[--&gt;&lt;main data-v-30560679&gt;&lt;h1 data-v-3056067</code></pre></li>
+<li>Snippet in <code>index.html:1:935</code>:<pre><code>0679&gt;1 remaining&lt;/p&gt;&lt;ul data-v-30560679&gt;&lt;!--[--&gt;&lt;li class=&quot;done&quot; data-v-30560679 data-v-</code></pre></li>
+</ul>
+</article>
+</details>
+</section>
+</section>
+<section aria-labelledby="bundle">
+<h2 id="bundle">Bundle</h2>
+<p class="muted">Without source maps. Gzip level 9, Brotli not measured. Exact bytes are shown on hover and in the JSON report.</p>
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col" class="number">Files</th><th scope="col" class="number">Raw</th><th scope="col" class="number">Gzip</th></tr></thead>
+<tbody>
+<tr><th scope="row">script</th><td class="number">6</td><td class="number" title="199544 bytes">199.5 kB</td><td class="number" title="74373 bytes">74.4 kB</td></tr>
+<tr><th scope="row">style</th><td class="number">3</td><td class="number" title="4750 bytes">4.8 kB</td><td class="number" title="1741 bytes">1.7 kB</td></tr>
+<tr><th scope="row">html</th><td class="number">4</td><td class="number" title="4249 bytes">4.2 kB</td><td class="number" title="2257 bytes">2.3 kB</td></tr>
+<tr><th scope="row">asset</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">other</th><td class="number">4</td><td class="number" title="295 bytes">295 B</td><td class="number" title="365 bytes">365 B</td></tr>
+<tr><th scope="row">all</th><td class="number">17</td><td class="number" title="208838 bytes">208.8 kB</td><td class="number" title="78736 bytes">78.7 kB</td></tr>
+</tbody>
+</table>
+</section>
+<footer>
+<p>Framework Shield report, schema version 2. No absolute filesystem paths or full source files are embedded. Evidence snippets, when present, are redacted. Compressed sizes measured with Node.js 22.24.0, zlib 1.4-02826db, Brotli 1.1.0.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -24,19 +24,27 @@ export const MESSAGES = {
   publicDirUnreadable: 'The public output directory "{path}" could not be read ({problem}).',
   reportWriteFailed: 'The JSON report could not be written to "{path}" ({code}).',
   reportNotWritten: 'The JSON report was not written: {reason}',
+  htmlReportWriteFailed: 'The HTML report could not be written to "{path}" ({code}).',
+  htmlReportNotWritten: 'The HTML report was not written: {reason}',
 
   // The JSON report, logged through Nitro's logger.
   reportWritten: `${PREFIX} Report written to {path}`,
   /** Appended to a skip message when `report.json` is set. */
   reportNotUpdated: 'The JSON report was not updated.',
+  /** Appended to a skip message when `report.html` is set. */
+  htmlReportNotUpdated: 'The HTML report was not updated.',
 
   // Issues of a ConfigValidationError, shown after `report:`, `report.json:`,
-  // `report.brotli:`, or `report.terminal:`; the same as the Vite plugin's.
+  // `report.brotli:`, `report.terminal:`, or `report.html:`; the same as the Vite
+  // plugin's.
   reportNotObject: 'expected an object, received {received}.',
-  reportUnknownOption: 'unknown option "{key}". Valid options: "json", "brotli", "terminal".',
+  reportUnknownOption:
+    'unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".',
   reportJsonNotString: 'expected a string, received {received}.',
   reportBrotliNotBoolean: 'expected a boolean, received {received}.',
   reportTerminalInvalid: 'expected "summary" or "detailed", received {received}.',
+  reportSamePath:
+    'report.json and report.html are the same file "{path}". Choose two different paths.',
   reportJsonEmpty: 'expected a non-empty path.',
   reportInsideDeployed:
     '"{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.',

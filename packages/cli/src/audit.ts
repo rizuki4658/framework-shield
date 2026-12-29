@@ -5,10 +5,12 @@ import {
   createBuildContext,
   createDefaultAnalyzerRegistry,
   createReport,
+  formatHtmlReport,
   formatJsonReport,
   formatTerminalReport,
   formatTextSummary,
   isPathInside,
+  isSamePath,
   measureReportMetrics,
   ReportWriteError,
   runAudit,
@@ -25,6 +27,8 @@ export interface AuditDirectoryOptions {
   readonly config: ResolvedConfig
   /** Optional JSON report path, resolved and checked to be outside `directory`. */
   readonly reportJson?: string | undefined
+  /** Optional HTML report path, resolved and checked like `reportJson`. */
+  readonly reportHtml?: string | undefined
   /** `report.brotli` of the configuration file: also measure Brotli sizes. */
   readonly brotli?: boolean
   /** What `summary` holds: the text summary (default) or the detailed report. */
@@ -41,6 +45,10 @@ export interface AuditDirectoryResult {
   readonly reportWritten?: boolean | undefined
   /** A message to print on stderr when the JSON report could not be written. */
   readonly reportError?: string | undefined
+  /** `true` when an HTML report was requested and written. */
+  readonly htmlWritten?: boolean | undefined
+  /** A message to print on stderr when the HTML report could not be written. */
+  readonly htmlError?: string | undefined
 }
 
 /**
@@ -48,13 +56,36 @@ export interface AuditDirectoryResult {
  * `isPathInside` compares path segments and resolves symlinks, so neither
  * `../dist-report` nor a link into the output is accepted by a string prefix.
  */
-export function reportPathProblem(directory: string, reportJson: string): string | undefined {
-  return isPathInside(directory, reportJson) ? MESSAGES.reportInsideDirectory : undefined
+export function reportPathProblem(
+  directory: string,
+  report: string,
+  kind: 'json' | 'html' = 'json',
+): string | undefined {
+  if (!isPathInside(directory, report)) {
+    return undefined
+  }
+  return kind === 'json' ? MESSAGES.reportInsideDirectory : MESSAGES.htmlReportInsideDirectory
+}
+
+/** Writes one report; the error message has the code only, never a path. */
+async function writeReport(
+  file: string,
+  content: string,
+  failed: string,
+): Promise<{ written: true } | { error: string }> {
+  try {
+    await writeReportFile(file, content)
+    return { written: true }
+  } catch (error) {
+    // Core's error carries only the code: file system messages contain paths.
+    const code = error instanceof ReportWriteError ? error.code : 'UNKNOWN'
+    return { error: formatMessage(failed, { code }) }
+  }
 }
 
 /**
  * Scans `directory`, runs Core's default analyzers, and builds a report. The
- * report decides the outcome; a JSON write failure is returned separately so
+ * report decides the outcome; a report write failure is returned separately so
  * run() can print it without changing the audit result.
  */
 export async function auditDirectory(
@@ -77,16 +108,32 @@ export async function auditDirectory(
       ? formatTerminalReport(report, { color: options.color === true })
       : formatTextSummary(report)
 
-  const { reportJson } = options
-  if (reportJson === undefined) {
-    return { report, summary }
-  }
-  try {
-    await writeReportFile(reportJson, formatJsonReport(report))
-    return { report, summary, reportWritten: true }
-  } catch (error) {
-    // Core's error carries only the code: file system messages contain paths.
-    const code = error instanceof ReportWriteError ? error.code : 'UNKNOWN'
-    return { report, summary, reportError: formatMessage(MESSAGES.reportWriteFailed, { code }) }
+  // The JSON report first, then the HTML report; one failing does not stop the other.
+  const { reportJson, reportHtml } = options
+  const json =
+    reportJson === undefined
+      ? undefined
+      : await writeReport(reportJson, formatJsonReport(report), MESSAGES.reportWriteFailed)
+  // run() checked both paths before the audit; a symlink may have changed since,
+  // and the HTML report must never replace the JSON report.
+  const html =
+    reportHtml === undefined
+      ? undefined
+      : reportJson !== undefined && isSamePath(reportJson, reportHtml)
+        ? { error: MESSAGES.htmlReportSameFile }
+        : await writeReport(reportHtml, formatHtmlReport(report), MESSAGES.htmlReportWriteFailed)
+  return {
+    report,
+    summary,
+    ...(json === undefined
+      ? {}
+      : 'error' in json
+        ? { reportError: json.error }
+        : { reportWritten: true }),
+    ...(html === undefined
+      ? {}
+      : 'error' in html
+        ? { htmlError: html.error }
+        : { htmlWritten: true }),
   }
 }

@@ -11,6 +11,7 @@ export type ParsedArgs =
       readonly kind: 'audit'
       readonly directory: string
       readonly reportJson?: string
+      readonly reportHtml?: string
       readonly reportTerminal?: TerminalMode
       readonly config?: string
     }
@@ -32,7 +33,13 @@ type Command = (typeof COMMANDS)[number]
 /** Options of each command; `true` takes a value. `--help` is everywhere. */
 const OPTIONS: Readonly<Record<Command | 'global', Readonly<Record<string, boolean>>>> = {
   global: { help: false, version: false },
-  audit: { help: false, 'report-json': true, 'report-terminal': true, config: true },
+  audit: {
+    help: false,
+    'report-json': true,
+    'report-html': true,
+    'report-terminal': true,
+    config: true,
+  },
 }
 
 function isCommand(value: string): value is Command {
@@ -126,6 +133,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     throw usageError(MESSAGES.unexpectedArgument, { argument: extra })
   }
   const reportJson = options.get('report-json')
+  const reportHtml = options.get('report-html')
   const reportTerminal = options.get('report-terminal')
   const config = options.get('config')
   if (
@@ -139,6 +147,7 @@ export function parseArgs(argv: readonly string[]): ParsedArgs {
     kind: 'audit',
     directory,
     ...(typeof reportJson === 'string' ? { reportJson } : {}),
+    ...(typeof reportHtml === 'string' ? { reportHtml } : {}),
     ...(typeof reportTerminal === 'string' ? { reportTerminal } : {}),
     ...(typeof config === 'string' ? { config } : {}),
   }

@@ -303,7 +303,7 @@ and budget compliance instead. See [docs/reporting.md](docs/reporting.md).
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | 1    | Report data and JSON schema v2: bundle metrics, Brotli on request (`report.brotli`) ([docs](docs/reporting.md#metrics))                            | ✅ Done |
 | 2    | Detailed terminal report (`report.terminal`, `--report-terminal`), control characters escaped ([docs](docs/reporting.md#detailed-terminal-report)) | ✅ Done |
-| 3    | HTML report                                                                                                                                        | ⏳      |
+| 3    | HTML report: self-contained, no scripts (`report.html`, `--report-html`) ([docs](docs/reporting.md#html-report))                                   | ✅ Done |
 | 4    | Fingerprint exposure and optimization metrics: exposure categories, budget compliance                                                              | ⏳      |
 | 5    | Build comparison API: `readReport` and `compareReports` in Core, no CLI command                                                                    | ⏳      |
 | 6    | Documentation, examples, and compatibility                                                                                                         | ⏳      |

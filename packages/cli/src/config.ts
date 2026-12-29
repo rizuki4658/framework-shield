@@ -14,7 +14,7 @@ import { formatMessage, MESSAGES } from './messages.js'
 export const CONFIG_FILES = ['framework-shield.config.json', 'framework-shield.config.mjs'] as const
 
 const EXTENSIONS: readonly string[] = ['.json', '.mjs']
-const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal']
+const REPORT_KEYS: readonly string[] = ['json', 'brotli', 'terminal', 'html']
 
 export interface CliConfig {
   readonly config: ResolvedConfig
@@ -28,6 +28,10 @@ export interface CliConfig {
   readonly reportBrotli: boolean
   /** `report.terminal` of the file: `'summary'` when not set. */
   readonly reportTerminal: TerminalMode
+  /** `report.html` of the file, as written there. */
+  readonly reportHtml: string | undefined
+  /** `report.html` resolved against the folder of the file. */
+  readonly reportHtmlPath: string | undefined
 }
 
 export interface LoadConfigOptions {
@@ -167,31 +171,44 @@ function readReport(report: unknown, issues: ConfigIssue[]): string | undefined 
       issues.push({ path: 'report', message: formatMessage(MESSAGES.reportUnknownOption, { key }) })
     }
   }
-  const json = report.json
-  if (json === undefined) {
+  return readPath(report, 'json', issues)
+}
+
+/** `report.json` or `report.html`: a non-empty path, when set. */
+function readPath(
+  report: Record<string, unknown>,
+  key: 'json' | 'html',
+  issues: ConfigIssue[],
+): string | undefined {
+  const value = report[key]
+  if (value === undefined) {
     return undefined
   }
-  if (typeof json !== 'string') {
+  if (typeof value !== 'string') {
     issues.push({
-      path: 'report.json',
-      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(json) }),
+      path: `report.${key}`,
+      message: formatMessage(MESSAGES.reportJsonNotString, { received: describe(value) }),
     })
     return undefined
   }
-  if (json.trim() === '') {
-    issues.push({ path: 'report.json', message: MESSAGES.reportJsonEmpty })
+  if (value.trim() === '') {
+    issues.push({ path: `report.${key}`, message: MESSAGES.reportJsonEmpty })
     return undefined
   }
-  return json
+  return value
 }
 
 /** Validates the file contents: `report` here, everything else with Core. */
-function validateContents(contents: unknown, file: string): Omit<CliConfig, 'reportJsonPath'> {
+function validateContents(
+  contents: unknown,
+  file: string,
+): Omit<CliConfig, 'reportJsonPath' | 'reportHtmlPath'> {
   const issues: ConfigIssue[] = []
   let core = contents
   let reportJson: string | undefined
   let reportBrotli = false
   let reportTerminal: TerminalMode = 'summary'
+  let reportHtml: string | undefined
   if (isPlainObject(contents) && 'report' in contents) {
     const { report, ...rest } = contents
     core = rest
@@ -200,6 +217,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
       if (isPlainObject(report)) {
         reportBrotli = readBrotli(report, issues)
         reportTerminal = readTerminal(report, issues)
+        reportHtml = readPath(report, 'html', issues)
       }
     }
   }
@@ -212,7 +230,7 @@ function validateContents(contents: unknown, file: string): Omit<CliConfig, 'rep
     const text = issues.map((issue) => `  - ${issue.path}: ${issue.message}`).join('\n')
     throw new UsageError(formatMessage(MESSAGES.invalidConfig, { file, issues: text }))
   }
-  return { config: result.config, file, reportJson, reportBrotli, reportTerminal }
+  return { config: result.config, file, reportJson, reportBrotli, reportTerminal, reportHtml }
 }
 
 /**
@@ -231,6 +249,8 @@ export async function loadConfig(options: LoadConfigOptions): Promise<CliConfig>
       reportJsonPath: undefined,
       reportBrotli: false,
       reportTerminal: 'summary',
+      reportHtml: undefined,
+      reportHtmlPath: undefined,
     }
   }
   const contents = await readConfigFile(found.path, found.file)
@@ -239,5 +259,7 @@ export async function loadConfig(options: LoadConfigOptions): Promise<CliConfig>
     ...loaded,
     reportJsonPath:
       loaded.reportJson === undefined ? undefined : resolve(dirname(found.path), loaded.reportJson),
+    reportHtmlPath:
+      loaded.reportHtml === undefined ? undefined : resolve(dirname(found.path), loaded.reportHtml),
   }
 }

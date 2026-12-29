@@ -5,9 +5,11 @@ import {
   createBuildContext,
   createDefaultAnalyzerRegistry,
   createReport,
+  formatHtmlReport,
   formatJsonReport,
   formatTerminalReport,
   formatTextSummary,
+  isSamePath,
   measureReportMetrics,
   printable,
   runAudit,
@@ -16,7 +18,7 @@ import type { ReportOutcome, ResolvedConfig } from '@framework-shield/core'
 import { formatMessage, MESSAGES } from './messages.js'
 import type { TerminalMode } from './options.js'
 import { displayPath, unsafeReason, writeReportFile } from './report-file.js'
-import type { Protected } from './report-file.js'
+import type { Protected, ReportKind } from './report-file.js'
 
 export interface BuildState {
   /** The error `closeBundle` received, when the build itself failed. */
@@ -80,9 +82,11 @@ export interface AuditLogger {
 }
 
 export interface ReportTarget {
+  /** `'json'` (default) or `'html'`. */
+  readonly kind?: ReportKind
   /** The Vite root, which messages show paths relative to. */
   readonly root: string
-  /** Absolute path of the JSON report. */
+  /** Absolute path of the report. */
   readonly file: string
   /** Directories the report must not be written into. */
   readonly protectedDirs: readonly Protected[]
@@ -90,20 +94,23 @@ export interface ReportTarget {
 
 /**
  * Audits the build output in `outDir`, prints the text summary, and writes
- * the JSON report when one is requested, before the build can fail.
+ * the JSON and HTML reports that are requested, in that order, before the
+ * build can fail.
  *
  * In watch mode, a failure is printed as an error instead of thrown: Vite
  * ends the watcher when `closeBundle` throws (and Vite 8 loses the message),
  * and a watched build has no exit code to fail. The report keeps the outcome.
  *
  * @throws {Error} outside of watch mode, when the report outcome fails the
- *   build, or the requested JSON report cannot be written.
+ *   build, or a requested report cannot be written.
  */
 export async function auditOutput(options: {
   readonly outDir: string
   readonly config: ResolvedConfig
   readonly logger: AuditLogger
   readonly report?: ReportTarget | undefined
+  /** `report.html`: the HTML report, written after the JSON report. */
+  readonly html?: ReportTarget | undefined
   /** `this.meta.watchMode` of the build. */
   readonly watchMode: boolean
   /** `report.brotli`: also measure Brotli sizes in the metrics. */
@@ -132,12 +139,22 @@ export async function auditOutput(options: {
   )
 
   const adapterReasons: string[] = []
-  const target = options.report
-  if (target !== undefined) {
-    const unsafe = unsafeReason(target.root, target.file, target.protectedDirs)
+  for (const target of [options.report, options.html]) {
+    if (target === undefined) {
+      continue
+    }
+    const kind = target.kind ?? 'json'
+    // Checked before the build too; a symlink may have changed since.
+    const unsafe =
+      kind === 'html' &&
+      options.report !== undefined &&
+      isSamePath(options.report.file, target.file)
+        ? formatMessage(MESSAGES.reportSamePath, { path: displayPath(target.root, target.file) })
+        : unsafeReason(target.root, target.file, target.protectedDirs)
     if (unsafe === undefined) {
       try {
-        await writeReportFile(target.root, target.file, formatJsonReport(report))
+        const content = kind === 'json' ? formatJsonReport(report) : formatHtmlReport(report)
+        await writeReportFile(target.root, target.file, content, kind)
         options.logger.info(
           formatMessage(MESSAGES.reportWritten, { path: displayPath(target.root, target.file) }),
         )
@@ -145,7 +162,11 @@ export async function auditOutput(options: {
         adapterReasons.push((error as Error).message)
       }
     } else {
-      adapterReasons.push(formatMessage(MESSAGES.reportNotWritten, { reason: unsafe }))
+      adapterReasons.push(
+        formatMessage(kind === 'json' ? MESSAGES.reportNotWritten : MESSAGES.htmlReportNotWritten, {
+          reason: unsafe,
+        }),
+      )
     }
   }
 

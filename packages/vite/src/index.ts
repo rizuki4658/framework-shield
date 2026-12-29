@@ -1,14 +1,14 @@
 import { resolve } from 'node:path'
-import { ConfigValidationError } from '@framework-shield/core'
+import { ConfigValidationError, isSamePath } from '@framework-shield/core'
 import type { FrameworkShieldConfig } from '@framework-shield/core'
 import { version as viteVersion } from 'vite'
 import type { Plugin, ResolvedConfig as ViteResolvedConfig } from 'vite'
 import { auditOutput, skipMessage } from './audit.js'
 import { assertCompatible } from './compatibility.js'
-import { MESSAGES } from './messages.js'
+import { formatMessage, MESSAGES } from './messages.js'
 import { resolveOptions } from './options.js'
 import type { ReportOptions } from './options.js'
-import { reportFilePath, unsafeReason } from './report-file.js'
+import { displayPath, reportFilePath, unsafeReason } from './report-file.js'
 import type { Protected } from './report-file.js'
 
 /** Options of the Vite plugin: the Framework Shield configuration and the report. */
@@ -54,7 +54,7 @@ function protectedDirs(config: BuildConfig): Protected[] {
  */
 export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
   assertCompatible({ node: process.versions.node, vite: viteVersion })
-  const { config, reportJson, reportBrotli, reportTerminal } = resolveOptions(options)
+  const { config, reportJson, reportBrotli, reportTerminal, reportHtml } = resolveOptions(options)
   let viteConfig: ViteResolvedConfig | undefined
 
   return {
@@ -63,15 +63,37 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
     enforce: 'post',
     configResolved(resolved) {
       viteConfig = resolved
-      if (reportJson !== undefined) {
+      const issues = [
+        ['report.json', reportJson],
+        ['report.html', reportHtml],
+      ].flatMap(([path, value]) => {
+        if (value === undefined) {
+          return []
+        }
         const unsafe = unsafeReason(
           resolved.root,
-          reportFilePath(resolved.root, reportJson),
+          reportFilePath(resolved.root, value),
           protectedDirs(resolved),
         )
-        if (unsafe !== undefined) {
-          throw new ConfigValidationError([{ path: 'report.json', message: unsafe }])
-        }
+        return unsafe === undefined ? [] : [{ path: path as string, message: unsafe }]
+      })
+      if (
+        reportJson !== undefined &&
+        reportHtml !== undefined &&
+        isSamePath(
+          reportFilePath(resolved.root, reportJson),
+          reportFilePath(resolved.root, reportHtml),
+        )
+      ) {
+        issues.push({
+          path: 'report.html',
+          message: formatMessage(MESSAGES.reportSamePath, {
+            path: displayPath(resolved.root, reportFilePath(resolved.root, reportHtml)),
+          }),
+        })
+      }
+      if (issues.length > 0) {
+        throw new ConfigValidationError(issues)
       }
       if (config.optimize) {
         resolved.logger.warn(MESSAGES.optimizeWarning)
@@ -92,7 +114,11 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
       })
       if (skipped !== undefined) {
         build.logger.info(
-          reportJson === undefined ? skipped : `${skipped} ${MESSAGES.reportNotUpdated}`,
+          [
+            skipped,
+            ...(reportJson === undefined ? [] : [MESSAGES.reportNotUpdated]),
+            ...(reportHtml === undefined ? [] : [MESSAGES.htmlReportNotUpdated]),
+          ].join(' '),
         )
         return
       }
@@ -109,6 +135,15 @@ export function frameworkShield(options?: FrameworkShieldViteOptions): Plugin {
             : {
                 root: build.root,
                 file: reportFilePath(build.root, reportJson),
+                protectedDirs: protectedDirs(build),
+              },
+        html:
+          reportHtml === undefined
+            ? undefined
+            : {
+                kind: 'html',
+                root: build.root,
+                file: reportFilePath(build.root, reportHtml),
                 protectedDirs: protectedDirs(build),
               },
       })

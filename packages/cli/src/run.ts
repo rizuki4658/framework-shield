@@ -2,6 +2,7 @@
 // streams. bin.ts connects it to the process.
 
 import { readFileSync, statSync } from 'node:fs'
+import { isSamePath } from '@framework-shield/core'
 import { resolve } from 'node:path'
 import { parseArgs, UsageError } from './args.js'
 import { auditDirectory, reportPathProblem } from './audit.js'
@@ -101,7 +102,7 @@ export async function run(
     validateDirectory(directory, args.directory)
 
     // --report-json (relative to cwd) wins over report.json of the file
-    // (relative to the file).
+    // (relative to the file); the same for --report-html and report.html.
     const report =
       args.reportJson !== undefined
         ? { path: resolve(cwd, args.reportJson), shown: args.reportJson }
@@ -112,6 +113,22 @@ export async function run(
       const problem = reportPathProblem(directory, report.path)
       if (problem !== undefined) {
         throw new UsageError(problem)
+      }
+    }
+    // --report-html and report.html: the same rules as the JSON report.
+    const html =
+      args.reportHtml !== undefined
+        ? { path: resolve(cwd, args.reportHtml), shown: args.reportHtml }
+        : loaded.reportHtmlPath !== undefined && loaded.reportHtml !== undefined
+          ? { path: loaded.reportHtmlPath, shown: loaded.reportHtml }
+          : undefined
+    if (html !== undefined) {
+      const problem = reportPathProblem(directory, html.path, 'html')
+      if (problem !== undefined) {
+        throw new UsageError(problem)
+      }
+      if (report !== undefined && isSamePath(report.path, html.path)) {
+        throw new UsageError(formatMessage(MESSAGES.reportSamePath, { path: html.shown }))
       }
     }
 
@@ -132,15 +149,24 @@ export async function run(
       terminal: args.reportTerminal ?? loaded.reportTerminal,
       color: options.color === true,
       ...(report === undefined ? {} : { reportJson: report.path }),
+      ...(html === undefined ? {} : { reportHtml: html.path }),
     })
     io.stdout.write(result.summary)
     if (result.reportWritten === true && report !== undefined) {
       io.stdout.write(`${formatMessage(MESSAGES.reportWritten, { path: report.shown })}\n`)
     }
+    if (result.htmlWritten === true && html !== undefined) {
+      io.stdout.write(`${formatMessage(MESSAGES.htmlReportWritten, { path: html.shown })}\n`)
+    }
     if (result.reportError !== undefined) {
       io.stderr.write(prefixed(result.reportError))
     }
-    return result.report.outcome.failBuild || result.reportError !== undefined
+    if (result.htmlError !== undefined) {
+      io.stderr.write(prefixed(result.htmlError))
+    }
+    return result.report.outcome.failBuild ||
+      result.reportError !== undefined ||
+      result.htmlError !== undefined
       ? EXIT.failed
       : EXIT.passed
   } catch (error) {

@@ -46,6 +46,7 @@ export default defineConfig({
 | `report.json`     | not set      | Path of the JSON report, relative to the Vite root. Plugin only.                                 |
 | `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). On with `budgets.compression: 'brotli'`. |
 | `report.terminal` | `'summary'`  | `'detailed'` also prints every finding, the bundle sizes, and diagnostics.                       |
+| `report.html`     | not set      | Path of a self-contained HTML report (no scripts), never inside the deployed output.             |
 
 Options are validated when `vite.config` is loaded. The five analyzers use their default `required`
 settings; turning a rule `off` drops its findings but does not disable its analyzer.

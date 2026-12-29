@@ -55,6 +55,19 @@ export function isPathInside(dir: string, target: string): boolean {
   )
 }
 
+/**
+ * Whether `a` and `b` are the same file: compared by segments as written, and
+ * with symlinks resolved in their existing parts, so `reports/fs.json` and
+ * `reports-alias/fs.json` are the same when `reports-alias` links to
+ * `reports`, also before the file exists. Relative paths are resolved against
+ * the working directory; Windows paths are compared without regard to case.
+ */
+export function isSamePath(a: string, b: string): boolean {
+  const same = (x: string, y: string) =>
+    isInsideLexically(path, x, y) && isInsideLexically(path, y, x)
+  return same(a, b) || same(realPath(a), realPath(b))
+}
+
 /** A report file that could not be written. The message never contains a path. */
 export class ReportWriteError extends Error {
   /** The file system error code, such as `EACCES` or `ENOSPC`, or `UNKNOWN`. */

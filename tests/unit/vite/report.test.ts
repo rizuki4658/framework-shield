@@ -8,6 +8,7 @@ import { Ajv } from 'ajv'
 import { describe, expect, it } from 'vitest'
 // Internal: the boundary check is tested directly for path edge cases.
 import { isInside } from '../../../packages/vite/src/report-file.js'
+import { htmlProblems } from '../helpers/html.js'
 import { CLEAN, run, simulate, useTempRoot, write } from './harness.js'
 
 const root = useTempRoot()
@@ -69,10 +70,10 @@ describe('report options', () => {
   })
 
   it('rejects unknown keys in report', () => {
-    expect(validationIssues({ report: { json: 'r.json', html: 'r.html' } })).toEqual([
+    expect(validationIssues({ report: { json: 'r.json', pdf: 'r.pdf' } })).toEqual([
       {
         path: 'report',
-        message: 'unknown option "html". Valid options: "json", "brotli", "terminal".',
+        message: 'unknown option "pdf". Valid options: "json", "brotli", "terminal", "html".',
       },
     ])
   })
@@ -460,4 +461,158 @@ describe('report.terminal', () => {
     expect(logged).not.toContain('\u001B')
     expect(logged.endsWith('\n')).toBe(false)
   })
+})
+
+describe('report.html', () => {
+  const readText = (path: string) => readFileSync(join(root(), path), 'utf8')
+
+  it.each<[string, unknown, string]>([
+    ['a number', 1, 'expected a string, received 1.'],
+    ['an empty path', ' ', 'expected a non-empty path.'],
+  ])('rejects report.html that is %s', (_case, html, message) => {
+    expect(validationIssues({ report: { html } })).toEqual([{ path: 'report.html', message }])
+  })
+
+  it('writes the HTML report after the JSON report, relative to the root', async () => {
+    write(root(), 'dist', COMMENTED)
+    const { info, result } = await run(root(), {
+      report: { json: 'reports/fs.json', html: 'reports/fs.html' },
+    })
+
+    await expect(result).resolves.toBeUndefined()
+    const html = readText('reports/fs.html')
+    expect(html.startsWith('<!doctype html>\n')).toBe(true)
+    expect(htmlProblems(html)).toEqual([])
+    expect(html).toContain('<code>hardening/metadata-comment</code>')
+    expect(info.mock.calls.slice(-2)).toEqual([
+      ['[framework-shield] Report written to reports/fs.json'],
+      ['[framework-shield] Report written to reports/fs.html'],
+    ])
+  })
+
+  it('writes the HTML report alone, and before the audit fails the build', async () => {
+    write(root(), 'dist', COMMENTED)
+    const { result } = await run(root(), { failOn: 'informational', report: { html: 'r.html' } })
+
+    await expect(result).rejects.toThrow(/at or above "informational"/)
+    expect(readText('r.html')).toContain('<p class="result fail">Result: <strong>fail</strong></p>')
+    expect(existsSync(join(root(), 'r.json'))).toBe(false)
+  })
+
+  it('fails the build when it cannot be written, after writing the JSON report', async () => {
+    write(root(), 'dist', CLEAN)
+    write(root(), '.', { blocker: 'a file' })
+    const { result } = await run(root(), {
+      report: { json: 'r.json', html: 'blocker/r.html' },
+    })
+
+    await expect(result).rejects.toThrow(
+      /^\[framework-shield\] Build failed: The HTML report could not be written to "blocker\/r\.html" \(E[A-Z]+\)\.$/,
+    )
+    expect(readReport('r.json').outcome.failBuild).toBe(false)
+  })
+
+  it.each([
+    ['dist/r.html', '"dist/r.html" is inside build.outDir ("dist")'],
+    ['public/r.html', '"public/r.html" is inside publicDir ("public")'],
+  ])('rejects %s before the build', async (html, message) => {
+    const error: unknown = await simulate(root(), { report: { html } })
+      .configResolved({})
+      .catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ConfigValidationError)
+    expect((error as ConfigValidationError).issues).toEqual([
+      {
+        path: 'report.html',
+        message: `${message}, which is deployed. Choose a path outside of it.`,
+      },
+    ])
+  })
+
+  it('rejects the same file for report.json and report.html', async () => {
+    const error: unknown = await simulate(root(), {
+      report: { json: 'reports/fs', html: './reports/../reports/fs' },
+    })
+      .configResolved({})
+      .catch((e: unknown) => e)
+
+    expect((error as ConfigValidationError).issues).toEqual([
+      {
+        path: 'report.html',
+        message:
+          'report.json and report.html are the same file "reports/fs". Choose two different paths.',
+      },
+    ])
+  })
+
+  it('reports both reports inside the output together', async () => {
+    const error: unknown = await simulate(root(), {
+      report: { json: 'dist/r.json', html: 'dist/r.html' },
+    })
+      .configResolved({})
+      .catch((e: unknown) => e)
+
+    expect((error as ConfigValidationError).issues.map((issue) => issue.path)).toEqual([
+      'report.json',
+      'report.html',
+    ])
+  })
+
+  it('neither writes nor deletes the HTML report on a skipped build', async () => {
+    write(root(), 'dist', CLEAN)
+    write(root(), '.', { 'r.html': 'previous' })
+    const { info, result } = await run(root(), {
+      audit: false,
+      report: { json: 'r.json', html: 'r.html' },
+    })
+
+    await expect(result).resolves.toBeUndefined()
+    expect(readText('r.html')).toBe('previous')
+    expect(info.mock.calls).toEqual([
+      [
+        '[framework-shield] Audit skipped: audit is disabled in the Framework Shield options. ' +
+          'The JSON report was not updated. The HTML report was not updated.',
+      ],
+    ])
+  })
+
+  // Symlinks need privileges on Windows.
+  it.skipIf(process.platform === 'win32')(
+    'rejects report.json and report.html that reach the same file through a symlink (POSIX only)',
+    async () => {
+      mkdirSync(join(root(), 'reports'))
+      symlinkSync(join(root(), 'reports'), join(root(), 'reports-alias'))
+      const error: unknown = await simulate(root(), {
+        report: { json: 'reports/fs', html: 'reports-alias/fs' },
+      })
+        .configResolved({})
+        .catch((e: unknown) => e)
+
+      expect((error as ConfigValidationError).issues).toEqual([
+        {
+          path: 'report.html',
+          message:
+            'report.json and report.html are the same file "reports-alias/fs". Choose two different paths.',
+        },
+      ])
+    },
+  )
+
+  it.skipIf(process.platform === 'win32')(
+    'checks again before writing, when a symlink appears after the check (POSIX only)',
+    async () => {
+      write(root(), 'dist', CLEAN)
+      mkdirSync(join(root(), 'reports'))
+      const vite = simulate(root(), { report: { json: 'reports/fs', html: 'alias/fs' } })
+      await vite.configResolved({})
+      symlinkSync(join(root(), 'reports'), join(root(), 'alias'))
+      const result = vite.closeBundle({})
+
+      await expect(result).rejects.toThrow(
+        '[framework-shield] Build failed: The HTML report was not written: report.json and ' +
+          'report.html are the same file "alias/fs". Choose two different paths.',
+      )
+      expect(readReport('reports/fs').outcome.failBuild).toBe(false)
+    },
+  )
 })

@@ -60,6 +60,7 @@ Options of `audit`:
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `--report-json <path>`     | Writes the JSON report to `<path>`, relative to the current directory. Replaces `report.json` of the configuration file.                                           |
 | `--report-terminal <mode>` | `summary` (default) or `detailed`: what to print, see [Detailed terminal report](#detailed-terminal-report). Replaces `report.terminal` of the configuration file. |
+| `--report-html <path>`     | Writes the HTML report to `<path>`, relative to the current directory. Replaces `report.html` of the configuration file.                                           |
 | `--config <path>`          | Reads the configuration from `<path>` (`.json` or `.mjs`), relative to the current directory, instead of looking for a file.                                       |
 
 Options also accept `--option=<value>`. An option given twice, an unknown option or command, or a
@@ -77,8 +78,8 @@ file:
    exits `2`: keep one, or choose one with `--config`.
 
 Without a file, Core's defaults apply. Values are applied in this order: defaults, then the file,
-then the command line. On the command line, `--report-json` replaces `report.json` and
-`--report-terminal` replaces `report.terminal`.
+then the command line. On the command line, `--report-json`, `--report-html`, and `--report-terminal`
+replace `report.json`, `report.html`, and `report.terminal`.
 
 | Option                                     | In the file                                                                                                                                                    |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,6 +87,7 @@ then the command line. On the command line, `--report-json` replaces `report.jso
 | `report.json`                              | Report path, relative to the folder of the configuration file.                                                                                                 |
 | `report.brotli`                            | `true` to also measure Brotli sizes in the report metrics (slow). Default `false`; always on when `budgets.compression` is `'brotli'`. No command-line option. |
 | `report.terminal`                          | `"summary"` (default) or `"detailed"`: what to print. `--report-terminal` replaces it.                                                                         |
+| `report.html`                              | HTML report path, relative to the folder of the configuration file. `--report-html` replaces it.                                                               |
 | `audit: false`                             | Skips the audit: see [Audit skipped](#audit-skipped).                                                                                                          |
 | `optimize: true`                           | Prints a warning and changes nothing: see [`optimize`](#optimize-has-no-effect).                                                                               |
 
@@ -210,12 +212,12 @@ After `nuxi build`, `.output/public` holds the client assets but not the server-
 
 ### Exit codes
 
-| Code | Meaning                                                                                                      |
-| ---- | ------------------------------------------------------------------------------------------------------------ |
-| `0`  | The report passed, the audit was skipped with `audit: false`, or `--help`/`--version` ran.                   |
-| `1`  | The audit failed (a finding at or above `failOn`) or is incomplete, or the JSON report could not be written. |
-| `2`  | Invalid usage, configuration file, directory, or report path.                                                |
-| `3`  | Unexpected error: a bug in Framework Shield.                                                                 |
+| Code | Meaning                                                                                               |
+| ---- | ----------------------------------------------------------------------------------------------------- |
+| `0`  | The report passed, the audit was skipped with `audit: false`, or `--help`/`--version` ran.            |
+| `1`  | The audit failed (a finding at or above `failOn`) or is incomplete, or a report could not be written. |
+| `2`  | Invalid usage, configuration file, directory, or report path.                                         |
+| `3`  | Unexpected error: a bug in Framework Shield.                                                          |
 
 `report.outcome.failBuild` decides between `0` and `1`; the reasons are listed below `Result: fail`
 in the summary and in `outcome.reasons` of the JSON report.
@@ -240,6 +242,25 @@ of the audited directory: raw and gzip sizes per category, and Brotli sizes with
 ```bash
 npx framework-shield audit ./dist --report-json ./dist/report.json
 ```
+
+### HTML report
+
+`--report-html <path>`, or `report.html` in the configuration file, writes `formatHtmlReport`: a
+self-contained page for a browser or a CI artifact ([HTML report](reporting.md#html-report)).
+
+<!-- example-run: exit=0 -->
+
+```bash
+npx framework-shield audit ./dist --report-html ./reports/framework-shield.html
+```
+
+| Rule      | Behavior                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| Location  | Outside the audited directory, checked like the JSON report: the command exits `2` before auditing otherwise. |
+| Same file | The JSON and HTML reports must be different files, also through a symlink, otherwise the command exits `2`.   |
+| Order     | After the summary and the JSON report; one failing does not stop the other.                                   |
+| Failure   | Exits `1` with the error code. The audit result does not change.                                              |
+| Message   | `HTML report written to {path}.`, with the path as given.                                                     |
 
 ### Detailed terminal report
 
@@ -346,6 +367,18 @@ The JSON report path is inside the audited directory.
 The report would be deployed with the output and audited next time. Write it outside, for example to
 `reports/`. Symlinks are resolved: a link into the directory is rejected too.
 
+```text
+The HTML report path is inside the audited directory.
+```
+
+The same for `--report-html` and `report.html`.
+
+```text
+The JSON report and the HTML report have the same path: {path}.
+```
+
+Give each report its own file, for example `reports/fs.json` and `reports/fs.html`.
+
 ### Configuration file
 
 Exit `2`. `{file}` is the file name, or the `--config` value as given.
@@ -395,7 +428,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli", "terminal".
+unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".
 ```
 
 ```text
@@ -414,8 +447,9 @@ expected a boolean, received {received}.
 expected "summary" or "detailed", received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
-`"summary"` or `"detailed"`: `"report": { "json": "reports/fs.json", "terminal": "detailed" }`.
+Set `report` to an object with only `json` and `html`, non-empty paths, `brotli`, a boolean, and
+`terminal`,
+`"summary"` or `"detailed"`: `"report": { "json": "reports/fs.json", "terminal": "detailed", "html": "reports/fs.html" }`.
 
 ### `optimize` has no effect
 
@@ -429,12 +463,12 @@ optimizer and never writes to the audited directory. Remove `optimize: true`.
 ### Audit skipped
 
 ```text
-Audit skipped: audit is disabled in {file}. No JSON report was written.
+Audit skipped: audit is disabled in {file}. No report was written.
 ```
 
 On stdout, exit `0`. Remove `audit: false` to audit.
 
-### JSON report
+### JSON and HTML reports
 
 ```text
 JSON report written to {path}.
@@ -448,6 +482,26 @@ The JSON report could not be written ({code}).
 
 Exit `1`. `{code}` is the file system error code, such as `EACCES` or `ENOSPC`. Check that the
 folder of the report is writable.
+
+```text
+HTML report written to {path}.
+```
+
+On stdout, after the JSON report message.
+
+```text
+The HTML report could not be written ({code}).
+```
+
+Exit `1`, like the JSON report. A JSON report that could be written is kept.
+
+```text
+The HTML report was not written: it is now the same file as the JSON report.
+```
+
+Exit `1`. The paths were checked before the audit, and again right before the HTML report is
+written: a symlink changed in between, so both paths now lead to the same file. The HTML report is not
+written, and the JSON report stays as it was. Give the reports different files.
 
 ### Unexpected error
 

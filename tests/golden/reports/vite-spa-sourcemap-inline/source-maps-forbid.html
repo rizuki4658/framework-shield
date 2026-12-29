@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-hKLvHqBR7YNMjLWl0hy+FnTyGa/6stqApd2GtPtHnR4='; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework Shield report: pass</title>
+<style>
+:root { color-scheme: light dark; --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --card: #f6f8fa; --line: #d1d9e0;
+  --critical: #a40e26; --high: #cf222e; --medium: #9a6700; --low: #0969da; --informational: #59636e; --pass: #1a7f37; --fail: #cf222e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f0f6fc; --muted: #9198a1; --bg: #0d1117; --card: #151b23; --line: #3d444d;
+    --critical: #ff7b72; --high: #ff7b72; --medium: #d29922; --low: #58a6ff; --informational: #9198a1; --pass: #3fb950; --fail: #ff7b72; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; display: inline; }
+h4 { font-size: 1rem; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin: .25rem 0; }
+.result { font-size: 1.15rem; margin: 0 0 .5rem; }
+.result strong { padding: 0 .5rem; border-radius: 6px; color: var(--bg); }
+.pass strong { background: var(--pass); }
+.fail strong { background: var(--fail); }
+dl.overview { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 1rem 0 0; }
+dl.overview dt, dl.facts dt { color: var(--muted); }
+dl.overview dd, dl.facts dd { margin: 0; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0 1rem; margin: .25rem 0; }
+.finding { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--severity); border-radius: 6px; padding: .75rem 1rem; margin: .5rem 0; }
+.finding p { margin: .35rem 0; }
+.label { display: inline-block; min-width: 7.5rem; font-weight: 600; color: var(--severity); }
+.critical { --severity: var(--critical); }
+.high { --severity: var(--high); }
+.medium { --severity: var(--medium); }
+.low { --severity: var(--low); }
+.informational { --severity: var(--informational); }
+summary { cursor: pointer; margin: 1.25rem 0 .5rem; }
+ul.evidence { margin: .25rem 0; padding-left: 1.25rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+.muted, footer { color: var(--muted); }
+footer { margin-top: 2.5rem; font-size: .9rem; }
+@media print {
+  body { background: none; color: #000; }
+  .finding { background: none; break-inside: avoid; }
+  summary { list-style: none; }
+  details > * { display: block; }
+  details::details-content { display: contents; content-visibility: visible; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Framework Shield report</h1>
+<p class="result pass">Result: <strong>pass</strong></p>
+<dl class="overview">
+<dt>Audit</dt><dd>passed (fail on: critical)</dd>
+<dt>Findings</dt><dd>8 (critical 0, high 0, medium 1, low 0, informational 7)</dd>
+<dt>Optimization</dt><dd>not run</dd>
+<dt>Schema version</dt><dd>2</dd>
+</dl>
+</header>
+<section aria-labelledby="findings">
+<h2 id="findings">Findings</h2>
+<section aria-labelledby="severity-medium">
+<h3 id="severity-medium" class="label medium">Medium (1)</h3>
+<article class="finding medium">
+<h4><code>hardening/source-map-policy</code></h4>
+<dl class="facts"><dt>Location</dt><dd><code>assets/index-CTdBbw5a.js</code></dd><dt>Pillar</dt><dd>hardening</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>&quot;assets/index-CTdBbw5a.js&quot; contains an inline source map, which sourceMaps: &#39;forbid&#39; does not allow.</p>
+<ul class="evidence">
+<li>Artifact: <code>assets/index-CTdBbw5a.js</code></li>
+</ul>
+</article>
+</section>
+<section aria-labelledby="severity-informational">
+<details open><summary><h3 id="severity-informational" class="label informational">Informational (7)</h3></summary>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-attribute</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-attribute&quot;: Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:63913</code>:<pre><code>oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t});function l_(e){if(e instan</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-property</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-property&quot;: Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 2 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:34531</code>:<pre><code>t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,ah(u.component)}},onUnmount(e){o.push</code></pre></li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:34662</code>:<pre><code>(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-global-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-global-flag&quot;: Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:40763</code>:<pre><code>e):ho(e)};function df(e,i){let a=de();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-instance-setters-global</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-instance-setters-global&quot;: Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:56613</code>:<pre><code>th&gt;1?r.forEach(t=&gt;t(e)):r[0](e)}};dm=t(`__VUE_INSTANCE_SETTERS__`,e=&gt;Q=e),fm=t(`__VUE_SSR_SETTERS__`,e=&gt;</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-reactive-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-reactive-flag&quot;: Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:13872</code>:<pre><code>s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur</code></pre></li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:16852</code>:<pre><code>(e,t){let n=fi(e,t);return(r,i,a)=&gt;i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS</code></pre></li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:17361</code>:<pre><code>(e,t,n,r,i){if(!v(e)||e.__v_raw&amp;&amp;!(t&amp;&amp;e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r</code></pre></li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:17584</code>:<pre><code>sa(e){return F(e)?sa(e.__v_raw):!!(e&amp;&amp;e.__v_isReactive)}function F(e){return!!(e&amp;&amp;e.__v_isRead</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-runtime-error-reference</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-runtime-error-reference&quot;: Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>assets/index-CTdBbw5a.js:1:21225</code>:<pre><code>ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&amp;&amp;!t.isUnm</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>hardening/source-map-embedded-source</code></h4>
+<dl class="facts"><dt>Location</dt><dd><code>assets/index-CTdBbw5a.js</code></dd><dt>Pillar</dt><dd>hardening</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>The inline source map of &quot;assets/index-CTdBbw5a.js&quot; embeds the original source of 7 files in sourcesContent.</p>
+<ul class="evidence">
+<li>Measurement: embedded-sources 7 count</li>
+</ul>
+</article>
+</details>
+</section>
+</section>
+<section aria-labelledby="bundle">
+<h2 id="bundle">Bundle</h2>
+<p class="muted">Without source maps. Gzip level 9, Brotli not measured. Exact bytes are shown on hover and in the JSON report.</p>
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col" class="number">Files</th><th scope="col" class="number">Raw</th><th scope="col" class="number">Gzip</th></tr></thead>
+<tbody>
+<tr><th scope="row">script</th><td class="number">1</td><td class="number" title="851000 bytes">851.0 kB</td><td class="number" title="246560 bytes">246.6 kB</td></tr>
+<tr><th scope="row">style</th><td class="number">1</td><td class="number" title="98 bytes">98 B</td><td class="number" title="106 bytes">106 B</td></tr>
+<tr><th scope="row">html</th><td class="number">1</td><td class="number" title="397 bytes">397 B</td><td class="number" title="264 bytes">264 B</td></tr>
+<tr><th scope="row">asset</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">other</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">all</th><td class="number">3</td><td class="number" title="851495 bytes">851.5 kB</td><td class="number" title="246930 bytes">246.9 kB</td></tr>
+</tbody>
+</table>
+</section>
+<footer>
+<p>Framework Shield report, schema version 2. No absolute filesystem paths or full source files are embedded. Evidence snippets, when present, are redacted. Compressed sizes measured with Node.js 22.24.0, zlib 1.4-02826db, Brotli 1.1.0.</p>
+</footer>
+</main>
+</body>
+</html>

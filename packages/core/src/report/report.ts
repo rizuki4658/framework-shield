@@ -1,4 +1,5 @@
 import type { AuditFinding, AuditResult, AuditStatus, SeverityOverride } from '../analysis/audit.js'
+import type { ArtifactKind } from '../build/artifact.js'
 import type { BuildContext } from '../build/context.js'
 import type { FailOn } from '../config/config.js'
 import type {
@@ -186,7 +187,11 @@ const ITEM_MAX_LENGTH = 100
 class ReportBuilder {
   readonly diagnostics: Diagnostic[] = []
 
-  constructor(private readonly sanitize: Sanitizer) {}
+  constructor(
+    private readonly sanitize: Sanitizer,
+    /** The kind of an artifact of the build output, by its path in the report. */
+    private readonly artifactKind: (path: string) => ArtifactKind | undefined,
+  ) {}
 
   private removed(code: string, what: string, reason: string): void {
     this.diagnostics.push({
@@ -235,9 +240,23 @@ class ReportBuilder {
       case 'snippet': {
         const location =
           evidence.location === undefined ? undefined : this.location(evidence.location, ruleId)
+        // A snippet quotes an artifact. Only quotes of a deployed artifact are
+        // kept: a source map can contain the original sources, and a snippet
+        // without an artifact cannot be checked.
+        const kind = location === undefined ? undefined : this.artifactKind(location.file)
+        if (kind === undefined || kind === 'sourcemap') {
+          this.removed(
+            'evidence-removed',
+            `a snippet of rule "${ruleId}"`,
+            kind === 'sourcemap'
+              ? 'it quotes a source map, which can contain original sources'
+              : 'it does not quote an artifact of the build output',
+          )
+          return undefined
+        }
         return {
           kind: 'snippet',
-          text: this.sanitize.text(evidence.text),
+          text: this.sanitize.snippet(evidence.text),
           ...(location === undefined ? {} : { location }),
         }
       }
@@ -484,6 +503,7 @@ export function createReport(options: CreateReportOptions): Report {
 
   const builder = new ReportBuilder(
     createSanitizer({ rootDir: build.metadata.rootDir, secrets: options.secrets ?? [] }),
+    (path) => build.getArtifact(path)?.kind,
   )
   const auditSection = audit === undefined ? undefined : builder.audit(audit)
   const optimizationSection =

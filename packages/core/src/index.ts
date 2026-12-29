@@ -125,8 +125,14 @@ export type {
 export { REPORT_SCHEMA, REPORT_SCHEMA_V1 } from './report/schema.js'
 export { formatJsonReport, formatTextSummary, printable } from './report/format.js'
 export { formatTerminalReport } from './report/terminal.js'
+export { formatHtmlReport } from './report/html.js'
 export type { TerminalReportOptions } from './report/terminal.js'
-export { isPathInside, ReportWriteError, writeReportFile } from './report/report-file.js'
+export {
+  isPathInside,
+  isSamePath,
+  ReportWriteError,
+  writeReportFile,
+} from './report/report-file.js'
 
 export { FINGERPRINT_CATALOG } from './fingerprint/catalog/catalog.js'
 export type { FingerprintCatalogEntry } from './fingerprint/catalog/catalog.js'

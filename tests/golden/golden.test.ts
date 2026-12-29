@@ -1,5 +1,6 @@
-// Golden reports: the JSON report, the text summary, and the detailed terminal
-// report of every fingerprint fixture under a few configurations, compared with the committed files in
+// Golden reports: the JSON report, the text summary, the detailed terminal
+// report, and the HTML report of every fingerprint fixture under a few
+// configurations, compared with the committed files in
 // golden/reports/. Any change to an analyzer, the catalog, the report, or the
 // summary shows up as a diff here.
 //
@@ -15,6 +16,7 @@ import {
   createBuildContext,
   createDefaultAnalyzerRegistry,
   createReport,
+  formatHtmlReport,
   formatJsonReport,
   formatTerminalReport,
   formatTextSummary,
@@ -24,6 +26,7 @@ import {
 } from '@framework-shield/core'
 import type { Report } from '@framework-shield/core'
 import { describe, expect, it } from 'vitest'
+import { htmlProblems } from '../unit/helpers/html.js'
 
 const REPO = fileURLToPath(new URL('../..', import.meta.url))
 const FIXTURES_DIR = join(REPO, 'tests', 'fingerprint', 'fixtures')
@@ -76,14 +79,14 @@ async function audit(fixture: string, config: Readonly<Record<string, unknown>>)
 }
 
 /**
- * The detailed terminal report. Its bundle table shows compressed sizes, which
- * depend on the zlib and Brotli versions: when golden JSON is given, the sizes
- * of the golden report are shown instead, so the terminal files compare on any
+ * The report with the compressed sizes and runtime versions of the golden JSON.
+ * The terminal and HTML reports show compressed sizes, which depend on the zlib
+ * and Brotli versions; with the golden values, their files compare on any
  * runtime. The sizes themselves are compared by the compressed sizes test.
  */
-function terminal(report: Report, goldenJson?: string): string {
+function withGoldenSizes(report: Report, goldenJson?: string): Report {
   if (goldenJson === undefined) {
-    return formatTerminalReport(report)
+    return report
   }
   const copy = JSON.parse(formatJsonReport(report)) as Report & { metrics?: MetricsJson }
   const golden = (JSON.parse(goldenJson) as { metrics?: MetricsJson }).metrics
@@ -92,8 +95,17 @@ function terminal(report: Report, goldenJson?: string): string {
       Object.assign(copy.metrics.categories[name] ?? {}, totals)
     }
     Object.assign(copy.metrics.all, golden.all)
+    Object.assign(copy.metrics.runtime, golden.runtime)
   }
-  return formatTerminalReport(copy)
+  return copy
+}
+
+function terminal(report: Report, goldenJson?: string): string {
+  return formatTerminalReport(withGoldenSizes(report, goldenJson))
+}
+
+function html(report: Report, goldenJson?: string): string {
+  return formatHtmlReport(withGoldenSizes(report, goldenJson))
 }
 
 interface Totals {
@@ -159,13 +171,14 @@ const EXPECTED_FILES = CASES.flatMap(({ fixture, config }) => [
   `${fixture}/${config}.json`,
   `${fixture}/${config}.txt`,
   `${fixture}/${config}.terminal.txt`,
+  `${fixture}/${config}.html`,
 ]).sort()
 
 function goldenFiles(): string[] {
   if (!existsSync(GOLDEN_DIR)) return []
   return readdirSync(GOLDEN_DIR, { recursive: true, encoding: 'utf8' })
     .map((path) => path.split('\\').join('/'))
-    .filter((path) => path.endsWith('.json') || path.endsWith('.txt'))
+    .filter((path) => /\.(?:json|txt|html)$/.test(path))
     .sort()
 }
 
@@ -235,6 +248,7 @@ describe.runIf(UPDATE)('golden reports: update', () => {
       writeFileSync(join(GOLDEN_DIR, fixture, `${config}.json`), json)
       writeFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), text)
       writeFileSync(join(GOLDEN_DIR, fixture, `${config}.terminal.txt`), terminal(report))
+      writeFileSync(join(GOLDEN_DIR, fixture, `${config}.html`), html(report))
     }
     expect(goldenFiles()).toEqual(EXPECTED_FILES)
     console.log('Golden reports written. Review them with: git diff tests/golden/reports')
@@ -242,7 +256,7 @@ describe.runIf(UPDATE)('golden reports: update', () => {
 })
 
 describe.skipIf(UPDATE)('golden reports', () => {
-  it('has exactly one JSON report, one summary, and one terminal report per fixture and configuration', () => {
+  it('has exactly one JSON, summary, terminal, and HTML report per fixture and configuration', () => {
     expect(goldenFiles()).toEqual(EXPECTED_FILES)
   })
 
@@ -255,6 +269,9 @@ describe.skipIf(UPDATE)('golden reports', () => {
     expect(text, hint).toBe(readFileSync(join(GOLDEN_DIR, fixture, `${config}.txt`), 'utf8'))
     expect(terminal(report, golden), hint).toBe(
       readFileSync(join(GOLDEN_DIR, fixture, `${config}.terminal.txt`), 'utf8'),
+    )
+    expect(html(report, golden), hint).toBe(
+      readFileSync(join(GOLDEN_DIR, fixture, `${config}.html`), 'utf8'),
     )
   })
 
@@ -290,6 +307,9 @@ describe.skipIf(UPDATE)('golden reports', () => {
     }
     if (path.endsWith('.json')) {
       expect(keys(JSON.parse(text))).not.toContain('sourcesContent')
+    }
+    if (path.endsWith('.html')) {
+      expect(htmlProblems(text)).toEqual([])
     }
   })
 })

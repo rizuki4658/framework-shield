@@ -17,6 +17,7 @@ import {
 } from '@framework-shield/core'
 import { frameworkShield } from '@framework-shield/vite'
 import { describe, expect, it, vi } from 'vitest'
+import { htmlProblems } from '../unit/helpers/html.js'
 import { build as nuxtBuild } from '../unit/nuxt/harness.js'
 import { IS_ROOT, leaks, POSIX, useHostileRoot, write, writeHostileOutput } from './hostile.js'
 
@@ -324,5 +325,49 @@ describe.skipIf(!POSIX || IS_ROOT)('a line feed in a reason of the text summary'
     } finally {
       chmodSync(join(root(), 'out', NAME), 0o755)
     }
+  })
+})
+
+describe('the HTML report of the hostile output', () => {
+  // POSIX adds file names with control characters and an escape sequence.
+  function writeOutput(dir: string): void {
+    writeHostileOutput(root(), dir)
+    if (POSIX) {
+      write(join(root(), dir), { 'note-\u001b[2J-<script>.js': '/* note */\nx()' })
+    }
+  }
+
+  function check(html: string): void {
+    expect(html.startsWith('<!doctype html>\n')).toBe(true)
+    expect(htmlProblems(html)).toEqual([])
+    expect(leaks(html, root())).toEqual([])
+    // eslint-disable-next-line no-control-regex -- matching escape sequences is the purpose
+    expect(html).not.toMatch(/<script|\u001B/i)
+  }
+
+  it('Vite plugin: no leak, no script, a valid document', async () => {
+    writeOutput('dist')
+    const { thrown } = await vite({ report: { html: 'reports/fs.html' } })
+
+    check(report('reports/fs.html'))
+    expect(leaks(thrown, root())).toEqual([])
+  })
+
+  it('Nuxt module: no leak, no script, a valid document', async () => {
+    writeOutput('.output/public')
+    const { thrown } = await nuxt({ report: { html: 'reports/fs.html' } })
+
+    check(report('reports/fs.html'))
+    expect(leaks(thrown, root())).toEqual([])
+  })
+
+  it('CLI: no leak, no script, a valid document', () => {
+    writeOutput('out')
+    const run = cli(['audit', 'out', '--report-html', 'reports/fs.html'])
+
+    expect([0, 1]).toContain(run.status)
+    check(report('reports/fs.html'))
+    expect(leaks(run.stdout, root())).toEqual([])
+    expect(leaks(run.stderr, root())).toEqual([])
   })
 })

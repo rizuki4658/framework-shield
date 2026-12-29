@@ -2,7 +2,7 @@
 
 const EXIT_CODES = `Exit codes:
   0  The audit passed.
-  1  The audit failed or is incomplete, or the JSON report could not be written.
+  1  The audit failed or is incomplete, or a report could not be written.
   2  Invalid usage, configuration, or directory.
   3  Unexpected error.`
 
@@ -33,6 +33,8 @@ summary. Only the files on disk are audited, not pages rendered by a server.
 Options:
   --report-json <path>  Write the JSON report to <path>, outside of <directory>.
                         Overrides report.json of the configuration file.
+  --report-html <path>  Write the HTML report to <path>, outside of <directory>.
+                        Overrides report.html of the configuration file.
   --report-terminal <mode>
                         What to print: summary (default) or detailed, which
                         adds every finding, the bundle sizes, and diagnostics.
@@ -46,6 +48,7 @@ Examples:
   framework-shield audit ./dist
   framework-shield audit ./dist --report-json ./reports/framework-shield.json
   framework-shield audit ./dist --report-terminal detailed
+  framework-shield audit ./dist --report-html ./reports/framework-shield.html
   framework-shield audit ./dist --config ./ci/framework-shield.config.json
 
 ${EXIT_CODES}

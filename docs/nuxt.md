@@ -59,6 +59,7 @@ The options go under the `frameworkShield` key of `nuxt.config`:
 | `report.json`     | not set      | Path of the JSON report, relative to the Nuxt root directory. Module only ([JSON report](#json-report)).                                                           |
 | `report.brotli`   | `false`      | Also measure Brotli sizes in the report metrics (slow). Always on when `budgets.compression` is `'brotli'`.                                                        |
 | `report.terminal` | `'summary'`  | `'detailed'` prints every finding, the bundle sizes, and diagnostics after the summary ([detailed report](reporting.md#detailed-terminal-report)). Never in color. |
+| `report.html`     | not set      | Path of the HTML report, relative to the Nuxt root directory ([HTML report](#html-report)).                                                                        |
 
 `frameworkShield: false` disables the module. The Core options are described in
 [configuration.md](configuration.md). `report` is read by the module only: it is removed before Core
@@ -358,7 +359,7 @@ The module prints the text summary, writes the JSON report when requested, and t
 
 - `report.outcome.failBuild` is `true`: a finding at or above `failOn`, or a required analyzer that
   failed. The reasons are the report's. The module has no failure logic of its own.
-- The requested JSON report could not be written. This reason comes after the report's.
+- A requested JSON or HTML report could not be written. These reasons come after the report's.
 - The public directory should exist but cannot be read. The path is named relative to the Nitro root,
   with the error code, never as an absolute path.
 
@@ -382,6 +383,20 @@ opt-in, and its validation messages are the same as the Vite plugin's.
 | Write failure       | Fails the build, naming the path relative to the root and the error code. It is a module failure: `report.outcome` is not changed. When the audit fails too, its reasons come first.                                                                      |
 | Skipped audits      | With `audit: false` or `noPublicDir`, nothing is written or deleted, and the skip message ends with `The JSON report was not updated.`                                                                                                                    |
 | Failed builds       | When the client build or prerendering fails, Nitro never reaches `compiled`: the previous report stays as it was, and no message says so.                                                                                                                 |
+
+### HTML report
+
+`report: { html: 'reports/framework-shield.html' }` writes `formatHtmlReport`, a self-contained page
+for a browser or a CI artifact ([HTML report](reporting.md#html-report)), to that path, resolved
+against `nuxt.options.rootDir`. It is opt-in and works with or without `report.json`.
+
+| Rule      | Behavior                                                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Locations | The same as `report.json`: never inside the Nitro output or a public asset directory, checked at `nitro:init` and at `compiled`.                               |
+| Same file | `report.json` and `report.html` must be different files; the same file, also through a symlink, is rejected when the module is set up and again at `compiled`. |
+| Order     | After the summary and the JSON report, before the build fails.                                                                                                 |
+| Writing   | Atomic, like the JSON report. A write failure fails the build with `The HTML report could not be written to "{path}" ({code}).`                                |
+| Skipped   | Nothing is written or deleted; the skip message ends with `The HTML report was not updated.`                                                                   |
 
 ### Detailed terminal report
 
@@ -450,8 +465,8 @@ Move the options from `modules: [['@framework-shield/nuxt', { … }]]` to `frame
 
 ### Invalid `report` option
 
-These follow `report:`, `report.json:`, `report.brotli:`, or `report.terminal:` in a
-`ConfigValidationError`
+These follow `report:`, `report.json:`, `report.brotli:`, `report.terminal:`, or `report.html:`
+in a `ConfigValidationError`
 (`Invalid Framework Shield configuration:`), next to Core's own problems:
 
 ```text
@@ -459,7 +474,7 @@ expected an object, received {received}.
 ```
 
 ```text
-unknown option "{key}". Valid options: "json", "brotli", "terminal".
+unknown option "{key}". Valid options: "json", "brotli", "terminal", "html".
 ```
 
 ```text
@@ -478,8 +493,15 @@ expected a boolean, received {received}.
 expected "summary" or "detailed", received {received}.
 ```
 
-Set `report` to an object with only `json`, a non-empty path, `brotli`, a boolean, and `terminal`,
-`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed' }`.
+```text
+report.json and report.html are the same file "{path}". Choose two different paths.
+```
+
+Give the HTML report its own path, for example `reports/fs.html` next to `reports/fs.json`.
+
+Set `report` to an object with only `json` and `html`, non-empty paths, `brotli`, a boolean, and
+`terminal`,
+`'summary'` or `'detailed'`: `report: { json: 'reports/fs.json', brotli: true, terminal: 'detailed', html: 'reports/fs.html' }`.
 
 ```text
 "{path}" is inside {option} ("{dir}"), which is deployed. Choose a path outside of it.
@@ -517,6 +539,12 @@ When `report.json` is set, a skip message ends with:
 
 ```text
 The JSON report was not updated.
+```
+
+When `report.html` is set, it ends with:
+
+```text
+The HTML report was not updated.
 ```
 
 A report from an earlier build is kept as it was. Check its contents before relying on it.
@@ -565,6 +593,19 @@ The JSON report was not written: {reason}
 
 Another module changed Nitro's output directories after `nitro:init`, so the report path became
 forbidden; `{reason}` is the `"{path}" is inside …` message above. Move the report.
+
+```text
+The HTML report could not be written to "{path}" ({code}).
+```
+
+The same for the HTML report, which is written after the JSON report: a JSON report that could
+be written is kept.
+
+```text
+The HTML report was not written: {reason}
+```
+
+The same as for the JSON report: `{reason}` is the `"{path}" is inside …` message above.
 
 ## Compatibility
 
