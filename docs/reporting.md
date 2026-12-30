@@ -47,16 +47,18 @@ the files that failed to write. Audit reasons come before optimization reasons.
 
 ## Structure
 
-| Field           | Content                                                                                   |
-| --------------- | ----------------------------------------------------------------------------------------- |
-| `schemaVersion` | `2`. Incompatible changes require a new version; see [Schema versions](#schema-versions). |
-| `outcome`       | `failBuild` and `reasons`, described above.                                               |
-| `build`         | `artifactCount` and `totalSize` of the final output. No directory.                        |
-| `metrics`       | Raw, gzip, and optional Brotli sizes per category. Optional; see [Metrics](#metrics).     |
-| `audit`         | Status, `failOn`, analyzers, findings, diagnostics, unknown rule ids. Optional.           |
-| `optimization`  | Mode, status, optimizers, changes, files, diagnostics. Optional.                          |
-| `diagnostics`   | Problems found while building the report, e.g. a removed path.                            |
-| `timings`       | Durations and the optional `generatedAt`.                                                 |
+| Field           | Content                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion` | `2`. Incompatible changes require a new version; see [Schema versions](#schema-versions).                     |
+| `outcome`       | `failBuild` and `reasons`, described above.                                                                   |
+| `build`         | `artifactCount` and `totalSize` of the final output. No directory.                                            |
+| `metrics`       | Raw, gzip, and optional Brotli sizes per category. Optional; see [Metrics](#metrics).                         |
+| `audit`         | Status, `failOn`, analyzers, findings, diagnostics, unknown rule ids. Optional.                               |
+| `exposure`      | Fingerprint exposure level and its signals. With an audit; see [Fingerprint exposure](#fingerprint-exposure). |
+| `budgets`       | Status of every configured budget limit. Optional; see [Budget compliance](#budget-compliance).               |
+| `optimization`  | Mode, status, optimizers, changes, files, diagnostics. Optional.                                              |
+| `diagnostics`   | Problems found while building the report, e.g. a removed path.                                                |
+| `timings`       | Durations and the optional `generatedAt`.                                                                     |
 
 Findings keep the analyzer's finding (`finding`, including its original severity and confidence)
 apart from the configured `override`. They are sorted by effective severity (highest first), then
@@ -114,6 +116,79 @@ compared with the audit of the same output:
 
 Gzip costs about 45 ms per MB, Brotli about 1 s per MB.
 
+## Fingerprint exposure
+
+`exposure` says how easily the framework of the build can be recognized from its output, as one of
+`none`, `low`, `medium`, or `high`. It is derived from the findings of the audit only: no analyzer,
+signature, or measurement is added. Every report with an audit has it.
+
+| Signal (existing finding)                                                       | Level  |
+| ------------------------------------------------------------------------------- | ------ |
+| Catalog signature (`fingerprint/…` of `FINGERPRINT_CATALOG`), confidence `high` | high   |
+| Catalog signature, confidence `medium`                                          | medium |
+| Catalog signature, confidence `low`                                             | low    |
+| `hardening/source-map-policy`                                                   | high   |
+| `hardening/source-map-embedded-source`                                          | high   |
+| `hardening/vue-development-build`                                               | high   |
+| `hardening/vue-prod-devtools` (the Vue devtools hook in a production build)     | high   |
+| `hardening/metadata-license-comment` with a version identifier                  | medium |
+| `hardening/metadata-comment`                                                    | low    |
+
+- **The level is the strongest signal.** `signals` lists every signal that counted, strongest first,
+  with its rule id, level, number of findings, and, for catalog signatures, whether the application
+  needs it at runtime (`runtimeRequired`). `frameworks` is `summarizeFrameworks` of the findings
+  (framework, confidence, signatures).
+- **The confidence of the analyzer decides, not the configured severity:** a rule raised or lowered
+  in `rules` does not change the exposure.
+- **A signal that was found always counts,** also when another analyzer did not complete. Without a
+  signal, the level is `none` when the framework fingerprint analyzer completed, and `not-assessed`
+  when it failed, was skipped, or is not in the registry: then the exposure is unknown, never `none`.
+
+  | Situation                                               | Level                       | `partial` |
+  | ------------------------------------------------------- | --------------------------- | --------- |
+  | Every signal analyzer completed, no signal              | `none`                      | false     |
+  | Signals found, every signal analyzer completed          | strongest signal            | false     |
+  | Fingerprint analyzer did not complete, hardening signal | strongest signal            | true      |
+  | Fingerprint analyzer did not complete, no signal        | `not-assessed`              | true      |
+  | A signal rule turned off                                | strongest signal, or `none` | true      |
+  | Another signal analyzer did not complete                | strongest signal, or `none` | true      |
+
+- **`partial`** is `true` when a signal rule is turned off in the configuration (`disabledRules`) or a
+  signal analyzer did not complete (`incompleteAnalyzers`): signals may be missing. Rules turned off
+  are known only when `createReport` gets the configuration (`config`).
+- **`none` never means that the build is safe.** The terminal and HTML reports show a note wherever
+  the level is `none`. When the assessment is complete: "No catalogued signal was found. The catalog
+  covers documented signatures only, so this does not prove that the framework cannot be
+  recognized." When it is partial: "No signal was found among enabled and completed rules. Some
+  signals were not assessed because rules were disabled or analyzers did not complete." The JSON
+  report says the same with `level` and `partial`.
+- Other rules, including custom signatures outside the catalog, `hardening/source-map-present`, and
+  `hardening/source-map-local-path`, are not counted.
+
+## Budget compliance
+
+`budgets` lists every configured [budget](budgets.md) limit with its status, when `createReport` gets
+the configuration (`config`) and at least one limit is set. It reads the findings of the budget
+analyzer and the [metrics](#metrics); nothing is measured again.
+
+| Field         | Content                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `compression` | The budgets' compression: `none` (raw), `gzip`, or `brotli`.                                                                          |
+| `status`      | `exceeded` when a limit is, otherwise `not-measured` when a limit is, otherwise `within`.                                             |
+| `limits`      | One entry per limit, in the analyzer's order: `scope`, `kind` (`total` or `each`), `limit`, `status`, and `measured` or `violations`. |
+
+- **`within`:** the budget analyzer completed without a finding for the limit. **`exceeded`:** it
+  reported one. **`not-measured`:** the analyzer failed, was skipped, is not in the registry, or
+  `performance/budget-exceeded` is turned off.
+- **`measured`** (`total` limits) is the size in the budgets' compression: from the finding when
+  exceeded, otherwise from the metrics, which use the same settings as the analyzer (the tests check
+  that both give the same totals). It is absent when the report has no metrics.
+- **`violations`** (`each` limits, when exceeded) is the number of artifacts over the limit. A `within`
+  `each` limit has no size: the report has no sizes per artifact.
+
+Exposure and budget compliance are informational: the outcome still follows `failOn` only. The
+detailed terminal report and the HTML report show both; the text summary of five lines does not.
+
 ## Determinism
 
 Everything outside `timings` is identical for identical results on the same runtime, so reports can
@@ -130,15 +205,16 @@ always compared, compressed sizes only on the same library version.
 
 ## Schema versions
 
-| Version | Since          | Schema             | Type       | Change                               |
-| ------- | -------------- | ------------------ | ---------- | ------------------------------------ |
-| 2       | Phase 9 STEP 1 | `REPORT_SCHEMA`    | `Report`   | Adds the optional `metrics` section. |
-| 1       | Phase 2        | `REPORT_SCHEMA_V1` | `ReportV1` | The first version, unchanged.        |
+| Version | Since          | Schema             | Type       | Change                                                                                  |
+| ------- | -------------- | ------------------ | ---------- | --------------------------------------------------------------------------------------- |
+| 2       | Phase 9 STEP 1 | `REPORT_SCHEMA`    | `Report`   | Adds the optional `metrics` section; STEP 4 adds the optional `exposure` and `budgets`. |
+| 1       | Phase 2        | `REPORT_SCHEMA_V1` | `ReportV1` | The first version, unchanged.                                                           |
 
 **Migrating from version 1 to version 2:**
 
 - `schemaVersion` is `2`. A consumer that checks `schemaVersion === 1` must accept `2`.
-- The only new field is `metrics`. Every version 1 field keeps its name, place, and meaning.
+- The new fields are `metrics`, `exposure`, and `budgets`, all optional. Every version 1 field keeps
+  its name, place, and meaning.
 - Both schemas are strict (`additionalProperties: false`). A version 1 validator therefore rejects
   every version 2 report, also one without `metrics`, because of `schemaVersion`: validate with
   `REPORT_SCHEMA` for version 2 and with `REPORT_SCHEMA_V1` for version 1.
@@ -146,8 +222,8 @@ always compared, compressed sizes only on the same library version.
   tests check that `REPORT_SCHEMA_V1` is identical to the version 1 schema and validates version 1
   reports.
 
-Version 2 may still gain fields during Phase 9 (fingerprint exposure, budget compliance), before any
-release. Each addition keeps the validation strict and is listed here.
+Version 2 may still gain fields during Phase 9, before any release. Each addition keeps the
+validation strict and is listed here. Phase 9 STEP 4 added `exposure` and `budgets`.
 
 ## Privacy and redaction
 
@@ -249,6 +325,8 @@ Bundle without source maps (gzip level 9, Brotli not measured)
   shown. Each finding has its rule id and location (`file`, `file:line`, or `file:line:column`), the
   message, the remediation summary when there is one, and a note when the configuration changed its
   severity.
+- **Exposure** and **Budgets** show the [fingerprint exposure](#fingerprint-exposure) and the
+  [budget compliance](#budget-compliance), with the note about `none` and a table of limits.
 - **Bundle** shows the [metrics](#metrics): the Brotli column only when Brotli was measured, and no
   section when the report has no metrics (for example when an artifact could not be read). Sizes are
   in SI units: bytes below 1000, otherwise kilobytes with one decimal, rounded half up (1450 bytes

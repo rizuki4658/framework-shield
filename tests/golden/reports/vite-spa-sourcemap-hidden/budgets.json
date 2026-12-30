@@ -1,0 +1,555 @@
+{
+  "schemaVersion": 2,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 4,
+    "totalSize": 654939
+  },
+  "metrics": {
+    "runtime": {
+      "node": "22.24.0",
+      "zlib": "1.4-02826db",
+      "brotli": "1.1.0",
+      "gzipLevel": 9
+    },
+    "categories": {
+      "script": {
+        "artifacts": 1,
+        "raw": 64979,
+        "gzip": 25221
+      },
+      "style": {
+        "artifacts": 1,
+        "raw": 98,
+        "gzip": 106
+      },
+      "html": {
+        "artifacts": 1,
+        "raw": 397,
+        "gzip": 261
+      },
+      "asset": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "other": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      }
+    },
+    "all": {
+      "artifacts": 3,
+      "raw": 65474,
+      "gzip": 25588
+    }
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "The raw size of all script artifacts is 64979 bytes, over the budget of 1000 bytes (1 artifact).",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "script-total-raw",
+              "value": 64979,
+              "unit": "bytes",
+              "limit": 1000
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "1 html artifact is over the per-artifact budget of 100 raw bytes.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "html-each-violations",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "artifact",
+              "path": "index.html"
+            },
+            {
+              "kind": "measurement",
+              "metric": "html-each-raw",
+              "value": 397,
+              "unit": "bytes",
+              "limit": 100
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t});function l_(e){if(e instan",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 63913
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,ah(u.component)}},onUnmount(e){o.push",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 34531
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 34662
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "e):ho(e)};function df(e,i){let a=de();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 40763
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-instance-setters-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-instance-setters-global\": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "th>1?r.forEach(t=>t(e)):r[0](e)}};dm=t(`__VUE_INSTANCE_SETTERS__`,e=>Q=e),fm=t(`__VUE_SSR_SETTERS__`,e=>",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 56613
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 13872
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t){let n=fi(e,t);return(r,i,a)=>i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 16852
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t,n,r,i){if(!v(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 17361
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "sa(e){return F(e)?sa(e.__v_raw):!!(e&&e.__v_isReactive)}function F(e){return!!(e&&e.__v_isRead",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 17584
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&&!t.isUnm",
+              "location": {
+                "file": "assets/index-DyiyU32g.js",
+                "line": 1,
+                "column": 21225
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "source-maps",
+        "finding": {
+          "ruleId": "hardening/source-map-embedded-source",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Source map \"assets/index-DyiyU32g.js.map\" embeds the original source of 7 files in sourcesContent.",
+          "location": {
+            "file": "assets/index-DyiyU32g.js.map"
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "embedded-sources",
+              "value": 7,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "source-maps",
+        "finding": {
+          "ruleId": "hardening/source-map-present",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Source map \"assets/index-DyiyU32g.js.map\" is in the build output (allowed by sourceMaps: 'hidden'). If it is deployed, it can be downloaded.",
+          "location": {
+            "file": "assets/index-DyiyU32g.js.map"
+          },
+          "evidence": [
+            {
+              "kind": "artifact",
+              "path": "assets/index-DyiyU32g.js.map"
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "vue",
+        "confidence": "high",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-instance-setters-global",
+          "vue-reactive-flag",
+          "vue-runtime-error-reference"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "fingerprint/vue-instance-setters-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-runtime-error-reference",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "hardening/source-map-embedded-source",
+        "level": "high",
+        "findings": 1
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
+  "budgets": {
+    "compression": "none",
+    "status": "exceeded",
+    "limits": [
+      {
+        "scope": "script",
+        "kind": "total",
+        "limit": 1000,
+        "status": "exceeded",
+        "measured": 64979
+      },
+      {
+        "scope": "script",
+        "kind": "each",
+        "limit": 100000,
+        "status": "within"
+      },
+      {
+        "scope": "style",
+        "kind": "total",
+        "limit": 1000000,
+        "status": "within",
+        "measured": 98
+      },
+      {
+        "scope": "html",
+        "kind": "each",
+        "limit": 100,
+        "status": "exceeded",
+        "violations": 1
+      },
+      {
+        "scope": "all",
+        "kind": "total",
+        "limit": 10000000,
+        "status": "within",
+        "measured": 65474
+      }
+    ]
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

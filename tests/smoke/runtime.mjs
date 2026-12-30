@@ -439,6 +439,32 @@ await check('core: formatHtmlReport', async () => {
   }
 })
 
+await check('core: exposure and budget compliance', async () => {
+  const {
+    createBuildContext,
+    createDefaultAnalyzerRegistry,
+    createReport,
+    measureBundleMetrics,
+    resolveConfig,
+    runAudit,
+  } = await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const build = await createBuildContext({ rootDir: join(fixtures, 'nuxt-generate/output') })
+  const config = resolveConfig({
+    budgets: { compression: 'none', script: { total: 1 }, style: { total: 1000000 } },
+  })
+  const audit = await runAudit({ registry: createDefaultAnalyzerRegistry(), build, config })
+  const report = createReport({ build, audit, metrics: await measureBundleMetrics(build), config })
+  const frameworks = report.exposure.frameworks.map((framework) => framework.framework).join(',')
+  const statuses = report.budgets.limits.map((limit) => limit.status).join(',')
+  if (report.exposure.level !== 'high' || frameworks !== 'nuxt,vue' || report.exposure.partial) {
+    throw new Error(`unexpected exposure: ${JSON.stringify(report.exposure)}`)
+  }
+  if (report.budgets.status !== 'exceeded' || statuses !== 'exceeded,within') {
+    throw new Error(`unexpected budgets: ${JSON.stringify(report.budgets)}`)
+  }
+})
+
 await check('core: metadata analyzer', async () => {
   const { createBuildContext, createMetadataAnalyzer, resolveConfig } =
     await import('@framework-shield/core')

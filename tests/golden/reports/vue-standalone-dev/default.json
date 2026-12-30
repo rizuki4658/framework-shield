@@ -361,6 +361,65 @@
     "diagnostics": [],
     "unknownRuleIds": []
   },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "vue",
+        "confidence": "medium",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-reactive-flag"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "hardening/vue-development-build",
+        "level": "high",
+        "findings": 1
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "hardening/metadata-license-comment",
+        "level": "medium",
+        "findings": 1
+      },
+      {
+        "ruleId": "hardening/metadata-comment",
+        "level": "low",
+        "findings": 1
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
   "diagnostics": [],
   "timings": {
     "analyzers": [

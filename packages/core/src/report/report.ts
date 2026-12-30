@@ -21,6 +21,8 @@ import type {
   Remediation,
   SourceLocation,
 } from '../types/finding.js'
+import { assessBudgets, assessExposure } from './assessment.js'
+import type { ReportBudgets, ReportConfig, ReportExposure } from './assessment.js'
 import { createSanitizer } from './sanitize.js'
 import type { Sanitizer } from './sanitize.js'
 
@@ -119,6 +121,13 @@ export interface Report {
   readonly metrics?: ReportMetrics
   /** Absent when no audit was run. */
   readonly audit?: ReportAudit
+  /** Fingerprint exposure, from the audit's findings. Absent when no audit was run. */
+  readonly exposure?: ReportExposure
+  /**
+   * Compliance of every configured budget limit. Absent without an audit, without
+   * `config`, or without limits.
+   */
+  readonly budgets?: ReportBudgets
   /** Absent when no optimization was run. */
   readonly optimization?: ReportOptimization
   /** Problems found while building the report, e.g. a path that was removed. */
@@ -130,7 +139,9 @@ export interface Report {
  * A report of schema version 1: the same as version 2 without `metrics`.
  * Kept so that consumers can read reports written before version 2.
  */
-export type ReportV1 = Omit<Report, 'schemaVersion' | 'metrics'> & { readonly schemaVersion: 1 }
+export type ReportV1 = Omit<Report, 'schemaVersion' | 'metrics' | 'exposure' | 'budgets'> & {
+  readonly schemaVersion: 1
+}
 
 export interface CreateReportOptions {
   /** The final build context: after optimizations were applied. */
@@ -142,6 +153,12 @@ export interface CreateReportOptions {
    * `measureReportMetrics`. `undefined`: the report has no metrics.
    */
   readonly metrics?: BundleMetrics | undefined
+  /**
+   * The configuration of the audit: rules turned off make the exposure
+   * partial, and the budgets give the budget compliance. Without it, no rule
+   * counts as turned off and there is no budget compliance.
+   */
+  readonly config?: ReportConfig | undefined
   /**
    * Exact values to mask everywhere in the report, e.g. detected secrets or
    * known environment values. Unlisted secrets are not detected here.
@@ -517,7 +534,19 @@ export function createReport(options: CreateReportOptions): Report {
       totalSize: build.metadata.totalSize,
     },
     ...(options.metrics === undefined ? {} : { metrics: copyMetrics(options.metrics) }),
-    ...(auditSection === undefined ? {} : { audit: auditSection }),
+    ...(auditSection === undefined
+      ? {}
+      : (() => {
+          const budgets =
+            options.config === undefined
+              ? undefined
+              : assessBudgets(auditSection, options.config, options.metrics)
+          return {
+            audit: auditSection,
+            exposure: assessExposure(auditSection, options.config),
+            ...(budgets === undefined ? {} : { budgets }),
+          }
+        })()),
     ...(optimizationSection === undefined ? {} : { optimization: optimizationSection }),
     diagnostics: builder.diagnostics,
     timings: {

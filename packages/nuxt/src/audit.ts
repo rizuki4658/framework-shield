@@ -216,7 +216,7 @@ export async function auditPublicOutput(
   const metrics = await measureReportMetrics(build, {
     brotli: brotli || config.budgets.compression === 'brotli',
   })
-  const result = createReport({ build, audit, metrics })
+  const result = createReport({ build, audit, metrics, config })
   // Nitro's logger often writes to log files and CI: never in color.
   logger.info(
     (terminal === 'detailed' ? formatTerminalReport(result) : formatTextSummary(result)).trimEnd(),

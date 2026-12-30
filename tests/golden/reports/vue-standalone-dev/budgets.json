@@ -1,0 +1,565 @@
+{
+  "schemaVersion": 2,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 3,
+    "totalSize": 616284
+  },
+  "metrics": {
+    "runtime": {
+      "node": "22.24.0",
+      "zlib": "1.4-02826db",
+      "brotli": "1.1.0",
+      "gzipLevel": 9
+    },
+    "categories": {
+      "script": {
+        "artifacts": 2,
+        "raw": 615950,
+        "gzip": 137521
+      },
+      "style": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "html": {
+        "artifacts": 1,
+        "raw": 334,
+        "gzip": 217
+      },
+      "asset": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "other": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      }
+    },
+    "all": {
+      "artifacts": 3,
+      "raw": 616284,
+      "gzip": 137738
+    }
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "development-artifacts",
+        "finding": {
+          "ruleId": "hardening/vue-development-build",
+          "pillar": "hardening",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "\"vue.global.js\" contains the Vue development build (the HMR runtime, development warnings, the development build notice).",
+          "location": {
+            "file": "vue.global.js"
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "hmr-runtime-references",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "vue-warn-references",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "development-build-notices",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "The raw size of all script artifacts is 615950 bytes, over the budget of 1000 bytes (2 artifacts).",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "script-total-raw",
+              "value": 615950,
+              "unit": "bytes",
+              "limit": 1000
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "1 script artifact is over the per-artifact budget of 100000 raw bytes.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "script-each-violations",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "artifact",
+              "path": "vue.global.js"
+            },
+            {
+              "kind": "measurement",
+              "metric": "script-each-raw",
+              "value": 615050,
+              "unit": "bytes",
+              "limit": 100000
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "1 html artifact is over the per-artifact budget of 100 raw bytes.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "html-each-violations",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "artifact",
+              "path": "index.html"
+            },
+            {
+              "kind": "measurement",
+              "metric": "html-each-raw",
+              "value": 334,
+              "unit": "bytes",
+              "limit": 100
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "loak\");\n        container.setAttribute(\"data-v-app\", \"\");\n      }\n      return proxy;\n    ",
+              "location": {
+                "file": "vue.global.js",
+                "line": 13511,
+                "column": 33
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 3 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 3,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ounted) {\n            if (rootContainer.__vue_app__) {\n              warn$1(\n              ",
+              "location": {
+                "file": "vue.global.js",
+                "line": 6910,
+                "column": 31
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ootContainer;\n            rootContainer.__vue_app__ = app;\n            {\n              app.",
+              "location": {
+                "file": "vue.global.js",
+                "line": 6937,
+                "column": 27
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "    }\n            delete app._container.__vue_app__;\n          } else {\n            warn$1(",
+              "location": {
+                "file": "vue.global.js",
+                "line": 6970,
+                "column": 35
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "st target = getGlobalThis();\n    target.__VUE__ = true;\n    {\n      setDevtoolsHook$1(t",
+              "location": {
+                "file": "vue.global.js",
+                "line": 8083,
+                "column": 12
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "2 = this._isShallow;\n      if (key === \"__v_isReactive\") {\n        return !isReadonly2;\n      ",
+              "location": {
+                "file": "vue.global.js",
+                "line": 1460,
+                "column": 20
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": " key, receiver) => {\n      if (key === \"__v_isReactive\") {\n        return !isReadonly2;\n      ",
+              "location": {
+                "file": "vue.global.js",
+                "line": 1793,
+                "column": 20
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "[\"__v_raw\"] && !(isReadonly2 && target[\"__v_isReactive\"])) {\n      return target;\n    }\n    if",
+              "location": {
+                "file": "vue.global.js",
+                "line": 1903,
+                "column": 55
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "]);\n    }\n    return !!(value && value[\"__v_isReactive\"]);\n  }\n  // @__NO_SIDE_EFFECTS__\n  fun",
+              "location": {
+                "file": "vue.global.js",
+                "line": 1929,
+                "column": 31
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "metadata",
+        "finding": {
+          "ruleId": "hardening/metadata-comment",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "\"app.js\" contains 1 comment at the start of the file that is neither a license comment nor a functional marker. Review whether production needs them.",
+          "location": {
+            "file": "app.js",
+            "line": 1,
+            "column": 1
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "comments",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "metadata",
+        "finding": {
+          "ruleId": "hardening/metadata-license-comment",
+          "pillar": "hardening",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "\"vue.global.js\" starts with 1 license or copyright comment. Keep it: the license of the code may require it. It contains 1 version identifier.",
+          "location": {
+            "file": "vue.global.js",
+            "line": 1,
+            "column": 1
+          },
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "license-comments",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "version-identifiers",
+              "value": 1,
+              "unit": "count"
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "vue",
+        "confidence": "medium",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-reactive-flag"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "hardening/vue-development-build",
+        "level": "high",
+        "findings": 1
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "hardening/metadata-license-comment",
+        "level": "medium",
+        "findings": 1
+      },
+      {
+        "ruleId": "hardening/metadata-comment",
+        "level": "low",
+        "findings": 1
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
+  "budgets": {
+    "compression": "none",
+    "status": "exceeded",
+    "limits": [
+      {
+        "scope": "script",
+        "kind": "total",
+        "limit": 1000,
+        "status": "exceeded",
+        "measured": 615950
+      },
+      {
+        "scope": "script",
+        "kind": "each",
+        "limit": 100000,
+        "status": "exceeded",
+        "violations": 1
+      },
+      {
+        "scope": "style",
+        "kind": "total",
+        "limit": 1000000,
+        "status": "within",
+        "measured": 0
+      },
+      {
+        "scope": "html",
+        "kind": "each",
+        "limit": 100,
+        "status": "exceeded",
+        "violations": 1
+      },
+      {
+        "scope": "all",
+        "kind": "total",
+        "limit": 10000000,
+        "status": "within",
+        "measured": 616284
+      }
+    ]
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

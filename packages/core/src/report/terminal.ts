@@ -4,6 +4,7 @@ import { SEVERITIES } from '../types/classification.js'
 import type { Severity } from '../types/classification.js'
 import type { Diagnostic, SourceLocation } from '../types/finding.js'
 import { printable, summaryLines } from './format.js'
+import type { ReportBudgets, ReportExposure } from './assessment.js'
 import type { Report, ReportMetrics } from './report.js'
 
 export interface TerminalReportOptions {
@@ -101,18 +102,103 @@ function findingSections(report: Report, color: boolean): string[][] {
     .filter((lines) => lines.length > 0)
 }
 
-function table(rows: readonly (readonly string[])[]): string[] {
+/** Columns padded to their widest cell: the first `names` columns left, the others right. */
+function table(rows: readonly (readonly string[])[], names = 1): string[] {
   const widths = (rows[0] ?? []).map((_, column) =>
     Math.max(...rows.map((row) => (row[column] ?? '').length)),
   )
   return rows.map((row) =>
     `  ${row
       .map((cell, column) =>
-        // The first column is a name, the others are numbers.
-        column === 0 ? cell.padEnd(widths[column] ?? 0) : cell.padStart(widths[column] ?? 0),
+        // Names are aligned left, numbers right.
+        column < names ? cell.padEnd(widths[column] ?? 0) : cell.padStart(widths[column] ?? 0),
       )
       .join('  ')}`.trimEnd(),
   )
+}
+
+function plural(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
+}
+
+/** What `none` means, and does not: shown wherever the exposure level is. */
+export const EXPOSURE_NONE_NOTE =
+  'No catalogued signal was found. The catalog covers documented signatures only, so this does not prove that the framework cannot be recognized.'
+/** `none` of a partial assessment: rules were off or analyzers did not complete. */
+export const EXPOSURE_NONE_PARTIAL_NOTE =
+  'No signal was found among enabled and completed rules. Some signals were not assessed because rules were disabled or analyzers did not complete.'
+export const EXPOSURE_NOT_ASSESSED_NOTE =
+  'The framework fingerprint analyzer did not complete, so the exposure was not assessed.'
+
+/** The note of an exposure level, for the terminal and HTML reports alike. */
+export function exposureNote(exposure: ReportExposure): string | undefined {
+  if (exposure.level === 'none') {
+    return exposure.partial ? EXPOSURE_NONE_PARTIAL_NOTE : EXPOSURE_NONE_NOTE
+  }
+  return exposure.level === 'not-assessed' ? EXPOSURE_NOT_ASSESSED_NOTE : undefined
+}
+
+function exposureSection(exposure: ReportExposure): string[] {
+  const level = exposure.level === 'not-assessed' ? 'not assessed' : exposure.level
+  const lines = [`Exposure: ${level}${exposure.partial ? ' (partial)' : ''}`]
+  const note = exposureNote(exposure)
+  if (note !== undefined) {
+    lines.push(`  ${note}`)
+  }
+  if (exposure.frameworks.length > 0) {
+    lines.push(
+      `  Frameworks: ${exposure.frameworks
+        .map(
+          (framework) =>
+            `${framework.framework} (${framework.confidence}, ${plural(framework.signatures.length, 'signature')})`,
+        )
+        .join(', ')}`,
+    )
+  }
+  if (exposure.signals.length > 0) {
+    lines.push(
+      ...table(
+        exposure.signals.map((signal) => [
+          signal.level,
+          signal.ruleId,
+          plural(signal.findings, 'finding'),
+          signal.runtimeRequired === true ? 'runtime-required' : '',
+        ]),
+        4,
+      ),
+    )
+  }
+  if (exposure.disabledRules.length > 0) {
+    lines.push(`  Rules turned off: ${exposure.disabledRules.join(', ')}`)
+  }
+  if (exposure.incompleteAnalyzers.length > 0) {
+    lines.push(`  Analyzers not completed: ${exposure.incompleteAnalyzers.join(', ')}`)
+  }
+  return lines.map(printable)
+}
+
+function budgetsSection(budgets: ReportBudgets): string[] {
+  const sizes = budgets.compression === 'none' ? 'raw' : budgets.compression
+  const status = (value: string) => (value === 'not-measured' ? 'not measured' : value)
+  return [
+    `Budgets (${sizes} sizes): ${status(budgets.status)}`,
+    ...table(
+      [
+        ['Budget', 'Status', 'Measured', 'Limit'],
+        ...budgets.limits.map((limit) => [
+          `${limit.scope} ${limit.kind}`,
+          status(limit.status),
+          limit.measured !== undefined
+            ? formatSize(limit.measured)
+            : limit.violations !== undefined
+              ? plural(limit.violations, 'file')
+              : '-',
+          formatSize(limit.limit),
+        ]),
+      ],
+      2,
+    ),
+  ].map(printable)
 }
 
 function bundleSection(metrics: ReportMetrics): string[] {
@@ -190,6 +276,8 @@ export function formatTerminalReport(report: Report, options: TerminalReportOpti
     `Result: ${paint(result, COLORS[result], color)}`
   const sections = [
     ...findingSections(report, color),
+    ...(report.exposure === undefined ? [] : [exposureSection(report.exposure)]),
+    ...(report.budgets === undefined ? [] : [budgetsSection(report.budgets)]),
     ...(report.metrics === undefined ? [] : [bundleSection(report.metrics)]),
     diagnosticsSection(report),
   ].filter((lines) => lines.length > 0)

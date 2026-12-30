@@ -45,6 +45,24 @@ Informational (15)
     Signature "vue-ssr-fragment-marker": Vue server-side rendering marks fragments with <!--[--> and <!--]--> comments. Found 3 occurrences in 2 files.
     Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
 
+Exposure: high
+  Frameworks: nuxt (high, 8 signatures), vue (high, 7 signatures)
+  high    fingerprint/nuxt-app-context-global      1 finding  runtime-required
+  high    fingerprint/nuxt-inline-config-script    1 finding  runtime-required
+  high    fingerprint/nuxt-payload-element         1 finding  runtime-required
+  high    fingerprint/nuxt-root-element            1 finding
+  high    fingerprint/vue-instance-setters-global  1 finding  runtime-required
+  high    fingerprint/vue-runtime-error-reference  1 finding
+  medium  fingerprint/nuxt-data-element-id         1 finding  runtime-required
+  medium  fingerprint/nuxt-entry-import-map        1 finding  runtime-required
+  medium  fingerprint/nuxt-payload-global          1 finding  runtime-required
+  medium  fingerprint/vue-app-container-attribute  1 finding
+  medium  fingerprint/vue-app-container-property   1 finding
+  medium  fingerprint/vue-global-flag              1 finding
+  medium  fingerprint/vue-reactive-flag            1 finding  runtime-required
+  medium  fingerprint/vue-ssr-fragment-marker      1 finding  runtime-required
+  low     fingerprint/nuxt-teleport-element        1 finding
+
 Bundle without source maps (gzip level 9, Brotli not measured)
   Category  Files       Raw     Gzip
   script        6  199.5 kB  74.4 kB

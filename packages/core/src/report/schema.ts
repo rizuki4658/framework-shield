@@ -284,6 +284,63 @@ const metrics = {
   ],
 } as const
 
+const SIGNAL_LEVEL = { enum: ['low', 'medium', 'high'] } as const
+const NAME_LIST = list({ type: 'string' })
+
+const exposure = object(
+  {
+    level: { enum: ['none', 'low', 'medium', 'high', 'not-assessed'] },
+    partial: { type: 'boolean' },
+    frameworks: list(
+      object(
+        {
+          framework: { type: 'string' },
+          confidence: { enum: [...CONFIDENCES] },
+          signatures: NAME_LIST,
+        },
+        ['framework', 'confidence', 'signatures'],
+      ),
+    ),
+    signals: list(
+      object(
+        {
+          ruleId: { type: 'string', pattern: RULE_ID_PATTERN },
+          level: SIGNAL_LEVEL,
+          findings: { type: 'integer', minimum: 1 },
+          runtimeRequired: { type: 'boolean' },
+        },
+        ['ruleId', 'level', 'findings'],
+      ),
+    ),
+    disabledRules: NAME_LIST,
+    incompleteAnalyzers: NAME_LIST,
+  },
+  ['level', 'partial', 'frameworks', 'signals', 'disabledRules', 'incompleteAnalyzers'],
+)
+
+const BUDGET_STATUS = { enum: ['within', 'exceeded', 'not-measured'] } as const
+
+const budgets = object(
+  {
+    compression: { enum: ['none', 'gzip', 'brotli'] },
+    status: BUDGET_STATUS,
+    limits: list(
+      object(
+        {
+          scope: { enum: ['script', 'style', 'html', 'asset', 'all'] },
+          kind: { enum: ['total', 'each'] },
+          limit: { type: 'integer', minimum: 1 },
+          status: BUDGET_STATUS,
+          measured: SIZE,
+          violations: { type: 'integer', minimum: 1 },
+        },
+        ['scope', 'kind', 'limit', 'status'],
+      ),
+    ),
+  },
+  ['compression', 'status', 'limits'],
+)
+
 /**
  * JSON Schema (draft-07) of version 1 of the JSON report, unchanged. Version 1
  * reports, written before version 2, are still described by it.
@@ -308,7 +365,8 @@ export const REPORT_SCHEMA_V1 = {
 /**
  * JSON Schema (draft-07) of the JSON report, the public contract for CI and
  * third-party tools. Incompatible changes require a new `schemaVersion`:
- * version 2 added `metrics` (see `REPORT_SCHEMA_V1` for version 1).
+ * version 2 added `metrics`, and later `exposure` and `budgets`, all optional
+ * (see `REPORT_SCHEMA_V1` for version 1).
  */
 export const REPORT_SCHEMA = {
   $schema: 'http://json-schema.org/draft-07/schema#',
@@ -320,6 +378,8 @@ export const REPORT_SCHEMA = {
       build,
       metrics,
       audit,
+      exposure,
+      budgets,
       optimization,
       diagnostics: list(diagnostic),
       timings,

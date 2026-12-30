@@ -364,6 +364,69 @@
     "diagnostics": [],
     "unknownRuleIds": []
   },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "vue",
+        "confidence": "high",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-instance-setters-global",
+          "vue-reactive-flag",
+          "vue-runtime-error-reference"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "fingerprint/vue-instance-setters-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-runtime-error-reference",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "hardening/vue-prod-devtools",
+        "level": "high",
+        "findings": 1
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
   "diagnostics": [],
   "timings": {
     "analyzers": [

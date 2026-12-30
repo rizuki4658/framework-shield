@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'sha256-hKLvHqBR7YNMjLWl0hy+FnTyGa/6stqApd2GtPtHnR4='; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Framework Shield report: pass</title>
+<style>
+:root { color-scheme: light dark; --fg: #1f2328; --muted: #59636e; --bg: #ffffff; --card: #f6f8fa; --line: #d1d9e0;
+  --critical: #a40e26; --high: #cf222e; --medium: #9a6700; --low: #0969da; --informational: #59636e; --pass: #1a7f37; --fail: #cf222e; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg: #f0f6fc; --muted: #9198a1; --bg: #0d1117; --card: #151b23; --line: #3d444d;
+    --critical: #ff7b72; --high: #ff7b72; --medium: #d29922; --low: #58a6ff; --informational: #9198a1; --pass: #3fb950; --fail: #ff7b72; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 64rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 1.6rem; margin: 0 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 2rem 0 .75rem; border-bottom: 1px solid var(--line); padding-bottom: .25rem; }
+h3 { font-size: 1.05rem; margin: 1.25rem 0 .5rem; display: inline; }
+h4 { font-size: 1rem; margin: 0 0 .25rem; overflow-wrap: anywhere; }
+code, pre { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: .5rem; margin: .25rem 0; }
+.result { font-size: 1.15rem; margin: 0 0 .5rem; }
+.result strong { padding: 0 .5rem; border-radius: 6px; color: var(--bg); }
+.pass strong { background: var(--pass); }
+.fail strong { background: var(--fail); }
+dl.overview { display: grid; grid-template-columns: max-content 1fr; gap: .15rem 1rem; margin: 1rem 0 0; }
+dl.overview dt, dl.facts dt { color: var(--muted); }
+dl.overview dd, dl.facts dd { margin: 0; }
+dl.facts { display: grid; grid-template-columns: max-content 1fr; gap: 0 1rem; margin: .25rem 0; }
+.finding { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--severity); border-radius: 6px; padding: .75rem 1rem; margin: .5rem 0; }
+.finding p { margin: .35rem 0; }
+.label { display: inline-block; min-width: 7.5rem; font-weight: 600; color: var(--severity); }
+.critical { --severity: var(--critical); }
+.high { --severity: var(--high); }
+.medium { --severity: var(--medium); }
+.low { --severity: var(--low); }
+.informational { --severity: var(--informational); }
+summary { cursor: pointer; margin: 1.25rem 0 .5rem; }
+ul.evidence { margin: .25rem 0; padding-left: 1.25rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: .3rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.number, th.number { text-align: right; font-variant-numeric: tabular-nums; }
+.muted, footer { color: var(--muted); }
+footer { margin-top: 2.5rem; font-size: .9rem; }
+@media print {
+  body { background: none; color: #000; }
+  .finding { background: none; break-inside: avoid; }
+  summary { list-style: none; }
+  details > * { display: block; }
+  details::details-content { display: contents; content-visibility: visible; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Framework Shield report</h1>
+<p class="result pass">Result: <strong>pass</strong></p>
+<dl class="overview">
+<dt>Audit</dt><dd>passed (fail on: critical)</dd>
+<dt>Findings</dt><dd>11 (critical 0, high 0, medium 3, low 0, informational 8)</dd>
+<dt>Optimization</dt><dd>not run</dd>
+<dt>Schema version</dt><dd>2</dd>
+</dl>
+</header>
+<section aria-labelledby="findings">
+<h2 id="findings">Findings</h2>
+<section aria-labelledby="severity-medium">
+<h3 id="severity-medium" class="label medium">Medium (3)</h3>
+<article class="finding medium">
+<h4><code>performance/budget-exceeded</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>performance</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>The raw size of all script artifacts is 175694 bytes, over the budget of 1000 bytes (2 artifacts).</p>
+<ul class="evidence">
+<li>Measurement: script-total-raw 175694 bytes, limit 1000 bytes</li>
+</ul>
+</article>
+<article class="finding medium">
+<h4><code>performance/budget-exceeded</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>performance</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>1 script artifact is over the per-artifact budget of 100000 raw bytes.</p>
+<ul class="evidence">
+<li>Measurement: script-each-violations 1 count</li>
+<li>Artifact: <code>vue.global.prod.js</code></li>
+<li>Measurement: script-each-raw 174794 bytes, limit 100000 bytes</li>
+</ul>
+</article>
+<article class="finding medium">
+<h4><code>performance/budget-exceeded</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>performance</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>1 html artifact is over the per-artifact budget of 100 raw bytes.</p>
+<ul class="evidence">
+<li>Measurement: html-each-violations 1 count</li>
+<li>Artifact: <code>index.html</code></li>
+<li>Measurement: html-each-raw 339 bytes, limit 100 bytes</li>
+</ul>
+</article>
+</section>
+<section aria-labelledby="severity-informational">
+<details open><summary><h3 id="severity-informational" class="label informational">Informational (8)</h3></summary>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-attribute</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-attribute&quot;: Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>vue.global.prod.js:8:4170</code>:<pre><code>oveAttribute(&quot;v-cloak&quot;),r.setAttribute(&quot;data-v-app&quot;,&quot;&quot;)),l},t},sv=(...e)=&gt;{let t=sp().crea</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-app-container-property</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-app-container-property&quot;: Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 2 count</li>
+<li>Snippet in <code>vue.global.prod.js:7:25845</code>:<pre><code>?n(c,i):es(c,i,a),s=!0,o._container=i,i.__vue_app__=o,iY(c.component)}},onUnmount(e){l.push</code></pre></li>
+<li>Snippet in <code>vue.global.prod.js:7:25978</code>:<pre><code>(null,o._container),delete o._container.__vue_app__)},provide:(e,t)=&gt;(r.provides[e]=t,o),ru</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-compiler-error-reference</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-compiler-error-reference&quot;: The Vue template compiler is shipped to the browser, which happens with the full (runtime + compiler) build. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>vue.global.prod.js:8:7689</code>:<pre><code>n om(e,t,n,r){let i=SyntaxError(String(`https://vuejs.org/error-reference/#compiler-${e}`));return i.code=e,i.loc=t,i}let ov</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-global-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-global-flag&quot;: Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>vue.global.prod.js:7:10833</code>:<pre><code>,nH)}function r6(e,t){var n;let r,i;X().__VUE__=!0;let{insert:l,remove:s,patchProp:o,cr</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-reactive-flag</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>medium</dd></dl>
+<p>Signature &quot;vue-reactive-flag&quot;: Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.</p>
+<p><strong>Fix (unsafe):</strong> The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 4 count</li>
+<li>Snippet in <code>vue.global.prod.js:5:15689</code>:<pre><code>=this._isReadonly,i=this._isShallow;if(&quot;__v_isReactive&quot;===t)return!r;if(&quot;__v_isReadonly&quot;===t)r</code></pre></li>
+<li>Snippet in <code>vue.global.prod.js:5:18707</code>:<pre><code>]:u(e),done:t}}})}}),n);return(n,i,l)=&gt;&quot;__v_isReactive&quot;===i?!e:&quot;__v_isReadonly&quot;===i?e:&quot;__v_isS</code></pre></li>
+<li>Snippet in <code>vue.global.prod.js:5:19152</code>:<pre><code>,r,i){let l;if(!O(e)||e.__v_raw&amp;&amp;!(t&amp;&amp;e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r</code></pre></li>
+<li>Snippet in <code>vue.global.prod.js:5:19527</code>:<pre><code>b(e){return t_(e)?tb(e.__v_raw):!!(e&amp;&amp;e.__v_isReactive)}function t_(e){return!!(e&amp;&amp;e.__v_isRea</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>fingerprint/vue-runtime-error-reference</code></h4>
+<dl class="facts"><dt>Pillar</dt><dd>fingerprint</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>Signature &quot;vue-runtime-error-reference&quot;: Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.</p>
+<ul class="evidence">
+<li>Measurement: files 1 count</li>
+<li>Measurement: occurrences 1 count</li>
+<li>Snippet in <code>vue.global.prod.js:5:23168</code>:<pre><code>ig||y;if(t){let r=t.parent,l=t.proxy,o=`https://vuejs.org/error-reference/#runtime-${n}`;for(;r;){let t=r.ec;if(t&amp;&amp;!r.isUnm</code></pre></li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>hardening/metadata-comment</code></h4>
+<dl class="facts"><dt>Location</dt><dd><code>app.js:1:1</code></dd><dt>Pillar</dt><dd>hardening</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>&quot;app.js&quot; contains 1 comment at the start of the file that is neither a license comment nor a functional marker. Review whether production needs them.</p>
+<ul class="evidence">
+<li>Measurement: comments 1 count</li>
+</ul>
+</article>
+<article class="finding informational">
+<h4><code>hardening/metadata-license-comment</code></h4>
+<dl class="facts"><dt>Location</dt><dd><code>vue.global.prod.js:1:1</code></dd><dt>Pillar</dt><dd>hardening</dd><dt>Confidence</dt><dd>high</dd></dl>
+<p>&quot;vue.global.prod.js&quot; starts with 1 license or copyright comment. Keep it: the license of the code may require it. It contains 1 version identifier.</p>
+<ul class="evidence">
+<li>Measurement: license-comments 1 count</li>
+<li>Measurement: version-identifiers 1 count</li>
+</ul>
+</article>
+</details>
+</section>
+</section>
+<section aria-labelledby="exposure">
+<h2 id="exposure">Exposure</h2>
+<p>Level: <strong class="label high">high</strong></p>
+<p>Frameworks: vue (high, 6 signatures)</p>
+<table>
+<thead><tr><th scope="col">Level</th><th scope="col">Rule</th><th scope="col" class="number">Findings</th><th scope="col">Runtime</th></tr></thead>
+<tbody>
+<tr><td class="label high">high</td><td><code>fingerprint/vue-compiler-error-reference</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label high">high</td><td><code>fingerprint/vue-runtime-error-reference</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-app-container-attribute</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-app-container-property</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-global-flag</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-reactive-flag</code></td><td class="number">1</td><td>required</td></tr>
+<tr><td class="label medium">medium</td><td><code>hardening/metadata-license-comment</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label low">low</td><td><code>hardening/metadata-comment</code></td><td class="number">1</td><td></td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="budgets">
+<h2 id="budgets">Budgets</h2>
+<p>raw sizes: <strong class="label high">exceeded</strong></p>
+<table>
+<thead><tr><th scope="col">Budget</th><th scope="col">Status</th><th scope="col" class="number">Measured</th><th scope="col" class="number">Limit</th></tr></thead>
+<tbody>
+<tr><th scope="row">script total</th><td class="high">exceeded</td><td class="number" title="175694 bytes">175.7 kB</td><td class="number" title="1000 bytes">1.0 kB</td></tr>
+<tr><th scope="row">script each</th><td class="high">exceeded</td><td class="number">1 file</td><td class="number" title="100000 bytes">100.0 kB</td></tr>
+<tr><th scope="row">style total</th><td class="">within</td><td class="number" title="0 bytes">0 B</td><td class="number" title="1000000 bytes">1000.0 kB</td></tr>
+<tr><th scope="row">html each</th><td class="high">exceeded</td><td class="number">1 file</td><td class="number" title="100 bytes">100 B</td></tr>
+<tr><th scope="row">all total</th><td class="">within</td><td class="number" title="176033 bytes">176.0 kB</td><td class="number" title="10000000 bytes">10000.0 kB</td></tr>
+</tbody>
+</table>
+</section>
+<section aria-labelledby="bundle">
+<h2 id="bundle">Bundle</h2>
+<p class="muted">Without source maps. Gzip level 9, Brotli not measured. Exact bytes are shown on hover and in the JSON report.</p>
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col" class="number">Files</th><th scope="col" class="number">Raw</th><th scope="col" class="number">Gzip</th></tr></thead>
+<tbody>
+<tr><th scope="row">script</th><td class="number">2</td><td class="number" title="175694 bytes">175.7 kB</td><td class="number" title="64218 bytes">64.2 kB</td></tr>
+<tr><th scope="row">style</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">html</th><td class="number">1</td><td class="number" title="339 bytes">339 B</td><td class="number" title="221 bytes">221 B</td></tr>
+<tr><th scope="row">asset</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">other</th><td class="number">0</td><td class="number" title="0 bytes">0 B</td><td class="number" title="0 bytes">0 B</td></tr>
+<tr><th scope="row">all</th><td class="number">3</td><td class="number" title="176033 bytes">176.0 kB</td><td class="number" title="64439 bytes">64.4 kB</td></tr>
+</tbody>
+</table>
+</section>
+<footer>
+<p>Framework Shield report, schema version 2. No absolute filesystem paths or full source files are embedded. Evidence snippets, when present, are redacted. Compressed sizes measured with Node.js 22.24.0, zlib 1.4-02826db, Brotli 1.1.0.</p>
+</footer>
+</main>
+</body>
+</html>

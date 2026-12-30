@@ -23,6 +23,17 @@ Informational (8)
   hardening/metadata-license-comment  vue.global.prod.js:1:1
     "vue.global.prod.js" starts with 1 license or copyright comment. Keep it: the license of the code may require it. It contains 1 version identifier.
 
+Exposure: high
+  Frameworks: vue (high, 6 signatures)
+  high    fingerprint/vue-compiler-error-reference  1 finding
+  high    fingerprint/vue-runtime-error-reference   1 finding
+  medium  fingerprint/vue-app-container-attribute   1 finding
+  medium  fingerprint/vue-app-container-property    1 finding
+  medium  fingerprint/vue-global-flag               1 finding
+  medium  fingerprint/vue-reactive-flag             1 finding  runtime-required
+  medium  hardening/metadata-license-comment        1 finding
+  low     hardening/metadata-comment                1 finding
+
 Bundle without source maps (gzip level 9, Brotli not measured)
   Category  Files       Raw     Gzip
   script        2  175.7 kB  64.2 kB

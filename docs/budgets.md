@@ -42,6 +42,14 @@ Only paths relative to the build output are reported. Severity follows `SEVERITY
 `failOn` (for example `failOn: 'medium'`) or a rule override such as
 `rules: { 'performance/budget-exceeded': 'high' }`.
 
+## Budget compliance in the report
+
+`createReport({ …, config })` adds `budgets` to the report: every configured limit as `within`,
+`exceeded`, or `not-measured`, with the measured total or the number of artifacts over an `each`
+limit. It reads the findings above and the report's metrics; see
+[reporting.md](reporting.md#budget-compliance). The Vite plugin, the Nuxt module, and the CLI pass
+their configuration.
+
 ## Limitations
 
 - Sizes are measured on the build output, not on what a server sends: the server's compression

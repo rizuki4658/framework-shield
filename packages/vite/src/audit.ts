@@ -129,7 +129,7 @@ export async function auditOutput(options: {
   const metrics = await measureReportMetrics(build, {
     brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
   })
-  const report = createReport({ build, audit, metrics })
+  const report = createReport({ build, audit, metrics, config: options.config })
   // Vite's logger often writes to log files and CI: never in color.
   options.logger.info(
     (options.terminal === 'detailed'

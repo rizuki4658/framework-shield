@@ -26,6 +26,17 @@ Informational (7)
   hardening/source-map-embedded-source  assets/index-CTdBbw5a.js
     The inline source map of "assets/index-CTdBbw5a.js" embeds the original source of 7 files in sourcesContent.
 
+Exposure: high
+  Frameworks: vue (high, 6 signatures)
+  high    fingerprint/vue-instance-setters-global  1 finding  runtime-required
+  high    fingerprint/vue-runtime-error-reference  1 finding
+  high    hardening/source-map-embedded-source     1 finding
+  high    hardening/source-map-policy              1 finding
+  medium  fingerprint/vue-app-container-attribute  1 finding
+  medium  fingerprint/vue-app-container-property   1 finding
+  medium  fingerprint/vue-global-flag              1 finding
+  medium  fingerprint/vue-reactive-flag            1 finding  runtime-required
+
 Bundle without source maps (gzip level 9, Brotli not measured)
   Category  Files       Raw      Gzip
   script        1  851.0 kB  246.6 kB

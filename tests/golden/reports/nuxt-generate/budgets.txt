@@ -1,0 +1,5 @@
+Framework Shield
+Audit: passed (fail on: critical)
+Findings: 18 (critical 0, high 0, medium 3, low 0, informational 15)
+Optimization: not run
+Result: pass

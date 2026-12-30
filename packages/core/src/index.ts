@@ -126,6 +126,16 @@ export { REPORT_SCHEMA, REPORT_SCHEMA_V1 } from './report/schema.js'
 export { formatJsonReport, formatTextSummary, printable } from './report/format.js'
 export { formatTerminalReport } from './report/terminal.js'
 export { formatHtmlReport } from './report/html.js'
+export type {
+  BudgetScope,
+  BudgetStatus,
+  ExposureLevel,
+  ExposureSignal,
+  ReportBudgetLimit,
+  ReportBudgets,
+  ReportConfig,
+  ReportExposure,
+} from './report/assessment.js'
 export type { TerminalReportOptions } from './report/terminal.js'
 export {
   isPathInside,

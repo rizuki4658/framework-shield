@@ -102,7 +102,7 @@ export async function auditDirectory(
   const metrics = await measureReportMetrics(build, {
     brotli: options.brotli === true || options.config.budgets.compression === 'brotli',
   })
-  const report = createReport({ build, audit, metrics })
+  const report = createReport({ build, audit, metrics, config: options.config })
   const summary =
     options.terminal === 'detailed'
       ? formatTerminalReport(report, { color: options.color === true })

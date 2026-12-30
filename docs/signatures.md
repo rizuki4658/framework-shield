@@ -223,9 +223,11 @@ confidence among them (matches do not add up to a higher confidence), and the ve
 signature identifies a version, so the version is always `not-identified`; it is never guessed. In
 the fixtures it detects Vue in all four and Nuxt in both Nuxt fixtures.
 
-The summary is not part of the report (schema version 2 added only bundle metrics). Adapters and the
-CLI call it directly. Its place in the report, with the fingerprint exposure categories, is decided
-in Phase 9 STEP 4.
+The report includes it as `exposure.frameworks`, next to the fingerprint exposure level that the
+catalog signatures (by their confidence) and a few hardening findings give: see
+[reporting.md](reporting.md#fingerprint-exposure). `none` there means that no catalogued signal was
+found, not that the framework cannot be recognized. Besides the catalog, the Vue devtools hook of a
+production build (`hardening/vue-prod-devtools`) also counts there as a high exposure signal.
 
 ## Not observed
 

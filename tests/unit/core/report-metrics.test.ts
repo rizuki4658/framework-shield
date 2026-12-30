@@ -297,11 +297,13 @@ describe('REPORT_SCHEMA_V1', () => {
     expect(validateV1(withMetrics)).toBe(false)
   })
 
-  it('types a version 1 report as Report without metrics and with schemaVersion 1', () => {
+  it('types a version 1 report as Report without the version 2 fields, with schemaVersion 1', () => {
     expectTypeOf<ReportV1['schemaVersion']>().toEqualTypeOf<1>()
     expectTypeOf<ReportV1>().not.toHaveProperty('metrics')
+    expectTypeOf<ReportV1>().not.toHaveProperty('exposure')
+    expectTypeOf<ReportV1>().not.toHaveProperty('budgets')
     expectTypeOf<Omit<ReportV1, 'schemaVersion'>>().toEqualTypeOf<
-      Omit<Report, 'schemaVersion' | 'metrics'>
+      Omit<Report, 'schemaVersion' | 'metrics' | 'exposure' | 'budgets'>
     >()
   })
 })

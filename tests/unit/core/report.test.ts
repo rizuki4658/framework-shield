@@ -562,6 +562,7 @@ describe('formatJsonReport', () => {
       'outcome',
       'build',
       'audit',
+      'exposure',
       'optimization',
       'diagnostics',
       'timings',

@@ -1,0 +1,694 @@
+{
+  "schemaVersion": 2,
+  "outcome": {
+    "failBuild": false,
+    "reasons": []
+  },
+  "build": {
+    "artifactCount": 11,
+    "totalSize": 201552
+  },
+  "metrics": {
+    "runtime": {
+      "node": "22.24.0",
+      "zlib": "1.4-02826db",
+      "brotli": "1.1.0",
+      "gzipLevel": 9
+    },
+    "categories": {
+      "script": {
+        "artifacts": 6,
+        "raw": 196701,
+        "gzip": 73412
+      },
+      "style": {
+        "artifacts": 3,
+        "raw": 4750,
+        "gzip": 1741
+      },
+      "html": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "asset": {
+        "artifacts": 0,
+        "raw": 0,
+        "gzip": 0
+      },
+      "other": {
+        "artifacts": 2,
+        "raw": 101,
+        "gzip": 141
+      }
+    },
+    "all": {
+      "artifacts": 11,
+      "raw": 201552,
+      "gzip": 75294
+    }
+  },
+  "audit": {
+    "status": "passed",
+    "failOn": "critical",
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "source-maps",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "development-artifacts",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "budgets",
+        "required": true,
+        "status": "completed",
+        "diagnostics": []
+      },
+      {
+        "analyzerId": "metadata",
+        "required": false,
+        "status": "completed",
+        "diagnostics": []
+      }
+    ],
+    "findings": [
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "The raw size of all script artifacts is 196701 bytes, over the budget of 1000 bytes (6 artifacts).",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "script-total-raw",
+              "value": 196701,
+              "unit": "bytes",
+              "limit": 1000
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "budgets",
+        "finding": {
+          "ruleId": "performance/budget-exceeded",
+          "pillar": "performance",
+          "severity": "medium",
+          "confidence": "high",
+          "message": "1 script artifact is over the per-artifact budget of 100000 raw bytes.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "script-each-violations",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "artifact",
+              "path": "_nuxt/BoL-GTdy.js"
+            },
+            {
+              "kind": "measurement",
+              "metric": "script-each-raw",
+              "value": 168829,
+              "unit": "bytes",
+              "limit": 100000
+            }
+          ]
+        },
+        "severity": "medium"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-app-context-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"nuxt-app-context-global\": The Nuxt client keeps its app contexts in the global __nuxt_app_ctx__ object. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "eturn nh(n.slice(),t,0)}},ch=globalThis.__nuxt_app_ctx__||={};function lh(e){return ch[e]||=(()=",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 55352
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-data-element-id",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"nuxt-data-element-id\": The Nuxt client looks up its serialized payload in the __NUXT_DATA__ element. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "eturn b3;let e=document.getElementById(`__NUXT_DATA__`);if(!e)return{};let t=await S3(e.textC",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 41776
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "erverRendered??document.getElementById(`__NUXT_DATA__`)?.dataset.ssr===`true`);t&&await(windo",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 73264
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/nuxt-payload-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"nuxt-payload-global\": The Nuxt client reads its payload and runtime config from the global window.__NUXT__. Found 5 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 5,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "_payloadRevivers:{},...e};{let e=window.__NUXT__;if(e)for(let t in e)switch(t){case`data",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 1497
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "csBase:mh,reporters:hh}),e3=()=>window?.__NUXT__?.config||window?.useNuxtApp?.().payload",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 39021
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "):void 0;return(b3={...t,...n,...window.__NUXT__}).config?.public&&(b3.config.public=vr(",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 41960
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "ait e.runWithContext(x3)),delete window.__NUXT__}}),d6={};function f6(e){return e[`~head",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 45127
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "unction(){if(e)return e;let t=!!(window.__NUXT__?.serverRendered??document.getElementByI",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 6,
+                "column": 73213
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-attribute",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-attribute\": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "oveAttribute(`v-cloak`),r.setAttribute(`data-v-app`,``)),a},t}),wm=((...e)=>{let t=(xm=Sm?",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 51569
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-app-container-property",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-app-container-property\": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 2,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "t?t(u,a):e(u,a,s),c=!0,l._container=a,a.__vue_app__=l,_f(u.component)}},onUnmount(e){o.push",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 12582
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(null,l._container),delete l._container.__vue_app__)},provide(e,t){return i.provides[e]=t,l",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 12714
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-global-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-global-flag\": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "[e]},V=nd;function cu(e,i){let a=ue();a.__VUE__=!0;let{insert:o,remove:s,patchProp:c,cr",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 18709
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-instance-setters-global",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-instance-setters-global\": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "th>1?r.forEach(t=>t(e)):r[0](e)}};af=t(`__VUE_INSTANCE_SETTERS__`,e=>q=e),of=t(`__VUE_SSR_SETTERS__`,e=>",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 5,
+                "column": 40635
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-reactive-flag",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "medium",
+          "message": "Signature \"vue-reactive-flag\": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 4,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "s._isReadonly,i=this._isShallow;if(t===`__v_isReactive`)return!r;if(t===`__v_isReadonly`)retur",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 3,
+                "column": 14134
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t){let n=cr(e,t);return(r,i,a)=>i===`__v_isReactive`?!e:i===`__v_isReadonly`?e:i===`__v_isS",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 3,
+                "column": 17119
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "(e,t,n,r,i){if(!y(e)||e.__v_raw&&!(t&&e.__v_isReactive)||e.__v_skip||!Object.isExtensible(e))r",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 3,
+                "column": 17669
+              }
+            },
+            {
+              "kind": "snippet",
+              "text": "r(e){return Cr(e)?Sr(e.__v_raw):!!(e&&e.__v_isReactive)}function Cr(e){return!!(e&&e.__v_isRea",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 3,
+                "column": 17892
+              }
+            }
+          ],
+          "remediation": {
+            "summary": "The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.",
+            "safety": "unsafe"
+          }
+        },
+        "severity": "informational"
+      },
+      {
+        "analyzerId": "framework-fingerprint",
+        "finding": {
+          "ruleId": "fingerprint/vue-runtime-error-reference",
+          "pillar": "fingerprint",
+          "severity": "informational",
+          "confidence": "high",
+          "message": "Signature \"vue-runtime-error-reference\": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.",
+          "evidence": [
+            {
+              "kind": "measurement",
+              "metric": "files",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "measurement",
+              "metric": "occurrences",
+              "value": 1,
+              "unit": "count"
+            },
+            {
+              "kind": "snippet",
+              "text": "ig||t;if(n){let t=n.parent,i=n.proxy,o=`https://vuejs.org/error-reference/#runtime-${r}`;for(;t;){let n=t.ec;if(n&&!t.isUnm",
+              "location": {
+                "file": "_nuxt/BoL-GTdy.js",
+                "line": 3,
+                "column": 22473
+              }
+            }
+          ]
+        },
+        "severity": "informational"
+      }
+    ],
+    "diagnostics": [],
+    "unknownRuleIds": []
+  },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "nuxt",
+        "confidence": "high",
+        "signatures": [
+          "nuxt-app-context-global",
+          "nuxt-data-element-id",
+          "nuxt-payload-global"
+        ]
+      },
+      {
+        "framework": "vue",
+        "confidence": "high",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-instance-setters-global",
+          "vue-reactive-flag",
+          "vue-runtime-error-reference"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "fingerprint/nuxt-app-context-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-instance-setters-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-runtime-error-reference",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/nuxt-data-element-id",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-payload-global",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
+  "budgets": {
+    "compression": "none",
+    "status": "exceeded",
+    "limits": [
+      {
+        "scope": "script",
+        "kind": "total",
+        "limit": 1000,
+        "status": "exceeded",
+        "measured": 196701
+      },
+      {
+        "scope": "script",
+        "kind": "each",
+        "limit": 100000,
+        "status": "exceeded",
+        "violations": 1
+      },
+      {
+        "scope": "style",
+        "kind": "total",
+        "limit": 1000000,
+        "status": "within",
+        "measured": 4750
+      },
+      {
+        "scope": "html",
+        "kind": "each",
+        "limit": 100,
+        "status": "within"
+      },
+      {
+        "scope": "all",
+        "kind": "total",
+        "limit": 10000000,
+        "status": "within",
+        "measured": 201552
+      }
+    ]
+  },
+  "diagnostics": [],
+  "timings": {
+    "analyzers": [
+      {
+        "analyzerId": "framework-fingerprint"
+      },
+      {
+        "analyzerId": "source-maps"
+      },
+      {
+        "analyzerId": "development-artifacts"
+      },
+      {
+        "analyzerId": "budgets"
+      },
+      {
+        "analyzerId": "metadata"
+      }
+    ],
+    "optimizers": []
+  }
+}

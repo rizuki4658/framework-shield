@@ -49,6 +49,17 @@ const CONFIGS: Readonly<Record<string, Readonly<Record<string, unknown>>>> = {
   default: {},
   'source-maps-forbid': { sourceMaps: 'forbid' },
   'fail-on-medium': { failOn: 'medium' },
+  // Raw sizes, so that the compliance does not depend on the zlib version: a
+  // limit every fixture exceeds, limits none exceeds, and per-artifact limits.
+  budgets: {
+    budgets: {
+      compression: 'none',
+      script: { total: 1000, each: 100000 },
+      style: { total: 1000000 },
+      html: { each: 100 },
+      all: { total: 10000000 },
+    },
+  },
 }
 
 /**
@@ -74,7 +85,7 @@ async function audit(fixture: string, config: Readonly<Record<string, unknown>>)
     config: resolveConfig(config),
   })
   const metrics = await measureBundleMetrics(build)
-  const report = createReport({ build, audit: result, metrics })
+  const report = createReport({ build, audit: result, metrics, config: resolveConfig(config) })
   return { report, json: normalize(formatJsonReport(report)), text: formatTextSummary(report) }
 }
 

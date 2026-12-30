@@ -152,6 +152,23 @@ footer { margin-top: 2.5rem; font-size: .9rem; }
 </details>
 </section>
 </section>
+<section aria-labelledby="exposure">
+<h2 id="exposure">Exposure</h2>
+<p>Level: <strong class="label high">high</strong></p>
+<p>Frameworks: vue (high, 6 signatures)</p>
+<table>
+<thead><tr><th scope="col">Level</th><th scope="col">Rule</th><th scope="col" class="number">Findings</th><th scope="col">Runtime</th></tr></thead>
+<tbody>
+<tr><td class="label high">high</td><td><code>fingerprint/vue-instance-setters-global</code></td><td class="number">1</td><td>required</td></tr>
+<tr><td class="label high">high</td><td><code>fingerprint/vue-runtime-error-reference</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label high">high</td><td><code>hardening/vue-prod-devtools</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-app-container-attribute</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-app-container-property</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-global-flag</code></td><td class="number">1</td><td></td></tr>
+<tr><td class="label medium">medium</td><td><code>fingerprint/vue-reactive-flag</code></td><td class="number">1</td><td>required</td></tr>
+</tbody>
+</table>
+</section>
 <section aria-labelledby="bundle">
 <h2 id="bundle">Bundle</h2>
 <p class="muted">Without source maps. Gzip level 9, Brotli not measured. Exact bytes are shown on hover and in the JSON report.</p>

@@ -868,6 +868,133 @@
     "diagnostics": [],
     "unknownRuleIds": []
   },
+  "exposure": {
+    "level": "high",
+    "partial": false,
+    "frameworks": [
+      {
+        "framework": "nuxt",
+        "confidence": "high",
+        "signatures": [
+          "nuxt-app-context-global",
+          "nuxt-data-element-id",
+          "nuxt-entry-import-map",
+          "nuxt-inline-config-script",
+          "nuxt-payload-element",
+          "nuxt-payload-global",
+          "nuxt-root-element",
+          "nuxt-teleport-element"
+        ]
+      },
+      {
+        "framework": "vue",
+        "confidence": "high",
+        "signatures": [
+          "vue-app-container-attribute",
+          "vue-app-container-property",
+          "vue-global-flag",
+          "vue-instance-setters-global",
+          "vue-reactive-flag",
+          "vue-runtime-error-reference",
+          "vue-ssr-fragment-marker"
+        ]
+      }
+    ],
+    "signals": [
+      {
+        "ruleId": "fingerprint/nuxt-app-context-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-inline-config-script",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-payload-element",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-root-element",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-instance-setters-global",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-runtime-error-reference",
+        "level": "high",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/nuxt-data-element-id",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-entry-import-map",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-payload-global",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-attribute",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-app-container-property",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-global-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": false
+      },
+      {
+        "ruleId": "fingerprint/vue-reactive-flag",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/vue-ssr-fragment-marker",
+        "level": "medium",
+        "findings": 1,
+        "runtimeRequired": true
+      },
+      {
+        "ruleId": "fingerprint/nuxt-teleport-element",
+        "level": "low",
+        "findings": 1,
+        "runtimeRequired": false
+      }
+    ],
+    "disabledRules": [],
+    "incompleteAnalyzers": []
+  },
   "diagnostics": [],
   "timings": {
     "analyzers": [

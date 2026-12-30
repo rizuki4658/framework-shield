@@ -1,0 +1,65 @@
+Framework Shield
+Audit: passed (fail on: critical)
+Findings: 11 (critical 0, high 0, medium 2, low 0, informational 9)
+Optimization: not run
+Result: pass
+
+Medium (2)
+  performance/budget-exceeded
+    The raw size of all script artifacts is 196701 bytes, over the budget of 1000 bytes (6 artifacts).
+  performance/budget-exceeded
+    1 script artifact is over the per-artifact budget of 100000 raw bytes.
+
+Informational (9)
+  fingerprint/nuxt-app-context-global
+    Signature "nuxt-app-context-global": The Nuxt client keeps its app contexts in the global __nuxt_app_ctx__ object. Found 1 occurrence in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/nuxt-data-element-id
+    Signature "nuxt-data-element-id": The Nuxt client looks up its serialized payload in the __NUXT_DATA__ element. Found 2 occurrences in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/nuxt-payload-global
+    Signature "nuxt-payload-global": The Nuxt client reads its payload and runtime config from the global window.__NUXT__. Found 5 occurrences in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/vue-app-container-attribute
+    Signature "vue-app-container-attribute": Vue marks the mount container with an empty data-v-app attribute. Found 1 occurrence in 1 file.
+  fingerprint/vue-app-container-property
+    Signature "vue-app-container-property": Vue stores the application instance on its mount container as the __vue_app__ property. Found 2 occurrences in 1 file.
+  fingerprint/vue-global-flag
+    Signature "vue-global-flag": Vue sets the global __VUE__ flag to true when it creates a renderer. Found 1 occurrence in 1 file.
+  fingerprint/vue-instance-setters-global
+    Signature "vue-instance-setters-global": Vue registers a global __VUE_INSTANCE_SETTERS__ array to share the current component instance between copies of Vue. Found 1 occurrence in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/vue-reactive-flag
+    Signature "vue-reactive-flag": Vue reactivity marks reactive objects with the __v_isReactive flag. Found 4 occurrences in 1 file.
+    Fix: The application needs this signature at runtime. Do not remove it; removing it would break the application. Reported for awareness only.
+  fingerprint/vue-runtime-error-reference
+    Signature "vue-runtime-error-reference": Vue production builds refer to runtime errors by a vuejs.org error reference URL instead of a message. Found 1 occurrence in 1 file.
+
+Exposure: high
+  Frameworks: nuxt (high, 3 signatures), vue (high, 6 signatures)
+  high    fingerprint/nuxt-app-context-global      1 finding  runtime-required
+  high    fingerprint/vue-instance-setters-global  1 finding  runtime-required
+  high    fingerprint/vue-runtime-error-reference  1 finding
+  medium  fingerprint/nuxt-data-element-id         1 finding  runtime-required
+  medium  fingerprint/nuxt-payload-global          1 finding  runtime-required
+  medium  fingerprint/vue-app-container-attribute  1 finding
+  medium  fingerprint/vue-app-container-property   1 finding
+  medium  fingerprint/vue-global-flag              1 finding
+  medium  fingerprint/vue-reactive-flag            1 finding  runtime-required
+
+Budgets (raw sizes): exceeded
+  Budget        Status    Measured       Limit
+  script total  exceeded  196.7 kB      1.0 kB
+  script each   exceeded    1 file    100.0 kB
+  style total   within      4.8 kB   1000.0 kB
+  html each     within           -       100 B
+  all total     within    201.6 kB  10000.0 kB
+
+Bundle without source maps (gzip level 9, Brotli not measured)
+  Category  Files       Raw     Gzip
+  script        6  196.7 kB  73.4 kB
+  style         3    4.8 kB   1.7 kB
+  html          0       0 B      0 B
+  asset         0       0 B      0 B
+  other         2     101 B    141 B
+  all          11  201.6 kB  75.3 kB

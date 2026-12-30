@@ -5,8 +5,9 @@ import { SEVERITIES } from '../types/classification.js'
 import type { Severity } from '../types/classification.js'
 import type { Diagnostic, Evidence } from '../types/finding.js'
 import { printable, summaryLines } from './format.js'
+import type { ReportBudgets, ReportExposure } from './assessment.js'
 import type { Report, ReportMetrics } from './report.js'
-import { CATEGORIES, formatLocation, formatSize, HEADINGS } from './terminal.js'
+import { CATEGORIES, exposureNote, formatLocation, formatSize, HEADINGS } from './terminal.js'
 
 // Fixed: the Content Security Policy allows exactly this style sheet by its hash.
 const CSS = `
@@ -215,6 +216,89 @@ function sizeCell(bytes: number): string {
   return `<td class="number" title="${String(bytes)} bytes">${formatSize(bytes)}</td>`
 }
 
+function plural(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
+}
+
+/** The color class of an exposure level or a budget status; the text says it too. */
+const LEVEL_CLASS: Readonly<Record<string, string>> = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+  exceeded: 'high',
+}
+
+function exposureSection(exposure: ReportExposure): string[] {
+  const level = exposure.level === 'not-assessed' ? 'not assessed' : exposure.level
+  const note = exposureNote(exposure)
+  return [
+    '<section aria-labelledby="exposure">',
+    '<h2 id="exposure">Exposure</h2>',
+    `<p>Level: <strong class="label ${LEVEL_CLASS[exposure.level] ?? 'informational'}">${html(level)}</strong>${
+      exposure.partial ? ' (partial)' : ''
+    }</p>`,
+    ...(note === undefined ? [] : [`<p class="muted">${html(note)}</p>`]),
+    ...(exposure.frameworks.length === 0
+      ? []
+      : [
+          `<p>Frameworks: ${exposure.frameworks
+            .map(
+              (framework) =>
+                `${html(framework.framework)} (${html(framework.confidence)}, ${plural(framework.signatures.length, 'signature')})`,
+            )
+            .join(', ')}</p>`,
+        ]),
+    ...(exposure.signals.length === 0
+      ? []
+      : [
+          '<table>',
+          '<thead><tr><th scope="col">Level</th><th scope="col">Rule</th><th scope="col" class="number">Findings</th><th scope="col">Runtime</th></tr></thead>',
+          '<tbody>',
+          ...exposure.signals.map(
+            (signal) =>
+              `<tr><td class="label ${LEVEL_CLASS[signal.level] ?? ''}">${html(signal.level)}</td><td><code>${html(signal.ruleId)}</code></td><td class="number">${String(signal.findings)}</td><td>${
+                signal.runtimeRequired === true ? 'required' : ''
+              }</td></tr>`,
+          ),
+          '</tbody>',
+          '</table>',
+        ]),
+    ...(exposure.disabledRules.length === 0
+      ? []
+      : [`<p class="muted">Rules turned off: ${html(exposure.disabledRules.join(', '))}</p>`]),
+    ...(exposure.incompleteAnalyzers.length === 0
+      ? []
+      : [
+          `<p class="muted">Analyzers not completed: ${html(exposure.incompleteAnalyzers.join(', '))}</p>`,
+        ]),
+    '</section>',
+  ]
+}
+
+function budgetsSection(budgets: ReportBudgets): string[] {
+  const sizes = budgets.compression === 'none' ? 'raw' : budgets.compression
+  const status = (value: string) => (value === 'not-measured' ? 'not measured' : value)
+  return [
+    '<section aria-labelledby="budgets">',
+    '<h2 id="budgets">Budgets</h2>',
+    `<p>${html(sizes)} sizes: <strong class="label ${LEVEL_CLASS[budgets.status] ?? 'informational'}">${html(status(budgets.status))}</strong></p>`,
+    '<table>',
+    '<thead><tr><th scope="col">Budget</th><th scope="col">Status</th><th scope="col" class="number">Measured</th><th scope="col" class="number">Limit</th></tr></thead>',
+    '<tbody>',
+    ...budgets.limits.map(
+      (limit) =>
+        `<tr><th scope="row">${html(`${limit.scope} ${limit.kind}`)}</th><td class="${LEVEL_CLASS[limit.status] ?? ''}">${html(status(limit.status))}</td>${
+          limit.measured !== undefined
+            ? sizeCell(limit.measured)
+            : `<td class="number">${limit.violations !== undefined ? plural(limit.violations, 'file') : '-'}</td>`
+        }${sizeCell(limit.limit)}</tr>`,
+    ),
+    '</tbody>',
+    '</table>',
+    '</section>',
+  ]
+}
+
 function bundleSection(metrics: ReportMetrics): string[] {
   const brotli = metrics.runtime.brotliQuality !== undefined
   const row = (name: string, total: MetricsTotal): string =>
@@ -325,6 +409,8 @@ export function formatHtmlReport(report: Report): string {
     '<main>',
     ...header(report),
     ...findingsSection(report),
+    ...(report.exposure === undefined ? [] : exposureSection(report.exposure)),
+    ...(report.budgets === undefined ? [] : budgetsSection(report.budgets)),
     ...(report.metrics === undefined ? [] : bundleSection(report.metrics)),
     ...diagnosticsSection(report),
     ...footer(report),
