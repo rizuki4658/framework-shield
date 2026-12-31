@@ -126,6 +126,27 @@ export { REPORT_SCHEMA, REPORT_SCHEMA_V1 } from './report/schema.js'
 export { formatJsonReport, formatTextSummary, printable } from './report/format.js'
 export { formatTerminalReport } from './report/terminal.js'
 export { formatHtmlReport } from './report/html.js'
+export { readReport, ReportReadError } from './report/read.js'
+export type { ReadReport, ReportReadErrorCode } from './report/read.js'
+export { compareReports } from './report/compare.js'
+export type {
+  BudgetLimitChange,
+  BudgetsComparison,
+  CategoryDeltas,
+  ComparableReport,
+  ComparisonNote,
+  ExposureComparison,
+  FindingGroup,
+  FindingSide,
+  FindingsComparison,
+  MetricsComparison,
+  NotComparableReason,
+  ReportComparison,
+  SeverityCounts,
+  SignalChange,
+  SizeComparison,
+  TotalDelta,
+} from './report/compare.js'
 export type {
   BudgetScope,
   BudgetStatus,

@@ -2,8 +2,8 @@
 
 `@framework-shield/core` turns the results of one run into a **report**: an immutable, sanitized
 model that every output format reads. Phase 2 provided the model, JSON output, and a minimal
-plain-text summary; Phase 9 adds bundle metrics (schema version 2), a detailed terminal report, and
-an HTML report, and later fingerprint exposure, budget compliance, and build comparison.
+plain-text summary; Phase 9 adds bundle metrics (schema version 2), a detailed terminal report, an
+HTML report, fingerprint exposure, budget compliance, and reading and comparing reports.
 
 ```ts
 import {
@@ -387,6 +387,74 @@ keep as a CI artifact, or send to someone. The Vite plugin, the Nuxt module, and
 The golden reports include the HTML report of every fixture and configuration; a structure check in
 the tests accepts only the tags and attributes the report writes, balanced, with no raw `<` or `>` in
 text.
+
+## Reading and comparing reports
+
+`readReport(text)` reads a JSON report written earlier, of schema version 1 or 2, and
+`compareReports(base, head)` compares two of them, for example the build of the main branch with the
+build of a pull request. Both are Core functions only: there is no CLI command and no formatter for
+the result, which is plain data that can be written as JSON.
+
+```ts
+import { readFile } from 'node:fs/promises'
+import { compareReports, readReport } from '@framework-shield/core'
+
+const base = readReport(await readFile('reports/main.json', 'utf8'))
+const head = readReport(await readFile('reports/pr.json', 'utf8'))
+const comparison = compareReports(base.report, head.report)
+
+if (comparison.outcome.change === 'now-failing') process.exitCode = 1
+for (const group of comparison.findings.status === 'compared' ? comparison.findings.added : []) {
+  console.log(`New: ${group.ruleId} ${group.path ?? ''}`)
+}
+```
+
+### `readReport`
+
+- **Input is a string;** the caller reads the file, so Core does no file access. A UTF-8 byte order
+  mark must be removed first.
+- **Strict validation** against `REPORT_SCHEMA` or `REPORT_SCHEMA_V1`, chosen by `schemaVersion`. Core
+  has no runtime dependency, so a small validator in Core reads the same schema objects; it supports
+  exactly the keywords the schemas use, and the tests check that it agrees with Ajv on every golden
+  report, the version 1 fixtures, and broken variants of each, and fail when a schema starts to use
+  another keyword.
+- **Result:** `{ schemaVersion: 2, report }` or `{ schemaVersion: 1, report }`, frozen deeply.
+- **Errors** are a `ReportReadError` with a `code`: `too-large` (over 50 MiB of UTF-8, checked before
+  parsing), `invalid-json` (also JSON nested too deeply to parse), `unsupported-version` (not an
+  object with `schemaVersion` 1 or 2), or `invalid-report`, with the JSON Pointers of at most five
+  invalid values in `paths`, escaped and shortened to 120 characters. A message never contains a value
+  of the report.
+- **The text is not trusted.** `__proto__`, `constructor`, and any other field outside the schema are
+  rejected, so reading a report cannot pollute a prototype, and the validator only goes as deep as the
+  schema. The terminal and HTML formatters escape every text, also of a report read from a file.
+
+### `compareReports`
+
+`base` and `head` can be of either schema version. The result is deterministic and frozen; neither
+report is changed. What one report does not have is `unavailable`, never a difference, and `notes`
+lists what limits the comparison (`different-schema-versions`, `findings-unavailable`,
+`metrics-unavailable`, `exposure-unavailable`, `exposure-partial`, `budgets-unavailable`).
+
+| Part       | Comparison                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `outcome`  | `failBuild` of both, and `unchanged`, `now-failing`, or `now-passing`.                                                                                                                                                                                                                                                                                                                               |
+| `findings` | Grouped by identity: `added` (only head), `removed` (only base), `changed` (another count or another distribution of effective severities), and `unchanged`. Each group has the count and the effective and original severities of each side.                                                                                                                                                        |
+| `metrics`  | Head minus base per category and `all`: artifacts and raw sizes always; gzip only with the same zlib version and level, Brotli only when both sides measured it with the same version and quality, otherwise `not-comparable` with the reasons. `unavailable` when a side has no metrics or no Brotli sizes.                                                                                         |
+| `exposure` | Both levels, and `increased`, `decreased`, or `unchanged`; `not-comparable` when a side is `not-assessed` or partial. The frameworks and signals added, removed, or changed are listed either way.                                                                                                                                                                                                   |
+| `budgets`  | When both reports have `budgets`, per limit, by `scope` and `kind`: `unchanged` or `changed` (another status), `added` or `removed` (one side only), or `not-comparable` (another compression, another limit, or `not-measured`), with both entries and the delta of `measured`. `unavailable` when either report has no `budgets`: the field is optional, so its absence says nothing about limits. |
+
+**The identity of a finding** is its rule id, the path of its location with the content hash
+removed, and the line. The column and the message are not part of it: both change whenever minified
+code moves. Findings with the same identity are counted, so duplicates are kept. The effective
+severity, the one `failOn` uses, decides whether a group changed; the analyzer's severity is kept as
+information.
+
+**Content hashes** are recognized conservatively, in the path of a finding's location only (not in
+evidence): exactly 8 characters of `A-Z a-z 0-9 _ -` that contain upper and lower case letters, a
+digit, `_`, or `-`, right before the extension and after `-` or `.` (`assets/index-D1eu51MO.js` becomes
+`assets/index-[hash].js`, `_nuxt/error-404.BeMFOAzT.css` becomes `_nuxt/error-404.[hash].css`), or as
+the whole file name in a `_nuxt/` folder (`_nuxt/BZLugN0C.js` becomes `_nuxt/[hash].js`). Names such
+as `index-polyfill.js` stay as they are; a hash of 8 lowercase letters is not recognized.
 
 ## Writing a report file
 

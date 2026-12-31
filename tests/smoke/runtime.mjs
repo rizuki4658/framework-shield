@@ -465,6 +465,54 @@ await check('core: exposure and budget compliance', async () => {
   }
 })
 
+await check('core: readReport and compareReports', async () => {
+  const {
+    compareReports,
+    createBuildContext,
+    createDefaultAnalyzerRegistry,
+    createReport,
+    formatJsonReport,
+    measureBundleMetrics,
+    readReport,
+    ReportReadError,
+    resolveConfig,
+    runAudit,
+  } = await import('@framework-shield/core')
+  const fixtures = fileURLToPath(new URL('../fingerprint/fixtures/', import.meta.url))
+  const reportOf = async (fixture, config) => {
+    const build = await createBuildContext({ rootDir: join(fixtures, fixture, 'output') })
+    const resolved = resolveConfig(config)
+    const audit = await runAudit({
+      registry: createDefaultAnalyzerRegistry(),
+      build,
+      config: resolved,
+    })
+    const metrics = await measureBundleMetrics(build)
+    return formatJsonReport(createReport({ build, audit, metrics, config: resolved }))
+  }
+  const base = readReport(await reportOf('vite-spa', {}))
+  const head = readReport(await reportOf('vite-spa-sourcemap', { failOn: 'medium' }))
+  const result = compareReports(base.report, head.report)
+  if (
+    base.schemaVersion !== 2 ||
+    result.outcome.change !== 'now-failing' ||
+    result.findings.added.map((group) => group.path).join(',') !==
+      'assets/index-[hash].js.map,assets/index-[hash].js' ||
+    result.metrics.raw.script.delta !== 43
+  ) {
+    throw new Error(`unexpected comparison: ${JSON.stringify(result.outcome)}`)
+  }
+  let code
+  try {
+    readReport('{"schemaVersion":2,"__proto__":{"polluted":true}}')
+  } catch (error) {
+    code = error instanceof ReportReadError ? error.code : String(error)
+  }
+  if (code !== 'invalid-report' || {}.polluted !== undefined) {
+    throw new Error(`unexpected readReport error: ${String(code)}`)
+  }
+})
+
 await check('core: metadata analyzer', async () => {
   const { createBuildContext, createMetadataAnalyzer, resolveConfig } =
     await import('@framework-shield/core')
